@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
@@ -13,18 +14,38 @@ import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
 class InterfaceSettings extends ConsumerWidget {
   const InterfaceSettings({super.key});
 
-  static const Map<ItemList, String> _browseTabLabels = {
-    ItemList.albums: 'Albums',
-    ItemList.artists: 'Artists',
-    ItemList.songs: 'Songs',
-    ItemList.playlists: 'Playlists',
-    ItemList.genres: 'Genres',
+  static Map<ItemList, String> _browseTabLabels(BuildContext context) => {
+    ItemList.albums: S.of(context).albums,
+    ItemList.artists: S.of(context).artists,
+    ItemList.songs: S.of(context).songs,
+    ItemList.playlists: S.of(context).playlists,
+    ItemList.genres: S.of(context).genres,
   };
 
-  static const Map<StartPage, String> _startPageLabels = {
-    StartPage.home: 'Home',
-    StartPage.browse: 'Browse',
+  static Map<StartPage, String> _startPageLabels(BuildContext context) => {
+    StartPage.home: S.of(context).home,
+    StartPage.browse: S.of(context).browse,
   };
+
+  static const Map<String, String> _languageEndonyms = {
+    'en': 'English',
+  };
+
+  static Map<String, String> _languageLabels(BuildContext context) => {
+    'system': S.of(context).system,
+    for (final locale in S.delegate.supportedLocales)
+      locale.toString():
+          _languageEndonyms[locale.toString()] ?? locale.toString(),
+  };
+
+  static String _selectedLanguage(WidgetRef ref) {
+    final value = ref.watch(appSettingsProvider)[AppSetting.appLanguage];
+    final known = {
+      'system',
+      for (final locale in S.delegate.supportedLocales) locale.toString(),
+    };
+    return value is String && known.contains(value) ? value : 'system';
+  }
 
   static const Map<AppFont, String> _fontLabels = {
     AppFont.gilroy: 'Gilroy',
@@ -34,29 +55,31 @@ class InterfaceSettings extends ConsumerWidget {
     AppFont.archivo: 'Archivo',
   };
 
-  static const Map<BrowseLayout, String> _artistAlbumLayoutLabels = {
-    BrowseLayout.cards: 'Cards',
-    BrowseLayout.rows: 'List',
+  static Map<BrowseLayout, String> _artistAlbumLayoutLabels(
+    BuildContext context,
+  ) => {
+    BrowseLayout.cards: S.of(context).cards,
+    BrowseLayout.rows: S.of(context).list,
   };
 
   static const _dropdownWidth = 180.0;
 
-  static const Map<TvModePreference, String> _tvModeLabels = {
-    TvModePreference.auto: 'Auto',
-    TvModePreference.enabled: 'Enabled',
-    TvModePreference.disabled: 'Disabled',
+  static Map<TvModePreference, String> _tvModeLabels(BuildContext context) => {
+    TvModePreference.auto: S.of(context).auto,
+    TvModePreference.enabled: S.of(context).enabled,
+    TvModePreference.disabled: S.of(context).disabled,
   };
 
-  static const Map<PanelShadow, String> _panelShadowLabels = {
-    PanelShadow.none: 'None',
-    PanelShadow.min: 'Minimal',
-    PanelShadow.normal: 'Normal',
+  static Map<PanelShadow, String> _panelShadowLabels(BuildContext context) => {
+    PanelShadow.none: S.of(context).none,
+    PanelShadow.min: S.of(context).minimal,
+    PanelShadow.normal: S.of(context).normal,
   };
 
-  static const Map<PanelStyle, String> _panelStyleLabels = {
-    PanelStyle.hard: 'Hard edges',
-    PanelStyle.floating: 'Floating',
-    PanelStyle.infiniteFloating: 'Infinite floating',
+  static Map<PanelStyle, String> _panelStyleLabels(BuildContext context) => {
+    PanelStyle.hard: S.of(context).hardEdges,
+    PanelStyle.floating: S.of(context).floating,
+    PanelStyle.infiniteFloating: S.of(context).infiniteFloating,
   };
 
   @override
@@ -66,47 +89,57 @@ class InterfaceSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
-        const SettingsGroupHeader('Navigation'),
+        SettingsGroupHeader(S.of(context).navigation),
         SettingsEnumDropdown<StartPage>(
           width: _dropdownWidth,
-          label: 'Default start page',
+          label: S.of(context).defaultStartPage,
           setting: AppSetting.defaultStartPage,
           value: defaultStartPageProvider,
-          options: _startPageLabels,
+          options: _startPageLabels(context),
         ),
         SettingsEnumDropdown<ItemList>(
           width: _dropdownWidth,
-          label: 'Default browse tab',
+          label: S.of(context).defaultBrowseTab,
           setting: AppSetting.defaultBrowseTab,
           value: defaultBrowseTabProvider,
           options: {
             for (final tab in ref.watch(visibleBrowseTabsProvider))
-              tab: _browseTabLabels[tab]!,
+              tab: _browseTabLabels(context)[tab]!,
           },
         ),
-        const SettingCheckbox(
+        SettingCheckbox(
           setting: AppSetting.letterRuler,
-          label: 'Show A–Z index on browse lists sorted by name',
+          label: S.of(context).letterRulerSetting,
         ),
-        const SettingsGroupHeader('Browse tabs'),
-        for (final tab in ItemList.values) _browseTabCheckbox(ref, tab),
-        const SettingsGroupHeader('Artist page'),
-        const SettingCheckbox(
+        SettingsGroupHeader(S.of(context).browseTabs),
+        for (final tab in ItemList.values)
+          _browseTabCheckbox(context, ref, tab),
+        SettingsGroupHeader(S.of(context).artistPage),
+        SettingCheckbox(
           setting: AppSetting.artistPopularHidden,
-          label: 'Hide popular songs and newest release',
+          label: S.of(context).artistPopularHiddenSetting,
         ),
         SettingsEnumDropdown<BrowseLayout>(
           width: _dropdownWidth,
-          label: 'Show albums as',
+          label: S.of(context).showAlbumsAs,
           setting: AppSetting.artistAlbumLayout,
           value: artistAlbumLayoutProvider,
-          options: _artistAlbumLayoutLabels,
+          options: _artistAlbumLayoutLabels(context),
         ),
-        const SettingsGroupHeader('Look'),
+        SettingsGroupHeader(S.of(context).look),
+        SettingDropdown<String>(
+          width: _dropdownWidth,
+          label: S.of(context).language,
+          value: _selectedLanguage(ref),
+          options: _languageLabels(context),
+          onChanged: (value) => ref
+              .read(appSettingsProvider.notifier)
+              .setValue(AppSetting.appLanguage, value),
+        ),
         const ColorThemePicker(),
         SettingsEnumDropdown<AppFont>(
           width: _dropdownWidth,
-          label: 'App font',
+          label: S.of(context).appFont,
           setting: AppSetting.appFont,
           value: appFontProvider,
           options: _fontLabels,
@@ -114,16 +147,16 @@ class InterfaceSettings extends ConsumerWidget {
         if (device.isDesktop)
           SettingsEnumDropdown<PanelStyle>(
             width: _dropdownWidth,
-            label: 'Sidebar and player',
+            label: S.of(context).sidebarAndPlayer,
             setting: AppSetting.panelStyle,
             value: panelStyleProvider,
-            options: _panelStyleLabels,
+            options: _panelStyleLabels(context),
           ),
         if (device.isDesktop &&
             ref.watch(panelStyleProvider).isFloating &&
             FloatingPanels.maxRadius >= 1)
           SettingSlider(
-            label: 'Corner rounding',
+            label: S.of(context).cornerRounding,
             setting: AppSetting.panelRadius,
             value: panelRadiusProvider,
             min: 0,
@@ -134,28 +167,28 @@ class InterfaceSettings extends ConsumerWidget {
             AppColors.from(context).isLight)
           SettingsEnumDropdown<PanelShadow>(
             width: _dropdownWidth,
-            label: 'Shadow',
+            label: S.of(context).shadow,
             setting: AppSetting.panelShadow,
             value: panelShadowProvider,
-            options: _panelShadowLabels,
+            options: _panelShadowLabels(context),
           ),
         if (device.isDesktop &&
             ref.watch(panelStyleProvider) == PanelStyle.infiniteFloating)
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.panelTranslucent,
-            label: 'Make panels semi-transparent',
+            label: S.of(context).panelTranslucentSetting,
           ),
-        const SettingCheckbox(
+        SettingCheckbox(
           setting: AppSetting.artworkAccent,
-          label: 'Match button colours to the current track',
+          label: S.of(context).artworkAccentSetting,
         ),
-        const SettingCheckbox(
+        SettingCheckbox(
           setting: AppSetting.nowPlayingHalo,
-          label: 'Enable halo effect for currently playing media',
+          label: S.of(context).nowPlayingHaloSetting,
         ),
-        const SettingCheckbox(
+        SettingCheckbox(
           setting: AppSetting.ratingsHidden,
-          label: 'Hide song ratings',
+          label: S.of(context).hideSongRatings,
         ),
         const SettingCheckbox(
           setting: AppSetting.qualityBadgesShown,
@@ -167,29 +200,29 @@ class InterfaceSettings extends ConsumerWidget {
           'Otherwise server file quality is used.',
         ),
         if (ref.watch(holidaySeasonProvider))
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.seasonalEffects,
-            label: 'Holiday touches (snow, Santa hat, snowman, greetings)',
+            label: S.of(context).seasonalEffectsSetting,
           ),
         if (device.isMobile)
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.albumArtTint,
-            label: 'Tint album pages with cover art colours',
+            label: S.of(context).albumArtTintSetting,
           ),
-        const SettingsGroupHeader('Live cover art'),
-        const SettingCheckbox(
+        SettingsGroupHeader(S.of(context).liveCoverArt),
+        SettingCheckbox(
           setting: AppSetting.animatedCoversAlbum,
-          label: 'Show on album page',
+          label: S.of(context).showOnAlbumPage,
         ),
         if (!device.isDesktop)
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.animatedCoversNowPlaying,
-            label: 'Show on Playing now',
+            label: S.of(context).showOnPlayingNow,
           ),
         if (device.isMobile && supportsLandscapePlayer)
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.animatedCoversLandscape,
-            label: 'Show in landscape mode',
+            label: S.of(context).showInLandscapeMode,
           ),
         if (ref.watch(hiddenAnimatedCoversProvider).length case final hidden
             when hidden > 0)
@@ -200,36 +233,32 @@ class InterfaceSettings extends ConsumerWidget {
                 .ignore(),
             style: settingsButtonStyle(),
             icon: const Icon(Icons.motion_photos_on_outlined),
-            label: Text(
-              hidden == 1
-                  ? 'Show 1 hidden live cover'
-                  : 'Show $hidden hidden live covers',
-            ),
+            label: Text(S.of(context).showHiddenLiveCovers(hidden)),
           ),
         if (TvMode.isChoosable) ...[
-          const SettingsGroupHeader('TV'),
+          SettingsGroupHeader(S.of(context).tv),
           SettingsEnumDropdown<TvModePreference>(
             width: _dropdownWidth,
-            label: 'TV mode',
+            label: S.of(context).tvMode,
             setting: AppSetting.tvMode,
             value: tvModePreferenceProvider,
-            options: _tvModeLabels,
+            options: _tvModeLabels(context),
           ),
-          const SettingNote(
-            'Auto turns it on in Plasma Bigscreen. Restart JellyBox to apply.',
-          ),
+          SettingNote(S.of(context).tvModeNote),
         ],
       ],
     );
   }
 
-  Widget _browseTabCheckbox(WidgetRef ref, ItemList tab) {
+  Widget _browseTabCheckbox(BuildContext context, WidgetRef ref, ItemList tab) {
     final visible = ref.watch(visibleBrowseTabsProvider);
     final enabled = visible.contains(tab);
     return AppCheckbox(
       padding: const EdgeInsets.fromLTRB(9, 8, 12, 8),
       value: enabled,
-      label: Text('Enable ${_browseTabLabels[tab]} tab'),
+      label: Text(
+        S.of(context).enableBrowseTab(_browseTabLabels(context)[tab]!),
+      ),
       onChanged: enabled && visible.length == 1
           ? null
           : (value) => ref

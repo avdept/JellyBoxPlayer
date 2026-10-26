@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/kit/synced_lyrics.dart';
@@ -144,7 +145,7 @@ class _LyricsPanel extends ConsumerWidget {
               },
               color: Colors.white,
               iconSize: 24,
-              tooltip: 'Studio mode',
+              tooltip: S.of(context).studioMode,
               icon: const Icon(Icons.fullscreen),
             ),
             HoverIconButton(
@@ -152,7 +153,7 @@ class _LyricsPanel extends ConsumerWidget {
                   ref.read(lyricsVisibleProvider.notifier).state = false,
               color: Colors.white,
               iconSize: 24,
-              tooltip: 'Close lyrics',
+              tooltip: S.of(context).closeLyrics,
               icon: const Icon(Icons.close),
             ),
           ],

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/audio/audio_container_mime.dart';
 import 'package:jplayer/src/core/audio/normalization_gain.dart';
 import 'package:jplayer/src/core/audio/smart_previous.dart';
@@ -188,7 +189,7 @@ class LocalPlaybackTarget
   String get id => 'local';
 
   @override
-  String get name => 'This device';
+  String get name => S.current.thisDevice;
 
   @override
   PlaybackTargetKind get kind => PlaybackTargetKind.local;

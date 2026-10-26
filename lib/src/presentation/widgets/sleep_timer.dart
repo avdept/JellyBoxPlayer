@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/sleep_timer_provider.dart';
 import 'package:jplayer/src/presentation/shell/sleep_timer_data.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -26,7 +27,7 @@ class SleepTimerButton extends ConsumerWidget {
       selectedColor: Colors.redAccent,
       iconSize: iconSize,
       style: style,
-      tooltip: 'Sleep timer',
+      tooltip: S.of(context).sleepTimer,
       icon: const Icon(Icons.schedule),
       selectedIcon: const Icon(Icons.watch_later),
       isSelected: isActive,
@@ -101,7 +102,7 @@ class _SleepTimerFormState extends ConsumerState<SleepTimerForm>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ModalFormHeader('Stop in'),
+        ModalFormHeader(S.of(context).sleepTimerStopIn),
         const SizedBox(height: 8),
         RadioGroup<SleepTimerMode>(
           groupValue: sleepMode,
@@ -113,7 +114,7 @@ class _SleepTimerFormState extends ConsumerState<SleepTimerForm>
                   const Radio(value: SleepTimerMode.tracks),
                   SizedBox(width: 64, child: _tracksField()),
                   const SizedBox(width: 10),
-                  const Text('tracks'),
+                  Text(S.of(context).sleepTimerTracks),
                 ],
               ),
               const SizedBox(height: 8),
@@ -126,21 +127,24 @@ class _SleepTimerFormState extends ConsumerState<SleepTimerForm>
                       min: 1,
                       max: 60,
                       divisions: 59,
-                      label: '$sleepMinutes min',
+                      label: S.of(context).minutesShort(sleepMinutes),
                       onChanged: (value) => setState(() {
                         sleepMode = SleepTimerMode.minutes;
                         sleepMinutes = value.round();
                       }),
                     ),
                   ),
-                  SizedBox(width: 56, child: Text('$sleepMinutes min')),
+                  SizedBox(
+                    width: 56,
+                    child: Text(S.of(context).minutesShort(sleepMinutes)),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
                   const Radio(value: SleepTimerMode.time),
-                  const Text('at'),
+                  Text(S.of(context).sleepTimerAt),
                   const SizedBox(width: 10),
                   _timeButton(),
                 ],
@@ -156,13 +160,15 @@ class _SleepTimerFormState extends ConsumerState<SleepTimerForm>
               onPressed: _cancel,
               style: ModalFormActions.buttonStyle(context),
               child: Text(
-                sleepTimerRunning ? 'Stop timer' : 'Cancel',
+                sleepTimerRunning
+                    ? S.of(context).stopTimer
+                    : S.of(context).cancel,
               ),
             ),
             TextButton(
               onPressed: _canSave ? _save : null,
               style: ModalFormActions.buttonStyle(context, primary: true),
-              child: const Text('Save'),
+              child: Text(S.of(context).save),
             ),
           ],
         ),

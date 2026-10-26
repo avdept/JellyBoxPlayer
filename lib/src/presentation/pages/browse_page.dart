@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -62,11 +63,11 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   late DeviceType _device;
 
   Map<ItemList, String> get _viewLabels => {
-    ItemList.albums: 'Albums',
-    ItemList.artists: 'Artists',
-    ItemList.genres: 'Genres',
-    ItemList.playlists: 'Playlists',
-    ItemList.songs: 'Songs',
+    ItemList.albums: S.of(context).albums,
+    ItemList.artists: S.of(context).artists,
+    ItemList.genres: S.of(context).genres,
+    ItemList.playlists: S.of(context).playlists,
+    ItemList.songs: S.of(context).songs,
   };
 
   void _onAlbumTap(LibraryItem album) {
@@ -109,27 +110,21 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         context,
         builder: (context) => AlertDialog.adaptive(
           title: Text.rich(
-            TextSpan(
-              text: 'Delete ',
-              children: [
-                TextSpan(
-                  text: '"${playlist.name}"',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const TextSpan(text: '?'),
-              ],
+            boldNameSpan(
+              S.of(context).deleteNameQuestion(playlist.name),
+              playlist.name,
             ),
             textAlign: TextAlign.center,
           ),
           actions: [
             AdaptiveDialogAction(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('No'),
+              child: Text(S.of(context).no),
             ),
             AdaptiveDialogAction(
               onPressed: () => Navigator.of(context).pop(true),
               isDestructiveAction: true,
-              child: const Text('Yes'),
+              child: Text(S.of(context).yes),
             ),
           ],
         ),
@@ -364,7 +359,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
           child: Padding(
             padding: const EdgeInsets.only(bottom: 16),
             child: ItemCarousel(
-              title: 'Smart playlists',
+              title: S.of(context).smartPlaylists,
               items: AsyncValue.data(smart),
               device: _device,
               onItemTap: _onPlaylistTap,
@@ -439,7 +434,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                 ContextMenuAction(
                   entry: ContextMenuEntry.deletePlaylist,
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Delete playlist'),
+                  label: Text(S.of(context).deletePlaylist),
                   run: () => onDeletePlaylist(item),
                 ),
               ...contextMenuActions(
@@ -501,9 +496,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
           error: (error, stackTrace) => SliverToBoxAdapter(
             child: ref.watch(isOfflineProvider)
                 ? OfflineNotice(
-                    message:
-                        "You're offline. Your library will be back "
-                        'once the server is reachable.',
+                    message: S.of(context).offlineLibraryNotice,
                     showDownloadsLink: true,
                   )
                 : Text(error.toString()),
@@ -588,7 +581,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
           backgroundColor: AppChip.color(context, selected: isSelected),
           onPressed: () => currentView.value = ItemList.artists,
           deleteIcon: const Icon(Icons.expand_more, size: 16),
-          deleteButtonTooltipMessage: 'Choose which artists to browse',
+          deleteButtonTooltipMessage: S.of(context).chooseWhichArtistsToBrowse,
           onDeleted: _artistScope.toggle,
         ),
       );
@@ -648,8 +641,8 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       );
 
   String _artistScopeLabel(ArtistScope scope) => switch (scope) {
-    ArtistScope.albumArtists => 'Album Artists',
-    ArtistScope.allArtists => 'Artists',
+    ArtistScope.albumArtists => S.of(context).albumArtists,
+    ArtistScope.allArtists => S.of(context).artists,
   };
 
   Widget _filterButton() => ValueListenableBuilder(
@@ -712,7 +705,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         onPressed: busy ? null : () => unawaited(onShuffleAll()),
         iconSize: _headerIconSize ?? 24,
         color: Theme.of(context).colorScheme.onPrimary,
-        tooltip: 'Play shuffle',
+        tooltip: S.of(context).playShuffle,
         icon: const Icon(JPlayer.mix),
       );
     },
@@ -747,8 +740,8 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   };
 
   String _layoutLabel(BrowseLayout layout) => switch (layout) {
-    BrowseLayout.cards => 'Cards',
-    BrowseLayout.rows => 'Rows',
+    BrowseLayout.cards => S.of(context).cards,
+    BrowseLayout.rows => S.of(context).rows,
   };
 
   Widget _navigationBarContent() => LayoutBuilder(
@@ -855,7 +848,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     onPressed: _openSearch,
     iconSize: _headerIconSize ?? 24,
     color: Theme.of(context).colorScheme.onPrimary,
-    tooltip: 'Search',
+    tooltip: S.of(context).search,
     icon: const Icon(JPlayer.search),
   );
 
@@ -896,7 +889,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         padding: EdgeInsets.zero,
         icon: const Icon(JPlayer.close),
       ),
-      hintText: 'Search',
+      hintText: S.of(context).search,
     ),
   );
 
@@ -916,9 +909,12 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
           onChanged: (smart) => smart
               ? unawaited(_onCreateSmartPlaylist())
               : _onCreateNewPlaylist(),
-          entries: const [
-            AppDropdownEntry(value: false, label: 'New playlist'),
-            AppDropdownEntry(value: true, label: 'New smart playlist'),
+          entries: [
+            AppDropdownEntry(value: false, label: S.of(context).newPlaylist),
+            AppDropdownEntry(
+              value: true,
+              label: S.of(context).newSmartPlaylist,
+            ),
           ],
         ),
         _ => const SizedBox.shrink(),

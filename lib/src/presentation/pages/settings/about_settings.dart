@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/main.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/config/constants.dart';
@@ -23,22 +24,18 @@ class AboutSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
-        const SettingsGroupHeader('Privacy'),
-        const SettingCheckbox(
+        SettingsGroupHeader(S.of(context).privacy),
+        SettingCheckbox(
           setting: AppSetting.telemetryOptOut,
-          label: 'Opt out of analytics and crash reports',
+          label: S.of(context).telemetryOptOutSetting,
         ),
-        const SettingNote(
-          'Jellybox counts app launches and sends crash reports to '
-          'help fix bugs. Nothing about your library or listening '
-          'is collected.',
-        ),
-        const SettingsGroupHeader('App'),
+        SettingNote(S.of(context).telemetryNote),
+        SettingsGroupHeader(S.of(context).app),
         TextButton.icon(
           onPressed: () => _onChangelogPressed(context, device),
           style: settingsButtonStyle(),
           icon: const Icon(Icons.history),
-          label: const Text('Changelog'),
+          label: Text(S.of(context).changelog),
         ),
         if (kDebugMode) ...[
           TextButton.icon(
@@ -69,7 +66,7 @@ class AboutSettings extends ConsumerWidget {
           backgroundColor: AppColors.from(context).surface,
           borderRadius: BorderRadius.circular(8),
           width: MediaQuery.sizeOf(context).width / 2,
-          title: changelogTitle,
+          title: S.of(context).whatsNew,
         ),
       );
     } else {
@@ -80,7 +77,7 @@ class AboutSettings extends ConsumerWidget {
           audiences: updatifyAudiences,
           backgroundColor: AppColors.from(context).surface,
           borderRadius: BorderRadius.circular(8),
-          title: changelogTitle,
+          title: S.of(context).whatsNew,
         ),
       );
     }
@@ -92,8 +89,8 @@ class AboutSettings extends ConsumerWidget {
       padding: const EdgeInsets.only(left: 12, top: 20),
       child: Text(
         build.isEmpty
-            ? 'Version ${appInfo.version}'
-            : 'Version ${appInfo.version} ($build)',
+            ? S.of(context).versionLabel(appInfo.version)
+            : S.of(context).versionBuildLabel(appInfo.version, build),
         style: TextStyle(
           fontSize: 12,
           height: 1.2,

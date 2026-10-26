@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/device_volume_provider.dart';
 import 'package:jplayer/src/domain/providers/volume_provider.dart';
 import 'package:jplayer/src/presentation/shell/device_volume.dart';
@@ -196,7 +197,9 @@ class DeviceVolumeSlider extends StatelessWidget {
           children: [
             HoverIconButton(
               onPressed: volume.onMute,
-              tooltip: volume.silent ? 'Unmute' : 'Mute',
+              tooltip: volume.silent
+                  ? S.of(context).unmute
+                  : S.of(context).mute,
               iconSize: 20,
               color: theme.colorScheme.onSurface,
               icon: Icon(volume.icon),

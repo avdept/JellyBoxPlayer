@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
@@ -10,8 +11,6 @@ import 'package:jplayer/src/presentation/widgets/widgets.dart';
 class DownloadLocationSetting extends ConsumerWidget {
   const DownloadLocationSetting({super.key});
 
-  static const _note = 'You can change this only when you have no downloads.';
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final location = ref.watch(downloadLocationProvider);
@@ -19,20 +18,32 @@ class DownloadLocationSetting extends ConsumerWidget {
     final volumes = loaded ?? const [];
     if (volumes.isEmpty && location.isEmpty) return const SizedBox.shrink();
 
+    final note = S.of(context).downloadLocationNote;
     final options = <String, String>{
-      '': 'Internal storage',
-      for (final volume in volumes) volume.path: volume.label ?? 'SD card',
+      '': S.of(context).internalStorage,
+      for (final volume in volumes)
+        volume.path: volume.label ?? S.of(context).sdCard,
       if (location.isNotEmpty && !volumes.any((v) => v.path == location))
-        location: loaded == null ? 'SD card' : 'SD card (missing)',
+        location: loaded == null
+            ? S.of(context).sdCard
+            : S.of(context).sdCardMissing,
     };
     final current = volumes.where((v) => v.path == location).firstOrNull;
+    final space = current == null
+        ? null
+        : S
+              .of(context)
+              .storageFreeOfTotal(
+                QueueCachePage.formatBytes(current.freeBytes),
+                QueueCachePage.formatBytes(current.totalBytes),
+              );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
         SettingDropdown<String>(
-          label: 'Download to',
+          label: S.of(context).downloadTo,
           value: location,
           options: options,
           width: 180,
@@ -41,12 +52,7 @@ class DownloadLocationSetting extends ConsumerWidget {
             unawaited(_change(context, ref, next, options[next]!));
           },
         ),
-        SettingNote(
-          current == null
-              ? _note
-              : '${QueueCachePage.formatBytes(current.freeBytes)} free of '
-                    '${QueueCachePage.formatBytes(current.totalBytes)}. $_note',
-        ),
+        SettingNote(space == null ? note : '$space $note'),
       ],
     );
   }
@@ -65,33 +71,28 @@ class DownloadLocationSetting extends ConsumerWidget {
     switch (result) {
       case LocationChange.switched:
         messenger.showSnackBar(
-          SnackBar(content: Text('New downloads are saved to $name')),
+          SnackBar(content: Text(S.of(context).newDownloadsSavedTo(name))),
         );
       case LocationChange.downloading:
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Wait for the current downloads to finish first'),
-          ),
+          SnackBar(content: Text(S.of(context).waitForDownloadsToFinish)),
         );
       case LocationChange.hasDownloads:
         await showAppDialog<void>(
           context,
           builder: (context) => AlertDialog.adaptive(
-            title: const Text(
-              'Remove your downloads first',
+            title: Text(
+              S.of(context).removeDownloadsFirst,
               textAlign: TextAlign.center,
             ),
             content: Text(
-              'Downloads can be saved to $name only when there are no '
-              'downloads on this device, including downloads from your '
-              'other servers and accounts. Remove them, then change this '
-              'setting.',
+              S.of(context).removeDownloadsFirstBody(name),
               textAlign: TextAlign.center,
             ),
             actions: [
               AdaptiveDialogAction(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('OK'),
+                child: Text(S.of(context).ok),
               ),
             ],
           ),

@@ -1,6 +1,7 @@
 import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
@@ -218,13 +219,13 @@ class SettingsEnumDropdown<T extends Enum> extends ConsumerWidget {
 
 class ColorThemePicker extends ConsumerWidget {
   const ColorThemePicker({
-    this.label = 'Colour theme',
+    this.label,
     this.centered = false,
     this.scrollable = false,
     super.key,
   });
 
-  final String label;
+  final String? label;
   final bool centered;
   final bool scrollable;
 
@@ -269,7 +270,7 @@ class ColorThemePicker extends ConsumerWidget {
         spacing: 8,
         children: [
           Text(
-            label,
+            label ?? S.of(context).colorTheme,
             style: TextStyle(
               fontSize: 14,
               height: 1.2,

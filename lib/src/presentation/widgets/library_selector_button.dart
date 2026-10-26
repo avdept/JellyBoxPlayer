@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/models/account/server_account.dart';
@@ -163,7 +164,7 @@ class LibrarySelectorButton extends ConsumerWidget {
       return [
         AppDropdownEntry(
           value: _Server(account.key),
-          label: 'Sign in again',
+          label: S.current.signInAgain,
           leadingBuilder: (color) => Icon(Icons.login, size: 20, color: color),
         ),
       ];
@@ -172,7 +173,7 @@ class LibrarySelectorButton extends ConsumerWidget {
       return [
         AppDropdownEntry(
           value: _Server(account.key),
-          label: 'Open',
+          label: S.current.open,
           leadingBuilder: (color) =>
               Icon(Icons.dns_outlined, size: 20, color: color),
         ),
@@ -217,7 +218,7 @@ class LibrarySelectorButton extends ConsumerWidget {
         Navigator.of(menuContext).pop();
         unawaited(confirmRemoveAccount(context, ref, account));
       },
-      tooltip: 'Log out of ${account.displayName}',
+      tooltip: S.of(context).logOutOfServer(account.displayName),
       visualDensity: VisualDensity.compact,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints.tightFor(width: 28, height: 28),
@@ -269,7 +270,7 @@ class LibrarySelectorButton extends ConsumerWidget {
       ],
       AppDropdownEntry(
         value: const _AddServer(),
-        label: 'Add server',
+        label: S.of(context).addServer,
         leadingBuilder: (color) => Icon(Icons.add, size: 20, color: color),
       ),
     ];

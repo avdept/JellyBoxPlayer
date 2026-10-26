@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -665,7 +666,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> with ArtistData {
         _sectionHeading(section.label),
         _albumGrid(section.albums),
       ],
-      if (appearsOn.isNotEmpty) _sectionHeading('Appears On'),
+      if (appearsOn.isNotEmpty) _sectionHeading(S.of(context).appearsOn),
       _albumGrid(appearsOn, showType: true),
       ..._missingAlbumsWidgets(),
       SliverToBoxAdapter(

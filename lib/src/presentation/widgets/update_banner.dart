@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/updates/release_checker.dart';
 import 'package:jplayer/src/domain/providers/update_banner_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -38,11 +39,13 @@ class UpdateBanner extends ConsumerWidget {
                     ),
                   ),
                 ),
-                TextSpan(text: 'JellyBox ${update.version} is available  '),
+                TextSpan(
+                  text: '${S.of(context).updateAvailable(update.version)}  ',
+                ),
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
                   child: _BannerLink(
-                    label: 'Download',
+                    label: S.of(context).download,
                     style: style,
                     onTap: () => unawaited(
                       launchUrl(
@@ -56,7 +59,7 @@ class UpdateBanner extends ConsumerWidget {
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
                   child: _BannerLink(
-                    label: 'Close',
+                    label: S.of(context).close,
                     style: style,
                     onTap: () => ref
                         .read(dismissedUpdateProvider.notifier)

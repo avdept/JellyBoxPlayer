@@ -1,37 +1,52 @@
 import 'package:flutter/material.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/window/close_behavior.dart';
 
 enum SettingsSection {
-  general('General', Icons.settings_outlined),
-  servers('Servers', Icons.dns_outlined),
-  connection('Connection', Icons.wifi),
-  home('Home', Icons.home_outlined),
-  interface('Interface', Icons.tune),
-  player('Player', Icons.play_circle_outline),
-  integrations('Integrations', Icons.extension_outlined),
-  support('Support', Icons.help_outline),
-  about('About', Icons.info_outline);
+  general(Icons.settings_outlined),
+  servers(Icons.dns_outlined),
+  connection(Icons.wifi),
+  home(Icons.home_outlined),
+  interface(Icons.tune),
+  player(Icons.play_circle_outline),
+  integrations(Icons.extension_outlined),
+  support(Icons.help_outline),
+  about(Icons.info_outline);
 
-  const SettingsSection(this.title, this.icon);
+  const SettingsSection(this.icon);
 
-  final String title;
   final IconData icon;
+
+  String get title => switch (this) {
+    general => S.current.general,
+    servers => S.current.servers,
+    connection => S.current.connection,
+    home => S.current.home,
+    interface => S.current.interfaceTitle,
+    player => S.current.player,
+    integrations => S.current.integrations,
+    support => S.current.support,
+    about => S.current.about,
+  };
 
   static List<SettingsSection> get visible => values;
 
   String summary({required bool mobile}) => switch (this) {
     general =>
       CloseBehavior.supported
-          ? 'Closing the window, DLNA devices'
-          : 'DLNA devices',
-    servers => 'Accounts and addresses',
-    connection => 'Jellybox Link, streaming quality, cache, downloads',
-    home => 'Rows and pins on the home page',
-    interface => 'Start page, browse lists, colours',
-    player => mobile ? 'Landscape player and lyrics' : 'Studio Mode and lyrics',
-    integrations => 'Scrobbling, artwork, Lidarr, Companion',
-    support => 'Email, app log, Discord, GitHub',
-    about => 'Privacy, changelog, version',
+          ? S.current.generalSettingsSummaryWithWindow
+          : S.current.generalSettingsSummary,
+    servers => S.current.serversSettingsSummary,
+    connection => S.current.connectionSettingsSummary,
+    home => S.current.homeSettingsSummary,
+    interface => S.current.interfaceSettingsSummary,
+    player =>
+      mobile
+          ? S.current.playerSettingsSummaryMobile
+          : S.current.playerSettingsSummaryDesktop,
+    integrations => S.current.integrationsSettingsSummary,
+    support => S.current.supportSettingsSummary,
+    about => S.current.aboutSettingsSummary,
   };
 
   static SettingsSection? byName(String? name) =>

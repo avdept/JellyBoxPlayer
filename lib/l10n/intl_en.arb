@@ -1,3 +1,983 @@
 {
-  "@@locale": "en"
+  "@@locale": "en",
+  "about": "About",
+  "aboutSettingsSummary": "Privacy, changelog, version",
+  "accounts": "Accounts",
+  "addRemoteAddress": "Add remote address",
+  "addServer": "Add server",
+  "addToFavourites": "Add to favourites",
+  "addToPlaylist": "Add to playlist",
+  "addToQueue": "Add to queue",
+  "addedToQueue": "Added to queue",
+  "addressDidNotAnswer": "That address did not answer.",
+  "addressDifferentServer": "That address answers as a different server.",
+  "addresses": "Addresses",
+  "airplayAndBluetooth": "AirPlay & Bluetooth",
+  "album": "Album",
+  "albumArtTintSetting": "Tint album pages with cover art colours",
+  "albumArtist": "Album Artist",
+  "albumArtists": "Album Artists",
+  "albums": "Albums",
+  "albumsCount": "{count, plural, one{{count} album} other{{count} albums}}",
+  "@albumsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allLibrariesChoiceSetting": "Show \"All libraries\" in library selector",
+  "always": "Always",
+  "alwaysShowControls": "Always show controls",
+  "animatedAlbumCovers": "Animated album covers",
+  "animatedCoversNote": "Looks up for animated covers and plays them on Wi-Fi only.",
+  "animationSpeed": "Animation speed",
+  "animationSpeedNote": "Affects Studio Mode and Landscape Mode.",
+  "apiKey": "API key",
+  "apiKeyUnsupported": "This server does not support API keys. Sign in with your password.",
+  "apiUrl": "API URL",
+  "apiWithName": "{name} API",
+  "@apiWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "app": "App",
+  "appFont": "App font",
+  "appLogSubtitle": "A record of playback, connections and errors from the last days. Attach it when reporting a problem. It contains your server addresses and song titles.",
+  "appVersionLabel": "App version: {version}",
+  "@appVersionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "appearsOn": "Appears On",
+  "artist": "Artist",
+  "artistNoInformation": "This artist does not have any information.",
+  "artistPage": "Artist page",
+  "artistPopularHiddenSetting": "Hide popular songs and newest release",
+  "artists": "Artists",
+  "artworkAccentSetting": "Match button colours to the current track",
+  "asleep": "Asleep",
+  "aurora": "Aurora",
+  "auto": "Auto",
+  "autoDiscovering": "Auto discovering...",
+  "background": "Background",
+  "basedOn": "Based on {name}",
+  "@basedOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "broadcasts": "Broadcasts",
+  "browse": "Browse",
+  "browseTabs": "Browse tabs",
+  "cache": "Cache",
+  "cacheAhead": "Cache ahead",
+  "cacheEmptied": "Cache emptied",
+  "cacheLimit": "Cache limit",
+  "cachedTrack": "Cached track",
+  "cancel": "Cancel",
+  "carTakesQueueSetting": "Continue the other device's queue here when the car connects",
+  "cards": "Cards",
+  "castFailed": "Unable to cast to {deviceName} — switched back to this device.",
+  "@castFailed": {
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "castFailureReported": "An error report was submitted and Alex will look into whether this device can be supported.",
+  "castTakenOver": "{deviceName} is now playing something else — switched back to this device.",
+  "@castTakenOver": {
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "castTrackByTrack": "{deviceName} did not take the whole queue, so this device sends it one song at a time. Playback may stop when the phone locks.",
+  "@castTrackByTrack": {
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "casting": "Casting",
+  "cellular": "Cellular",
+  "certificateNotTrusted": "The server's security certificate is not trusted.",
+  "changeHomeAddress": "Change home address",
+  "changeRemoteAddress": "Change remote address",
+  "changelog": "Changelog",
+  "chooseWhichArtistsToBrowse": "Choose which artists to browse",
+  "clearImageCache": "Clear image cache",
+  "clearImageCacheQuestion": "Clear the image cache?",
+  "clearImageCacheWarning": "Artwork will be downloaded again from your server as you browse.",
+  "clearQueue": "Clear queue",
+  "close": "Close",
+  "closeLyrics": "Close lyrics",
+  "cloudConnectNote": "Hitting connect will either create new account or sign in to existing account.",
+  "cloudSignInIntro": "Sign in to play across your devices - start on one, carry on with another.",
+  "collapseSidebar": "Collapse sidebar",
+  "colorTheme": "Colour theme",
+  "connect": "Connect",
+  "connectListenBrainz": "Connect ListenBrainz",
+  "connectService": "Connect {service}",
+  "@connectService": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "connectedAs": "Connected as {name}",
+  "@connectedAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "connectedToADifferentServer": "Connected to a different server",
+  "connecting": "Connecting…",
+  "connection": "Connection",
+  "connectionProblem": "Connection problem",
+  "connectionSettingsSummary": "Jellybox Link, streaming quality, cache, downloads",
+  "connectionStatus": "Connection: {status}",
+  "@connectionStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "contentUpdateInterval": "Content update interval",
+  "contentUpdateIntervalNote": "How often the home page refreshes and downloaded playlists check your server for changes.",
+  "continueLabel": "Continue",
+  "continuityExperimental": "This feature is currently experimental, so there might be bugs, issues, delays.",
+  "continuityNotAvailable": "Continuity not available",
+  "continuityNotYet": "What's not working currently - you can't wake up a sleeping phone. If your phone plays music - you can control it even if the phone is in locked mode, but if you paused playback or the app wasn't running at all - currently there's no way to turn it on and start playback. This will be added in upcoming releases.",
+  "continuityPrivacy": "NO data is shared with 3rd parties. Your content stays on your devices, and this tool just orchestrates which device plays now and sends Item IDs between devices.",
+  "continuityRemoteControl": "This feature also allows you to remotely control your other connected devices - playback, position, queue, volume.",
+  "continuityReport": "Please report any issues in Discord or via GitHub issues.",
+  "continuityWhatItDoes": "Thanks for trying the continuity feature. This feature allows you to transfer playback between your connected devices - phones, desktops, etc.",
+  "copied": "Copied",
+  "cornerRounding": "Corner rounding",
+  "couldNotCreatePlaylist": "Could not create the playlist",
+  "couldNotLoadLyrics": "Couldn't load lyrics",
+  "couldNotLoadSection": "Could not load this section.",
+  "couldNotLoadThisAlbum": "Could not load this album.",
+  "couldNotOpen": "Could not open {name}",
+  "@couldNotOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotQueue": "Could not queue {name}",
+  "@couldNotQueue": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotStartInstantMixFor": "Could not start an instant mix for \"{name}\"",
+  "@couldNotStartInstantMixFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotStartMixFor": "Could not start a mix for \"{name}\"",
+  "@couldNotStartMixFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotStartPlaying": "Could not start playing \"{name}\"",
+  "@couldNotStartPlaying": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotTakeOver": "Could not take over",
+  "coverOverVideoSetting": "Show cover art over video background",
+  "createGithubIssue": "Create a GitHub issue",
+  "createGithubIssueSubtitle": "Report a bug or request a feature",
+  "createKeyOnRocksky": "Create a key on rocksky.app",
+  "createPlaylist": "Create playlist",
+  "currentOnlineDevices": "Current online devices: {count}",
+  "@currentOnlineDevices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dateAdded": "Date Added",
+  "dateLiked": "Date Liked",
+  "daysCount": "{count, plural, one{{count} day} other{{count} days}}",
+  "@daysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "defaultBrowseTab": "Default browse tab",
+  "defaultStartPage": "Default start page",
+  "deleteDownloadedNameQuestion": "Delete downloaded \"{name}\"?",
+  "@deleteDownloadedNameQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteNameQuestion": "Delete \"{name}\"?",
+  "@deleteNameQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletePlaylist": "Delete playlist",
+  "deviceListSentThankYou": "Device list sent. Thank you!",
+  "deviceNameLabel": "Device name: {name}",
+  "@deviceNameLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceNameNote": "Name of this device in the continuity device picker.",
+  "direct": "Direct",
+  "disableAutoGeneratedPlaylists": "Disable auto-generated playlists",
+  "disabled": "Disabled",
+  "discNumber": "Disc {number}",
+  "@discNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "discogsArtist": "Discogs artist",
+  "discogsMaster": "Discogs master",
+  "discogsRelease": "Discogs release",
+  "disconnect": "Disconnect",
+  "discordAlbumArtNote": "Covers are looked up on MusicBrainz by album and artist, so they can differ from the artwork on your server.",
+  "discordAlbumArtSetting": "Show album covers on Discord",
+  "discordPresenceSetting": "Share what I am listening to on Discord",
+  "discover": "Discover",
+  "discoverMusicOn": "Discover music on {name}",
+  "@discoverMusicOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dismiss": "Dismiss",
+  "donate": "Donate",
+  "donateSubtitle": "This will help me to buy new devices to develop for and test on",
+  "download": "Download",
+  "downloadLocationNote": "You can change this only when you have no downloads.",
+  "downloadQuality": "Download quality",
+  "downloadQualityNote": "Songs above the limit are converted by your server before they are saved. Applies to new downloads only.",
+  "downloadSyncNote": "Downloaded playlists follow your server: new songs are downloaded and removed songs are deleted. Otherwise this only happens on Wi-Fi.",
+  "downloadSyncOnCellularSetting": "Update downloaded playlists on cellular",
+  "downloadTo": "Download to",
+  "downloads": "Downloads",
+  "downloadsDeletedNote": "Its {count, plural, one{{count} downloaded song} other{{count} downloaded songs}} ({size}) will be deleted from this device.",
+  "@downloadsDeletedNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsStillAvailable": "Downloads are still available",
+  "editCover": "Edit cover",
+  "email": "Email",
+  "emailMe": "Email me",
+  "emptyCache": "Empty cache",
+  "emptyCacheQuestion": "Empty the cache?",
+  "emptyCacheWarning": "Tracks cached ahead for offline playback will be deleted.",
+  "enableBrowseTab": "Enable {name} tab",
+  "@enableBrowseTab": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "enablePins": "Enable pins",
+  "enabled": "Enabled",
+  "enterAServerAddress": "Enter a server address",
+  "enterTheServerAddress": "Enter the server address.",
+  "eps": "EPs",
+  "errorWithDetails": "Error: {error}",
+  "@errorWithDetails": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exitStudioMode": "Exit studio mode",
+  "expandSidebar": "Expand sidebar",
+  "experimental": "experimental",
+  "expired": "Expired",
+  "expires": "Expires",
+  "fanartArtistBackgroundsSetting": "Show fanart.tv backgrounds on artist pages",
+  "fast": "Fast",
+  "favourites": "Favourites",
+  "floating": "Floating",
+  "flowTuning": "Flow tuning",
+  "fluid": "Fluid",
+  "forgetMixesDebug": "Forget mixes, restart to re-sync (debug)",
+  "forgotPassword": "Forgot password?",
+  "frequentlyPlayed": "Frequently played",
+  "general": "General",
+  "generalSettingsSummary": "DLNA devices",
+  "generalSettingsSummaryWithWindow": "Closing the window, DLNA devices",
+  "genres": "Genres",
+  "getTokenFromListenBrainz": "Get your token from listenbrainz.org",
+  "gigabytesLabel": "{count} GB",
+  "@gigabytesLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goToAlbum": "Go to album",
+  "goToArtist": "Go to artist",
+  "gotIt": "Got it",
+  "hard": "Hard",
+  "hardEdges": "Hard edges",
+  "hide": "Hide",
+  "hideContinuityInCastPickerSetting": "Hide continuity from cast selector",
+  "hideFavourites": "Hide favourites",
+  "hideLyrics": "Hide lyrics",
+  "hideQueue": "Hide queue",
+  "hideRecentReleases": "Hide recent releases",
+  "hideRecentlyPlayed": "Hide recently played",
+  "hideSongRatings": "Hide song ratings",
+  "hideToTray": "Hide to tray",
+  "home": "Home",
+  "homeAddress": "Home address",
+  "homeAddressDescription": "The main address of this server. Change it when the server moved to a new IP or domain; you stay signed in.",
+  "homePage": "Home Page",
+  "homePageRefreshed": "Home page refreshed",
+  "homeSettingsSummary": "Rows and pins on the home page",
+  "imageCacheCleared": "Image cache cleared",
+  "infinite": "Infinite",
+  "infiniteFloating": "Infinite floating",
+  "infinitePlayback": "Infinite playback",
+  "infinitePlaybackNote": "When the queue is about to end, adds songs similar to what you have been playing. Paused while repeat is on.",
+  "integrations": "Integrations",
+  "integrationsSettingsSummary": "Scrobbling, artwork, Lidarr, Companion",
+  "interfaceSettingsSummary": "Start page, browse lists, colours",
+  "interfaceTitle": "Interface",
+  "internalStorage": "Internal storage",
+  "invalidApiKey": "The server did not accept this API key.",
+  "invalidCredentials": "Incorrect login or password",
+  "isPublic": "Is public",
+  "issuedBy": "Issued by",
+  "issuedTo": "Issued to",
+  "jellyboxCantConnect": "JellyBox can't connect to your server",
+  "joinDiscord": "Join Discord",
+  "joinDiscordSubtitle": "Chat with the me (Alex, the developer) and other users",
+  "kbpsLabel": "{kbps} kbps",
+  "@kbpsLabel": {
+    "placeholders": {
+      "kbps": {
+        "type": "int"
+      }
+    }
+  },
+  "keepTheScreenOn": "Keep the screen on",
+  "koitoApiKeyIntro": "Create an API key in Koito under Settings → API Keys and paste it here.",
+  "landscapePlayer": "Landscape player",
+  "language": "Language",
+  "left": "Left",
+  "leftSide": "Left side",
+  "letterRulerSetting": "Show A–Z index on browse lists sorted by name",
+  "libraries": "Libraries",
+  "librariesLoadFailed": "Could not load your libraries.",
+  "librariesOfflineMessage": "You're offline, so your libraries can't be loaded.",
+  "library": "Library",
+  "lidarrHideAddButtonSetting": "Hide \"Add to Lidarr\"",
+  "like": "Like",
+  "liked": "Liked",
+  "likedSongs": "Liked songs",
+  "likedSongsNotDownloaded": "Liked songs are not downloaded.",
+  "list": "List",
+  "liveCoverArt": "Live cover art",
+  "loadMore": "Load more…",
+  "loading": "Loading…",
+  "logOut": "Log out",
+  "logOutOfAllServers": "Log out of all servers",
+  "logOutOfName": "Log out of {name}?",
+  "@logOutOfName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "logOutOfServer": "Log out of {name}",
+  "@logOutOfServer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "logOutOfThisServer": "Log out of this server",
+  "login": "Login",
+  "loginToLastProfile": "Login to last profile",
+  "logout": "Logout",
+  "look": "Look",
+  "lookingForLyrics": "Looking for lyrics",
+  "lrclibLyricsNote": "When your server has no lyrics for a song, looks them up on lrclib.net, a free public lyrics library.",
+  "lrclibLyricsSetting": "Find missing lyrics on LRCLIB",
+  "lyrics": "Lyrics",
+  "lyricsBlur": "Blur of other lines",
+  "lyricsTextAlignment": "Lyrics text alignment",
+  "lyricsTextSize": "Lyrics text size",
+  "madeForYou": "Made for you",
+  "manualDlnaDevicesNote": "Adds an option to the cast picker to add a DLNA device by its address, for networks where devices are not found automatically, such as Tailscale or another VPN.",
+  "manualDlnaDevicesSetting": "Allow adding DLNA devices via direct URL",
+  "medium": "Medium",
+  "megabytesLabel": "{count} MB",
+  "@megabytesLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "middle": "Middle",
+  "minimal": "Minimal",
+  "minimize": "Minimize",
+  "minutesAbbreviated": "{count} min",
+  "@minutesAbbreviated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesCount": "{count, plural, one{1 minute} other{{count} minutes}}",
+  "@minutesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesShort": "{minutes} min",
+  "@minutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "mixNoLongerAvailable": "This mix is no longer available",
+  "mixOrder": "Mix order",
+  "more": "More",
+  "moreFrom": "More from {name}",
+  "@moreFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mostPlayedLast30Days": "Most played in the last 30 days",
+  "multiLibrarySelectionSetting": "Allow multi-library selection",
+  "multiUserSetting": "Enable multi-user usage",
+  "musicBrainzArtist": "MusicBrainz artist",
+  "musicBrainzRecording": "MusicBrainz recording",
+  "musicBrainzRelease": "MusicBrainz release",
+  "musicBrainzReleaseGroup": "MusicBrainz release group",
+  "musicBrainzTrack": "MusicBrainz track",
+  "mute": "Mute",
+  "myNewPlaylist": "My new playlist",
+  "name": "Name",
+  "nameMix": "{name} Mix",
+  "@nameMix": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "navigation": "Navigation",
+  "network": "Network",
+  "never": "Never",
+  "newDownloadsSavedTo": "New downloads are saved to {name}",
+  "@newDownloadsSavedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newPlaylist": "New playlist",
+  "newSmartPlaylist": "New smart playlist",
+  "no": "No",
+  "noCastOrDlnaDevicesFound": "No Cast or DLNA devices found on this network.",
+  "noDlnaDevicesFound": "No DLNA devices found on this network.",
+  "noDownloads": "No downloads",
+  "noDownloadsYet": "No downloads yet",
+  "noFavouritesYet": "You haven't favourited anything yet.",
+  "noLibrariesFound": "No libraries found :(",
+  "noLogYet": "There is no log yet",
+  "noLyricsForThisTrack": "No lyrics for this track",
+  "noMixAvailableFor": "No mix available for \"{name}\"",
+  "@noMixAvailableFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noResults": "No results",
+  "noResultsFor": "No results for “{query}”",
+  "@noResultsFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "noSongsFoundFor": "No songs found for \"{name}\"",
+  "@noSongsFoundFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noSongsInThisAlbum": "No songs in this album",
+  "noSongsMatch": "No songs match.",
+  "noSongsYet": "There's no songs yet.",
+  "none": "None",
+  "normal": "Normal",
+  "notAvailableOffline": "Not available offline",
+  "notNow": "Not now",
+  "nothingFound": "Nothing found",
+  "nothingHereYet": "Nothing here yet.",
+  "nothingInQueue": "Nothing in queue",
+  "nothingPlayedLast30Days": "Nothing played in the last 30 days.",
+  "nothingPlaying": "Nothing playing",
+  "nothingToDownload": "Nothing to download",
+  "nothingToPlayIn": "Nothing to play in \"{name}\"",
+  "@nothingToPlayIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingToQueueIn": "Nothing to queue in \"{name}\"",
+  "@nothingToQueueIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingHaloSetting": "Enable halo effect for currently playing media",
+  "off": "Off",
+  "offline": "Offline",
+  "offlineAlbumNotDownloaded": "You're offline and this album isn't downloaded.",
+  "offlineFavouritesNotice": "You're offline. Your favourites will be back once the server is reachable.",
+  "offlineGenreNotice": "You're offline. This genre needs a connection.",
+  "offlineLibraryNotice": "You're offline. Your library will be back once the server is reachable.",
+  "offlineModeToggleNote": "Adds a button on the home page that stops all streaming, downloads and caching. Only downloaded songs play while it is on.",
+  "offlineModeToggleSetting": "Show offline mode toggle",
+  "offlineOnlyDownloads": "Offline — only downloads are available",
+  "offlinePlaylistsNotice": "You're offline, so playlists need a connection.",
+  "offlineSearchNotice": "You're offline, so search needs a connection.",
+  "ok": "OK",
+  "onClose": "On close",
+  "onRepeat": "On repeat",
+  "open": "Open",
+  "openDownloads": "Open downloads",
+  "openJellyboxToConnect": "Open JellyBox to connect to your server",
+  "openOnIphoneToStart": "Open JellyBox on your iPhone to get started",
+  "original": "Original",
+  "other": "Other",
+  "paletteSettings": "Palette settings",
+  "panelTranslucentSetting": "Make panels semi-transparent",
+  "password": "Password",
+  "pasteListenBrainzToken": "Paste the user token from your ListenBrainz settings.",
+  "perAlbum": "Per album",
+  "perSong": "Per song",
+  "pins": "Pins",
+  "pinsLongevity": "Pins longevity",
+  "pinsLongevityNote": "Auto expire pins to keep it always fresh.",
+  "play": "Play",
+  "playAlbum": "Play album",
+  "playAll": "Play all",
+  "playArtist": "Play artist",
+  "playDisc": "Play disc",
+  "playGenre": "Play genre",
+  "playNext": "Play next",
+  "playOn": "Play on",
+  "playOnADevice": "Play on a device",
+  "playPlaylist": "Play playlist",
+  "playShuffle": "Play shuffle",
+  "playback": "Playback",
+  "player": "Player",
+  "playerSettingsSummaryDesktop": "Studio Mode and lyrics",
+  "playerSettingsSummaryMobile": "Landscape player and lyrics",
+  "playing": "Playing",
+  "playingNext": "Playing next",
+  "playingOn": "Playing on {name}",
+  "@playingOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playingOnADifferentServer": "Playing on a different server",
+  "playingOnChooseDevice": "Playing on {name}. Choose a device",
+  "@playingOnChooseDevice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlist": "Playlist",
+  "playlistName": "Playlist name",
+  "playlistNoSongsYet": "This playlist has no songs yet.",
+  "playlistOrder": "Playlist order",
+  "playlists": "Playlists",
+  "playlistsCount": "{count, plural, one{{count} playlist} other{{count} playlists}}",
+  "@playlistsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginOutOfDateNotice": "The JellyBox Relay plugin on this server is out of date. A server admin can update it under Dashboard → Plugins.",
+  "privacy": "Privacy",
+  "queue": "Queue",
+  "queueCache": "Queue cache",
+  "queueIsEmpty": "Queue is empty",
+  "quickConnectExpired": "The Quick Connect code expired. Try again.",
+  "quickConnectInstructions": "On a device where you are already signed in, open Quick Connect in your user settings and enter this code.",
+  "quickConnectUnavailable": "Quick Connect is not available on this server.",
+  "random": "Random",
+  "rating": "Rating",
+  "readMore": "Read more",
+  "rebuildMixesDebug": "Rebuild mixes (debug)",
+  "recentReleases": "Recent releases",
+  "recentReleasesNote": "Albums ordered by release year, so new music stays visible when older albums are added to the library.",
+  "recentReleasesTintedSetting": "Colour cards from cover art",
+  "recentlyAdded": "Recently added",
+  "recentlyPlayed": "Recently played",
+  "refreshNow": "Refresh now",
+  "relayNoPassword": "Remote access needs a password on your Jellyfin user.",
+  "relayNotAssigned": "Your Jellyfin user has no remote access seat. Ask the server's owner to give you one.",
+  "relayNotSetUp": "No remote access address for this server yet.",
+  "relayPlanFull": "This server's Jellybox Cloud plan has no free seat for your user. Ask the owner to make room.",
+  "rememberLyricsMode": "Remember lyrics mode",
+  "remote": "Remote",
+  "remoteAccessNotWorking": "Remote access isn't working right now. The server may be off, or remote access was turned off for you. The server's owner can see why in Jellyfin under Dashboard → Plugins → JellyBox Remote Access.",
+  "remoteAddress": "Remote address",
+  "remoteAddressDescription": "A second address for the same server, such as a Tailscale, WireGuard or reverse proxy URL. Jellybox uses the home address when it answers and switches to this one when it does not.",
+  "removeDownload": "Remove download",
+  "removeDownloadNotUpdated": "Remove download (it isn't updated)",
+  "removeDownloadsFirst": "Remove your downloads first",
+  "removeDownloadsFirstBody": "Downloads can be saved to {name} only when there are no downloads on this device, including downloads from your other servers and accounts. Remove them, then change this setting.",
+  "@removeDownloadsFirstBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFromFavourites": "Remove from favourites",
+  "removeFromPlaylist": "Remove from playlist",
+  "removeFromQueue": "Remove from queue",
+  "removeRemoteAddress": "Remove remote address",
+  "removedFromDownloads": "Removed \"{name}\" from downloads",
+  "@removedFromDownloads": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removedFromPlaylist": "Successfully removed item from playlist",
+  "renameThisDevice": "Rename this device",
+  "repeat": "Repeat",
+  "repeatAll": "Repeat all",
+  "repeatOne": "Repeat one",
+  "retry": "Retry",
+  "right": "Right",
+  "rightSide": "Right side",
+  "rockskyApiKeyIntro": "Create an API key on rocksky.app under API Applications and paste it here.",
+  "rows": "Rows",
+  "save": "Save",
+  "scanAgain": "Scan again",
+  "sdCard": "SD card",
+  "sdCardMissing": "SD card (missing)",
+  "search": "Search",
+  "searchFailedTryAgain": "Search failed. Try again.",
+  "seasonalEffectsSetting": "Holiday touches (snow, Santa hat, snowman, greetings)",
+  "selectAPlaylist": "Select a playlist",
+  "selectLibrary": "Select Library",
+  "selfSignedCertificate": "{host} uses a self-signed certificate, so its identity cannot be verified automatically.",
+  "@selfSignedCertificate": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "sendAppLog": "Send the app log",
+  "separatePage": "Separate page",
+  "serverAlreadyAdded": "This server is already added.",
+  "serverSpeaksMultipleApis": "This server speaks more than one API",
+  "serverUrl": "Server URL",
+  "serverUrlAndLoginRequired": "Server URL and login are required",
+  "serverUrlInvalid": "Server URL is invalid. Try something like 192.168.1.10:8096 or jellyfin.example.com",
+  "serverUrlRequired": "Server URL is required",
+  "servers": "Servers",
+  "serversSettingsSummary": "Accounts and addresses",
+  "setUpRelayPlugin": "Set up the JellyBox Relay plugin",
+  "settings": "Settings",
+  "shadow": "Shadow",
+  "share": "Share",
+  "shareDeviceListWithDeveloper": "Share this device list with the developer",
+  "shareDevicesDialogBody": "{count, plural, one{Send the details of the DLNA device on your network? It stays private and is only used to build proper support for different manufacturers.} other{Send the details of the {count} DLNA devices on your network? It stays private and is only used to build proper support for different manufacturers.}}",
+  "@shareDevicesDialogBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareWhatJellyboxFound": "Share what JellyBox found?",
+  "showAlbumsAs": "Show albums as",
+  "showAllSongs": "Show all {count} songs",
+  "@showAllSongs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "showAppLog": "Show the app log",
+  "showHiddenLiveCovers": "{count, plural, one{Show 1 hidden live cover} other{Show {count} hidden live covers}}",
+  "@showHiddenLiveCovers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "showInLandscapeMode": "Show in landscape mode",
+  "showLess": "Show less",
+  "showLyrics": "Show lyrics",
+  "showOnAlbumPage": "Show on album page",
+  "showOnPlayingNow": "Show on Playing now",
+  "shuffle": "Shuffle",
+  "shuffleOn": "Shuffle on",
+  "shufflePlay": "Shuffle play",
+  "sidebarAndPlayer": "Sidebar and player",
+  "signIn": "Sign in",
+  "signInAgain": "Sign in again",
+  "signInOnYourPhone": "Sign in on your phone",
+  "signInToStartListening": "Sign in to start listening",
+  "signedOutOfThisServer": "You will be signed out of this server.",
+  "singles": "Singles",
+  "sleepTimer": "Sleep timer",
+  "sleepTimerAt": "at",
+  "sleepTimerStopIn": "Stop in",
+  "sleepTimerTracks": "tracks",
+  "slow": "Slow",
+  "smartPlaylists": "Smart playlists",
+  "somethingWentWrong": "Uff! Something went wrong...",
+  "song": "Song",
+  "songWithArtist": "Song • {artist}",
+  "@songWithArtist": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
+  "songs": "Songs",
+  "songsCount": "{count, plural, one{{count} song} other{{count} songs}}",
+  "@songsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sort": "Sort",
+  "sortBy": "Sort by",
+  "soundsLike": "Sounds like",
+  "startAlbumMix": "Start album mix",
+  "startArtistMix": "Start artist mix",
+  "startGenreMix": "Start genre mix",
+  "startGenreRadio": "Start genre radio",
+  "startSongMix": "Start song mix",
+  "stopDownload": "Stop download",
+  "stopTimer": "Stop timer",
+  "storageFreeOfTotal": "{free} free of {total}.",
+  "@storageFreeOfTotal": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "streaming": "Streaming",
+  "streamingQuality": "Streaming quality",
+  "streamingQualityLimitNote": "Songs above the limit are converted by your server. Changes apply from the next song.",
+  "streamingQualityNote": "Songs above the limit are converted by your server. Changes apply from the next song. Downloads always keep the original quality.",
+  "streamingQualityOnCellular": "Streaming quality on cellular",
+  "streamingQualityOnWifi": "Streaming quality on Wi-Fi",
+  "studioMode": "Studio Mode",
+  "studioModeFullscreenSetting": "Make player full screen when Studio Mode enabled",
+  "studioModeKeepScreenOnNote": "Applies while Studio Mode is open.",
+  "studioModeTooltip": "Studio mode",
+  "successfullyAddedToPlaylist": "Successfully added to playlist",
+  "successfullyDeletedAlbum": "Successfully deleted album",
+  "successfullyDeletedPlaylist": "Successfully deleted playlist",
+  "support": "Support",
+  "supportEmailSubject": "JellyBox support",
+  "supportIntro": "Questions, problems or ideas? Get in touch. Please try to report as much details as possible - that will help me to identify issue and help you with resolving it.",
+  "supportSettingsSummary": "Email, app log, Discord, GitHub",
+  "switchServer": "Switch server",
+  "sync": "Sync",
+  "system": "System",
+  "tapCodeToCopy": "Tap the code to copy it",
+  "tapToConnect": "Tap to connect",
+  "telemetryNote": "Jellybox counts app launches and sends crash reports to help fix bugs. Nothing about your library or listening is collected.",
+  "telemetryOptOutSetting": "Opt out of analytics and crash reports",
+  "theAudioDbAlbum": "TheAudioDB album",
+  "theAudioDbArtist": "TheAudioDB artist",
+  "thisActionNeedsAConnection": "This action needs a connection",
+  "thisDevice": "This device",
+  "title": "Title",
+  "trust": "Trust",
+  "trustFromNowOn": "JellyBox will trust {host} from now on, even if its certificate changes. Only continue if this is your server.",
+  "@trustFromNowOn": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "tryAgain": "Try again",
+  "tunnel": "Tunnel",
+  "tunnelNotAnswering": "Remote access is set up, but the tunnel is not answering.",
+  "tunnelReady": "Remote access is set up and the tunnel is ready.",
+  "tv": "TV",
+  "tvMode": "TV mode",
+  "tvModeNote": "Auto turns it on in Plasma Bigscreen. Restart JellyBox to apply.",
+  "ui": "UI",
+  "unmute": "Unmute",
+  "untrustedCertificate": "Untrusted certificate",
+  "unverifiableCertificate": "{host} uses a certificate that cannot be verified automatically.",
+  "@unverifiableCertificate": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "updateAvailable": "JellyBox {version} is available",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "useVideoCoversSetting": "Use video covers when available",
+  "userOnServer": "{userName} on {serverName}",
+  "@userOnServer": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      },
+      "serverName": {
+        "type": "String"
+      }
+    }
+  },
+  "userToken": "User token",
+  "versionBuildLabel": "Version {version} ({build})",
+  "@versionBuildLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "viewOn": "View on",
+  "volumeNormalization": "Volume normalization",
+  "volumeNormalizationNote": "Turns loud songs down so everything plays at a similar volume. Uses the loudness your server measured: Jellyfin 10.9 or newer, or ReplayGain tags on Navidrome. Per album keeps the volume differences inside an album. This device only, not when casting.",
+  "waitForDownloadsToFinish": "Wait for the current downloads to finish first",
+  "waitingForApproval": "Waiting for approval",
+  "wakingUp": "Waking up…",
+  "whatsNew": "What's new",
+  "whileCharging": "While charging",
+  "whosListening": "Who's listening?",
+  "wifi": "Wi-Fi",
+  "window": "Window",
+  "yes": "Yes",
+  "youMayAlsoLike": "You may also like",
+  "yourDevice": "Your device"
 }

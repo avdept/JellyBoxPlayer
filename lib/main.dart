@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_udid/flutter_udid.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/app.dart';
 import 'package:jplayer/src/core/android_auto/android_auto_handler.dart';
 import 'package:jplayer/src/core/car/car_content.dart';
@@ -20,6 +21,7 @@ import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/errors/image_error_filter.dart';
 import 'package:jplayer/src/core/home_widget/now_playing_widget_sync.dart';
+import 'package:jplayer/src/core/l10n/app_locale.dart';
 import 'package:jplayer/src/core/home_widget/widget_commands.dart';
 import 'package:jplayer/src/core/lastfm/lastfm_scrobbler.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_scrobbler.dart';
@@ -142,6 +144,7 @@ Future<void> main() async {
 
   final prefs = await SharedPreferences.getInstance();
   await AppSettingsNotifier.pinColorTheme(prefs);
+  await S.load(_initialLocale(prefs));
   await CertificateTrust.instance.load(prefs);
   HttpOverrides.global = TrustedCertificateHttpOverrides(
     CertificateTrust.instance,
@@ -264,6 +267,16 @@ Future<void> main() async {
   );
 
   _silenceUnreachableImageErrors();
+}
+
+Locale _initialLocale(SharedPreferences prefs) {
+  final language = AppSettingsNotifier.valueIn(prefs, AppSetting.appLanguage);
+  Locale? override;
+  if (language.isNotEmpty && language != 'system') {
+    final parts = language.split('_');
+    override = parts.length > 1 ? Locale(parts[0], parts[1]) : Locale(parts[0]);
+  }
+  return resolveAppLocale(override);
 }
 
 void _silenceUnreachableImageErrors() {

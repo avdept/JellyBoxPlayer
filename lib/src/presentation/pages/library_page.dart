@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
@@ -111,8 +112,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           child: Center(
             child: OfflineNotice(
               message: ref.watch(isOfflineProvider)
-                  ? "You're offline, so your libraries can't be loaded."
-                  : 'Could not load your libraries.',
+                  ? S.of(context).librariesOfflineMessage
+                  : S.of(context).librariesLoadFailed,
               showDownloadsLink: true,
             ),
           ),
@@ -128,13 +129,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     super.dispose();
   }
 
-  Widget _noLibrariesMessage() => const SliverFillRemaining(
+  Widget _noLibrariesMessage() => SliverFillRemaining(
     hasScrollBody: false,
     child: Center(
       child: Text(
-        'No libraries found :(',
+        S.of(context).noLibrariesFound,
         textAlign: TextAlign.center,
-        style: TextStyle(
+        style: const TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w500,
         ),
@@ -178,9 +179,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     ),
   );
 
-  Widget _titleText() => const Text(
-    'Select Library',
-    style: TextStyle(
+  Widget _titleText() => Text(
+    S.of(context).selectLibrary,
+    style: const TextStyle(
       fontSize: 24,
       fontWeight: FontWeight.w600,
       height: 1.2,
