@@ -286,8 +286,9 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       return Text(album.albumArtist ?? '', style: style);
     }
     return Wrap(
-      children: artists.map((a) {
-        return ClickableWidget(
+      children: artists.indexed.map((entry) {
+        final (index, a) = entry;
+        final link = ClickableWidget(
           onPressed: () async {
             final item = await ref
                 .read(mediaServerClientProvider)
@@ -300,6 +301,14 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           },
           textStyle: style,
           child: Text(a.name),
+        );
+        if (index == artists.length - 1) return link;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            link,
+            Text(', ', style: style),
+          ],
         );
       }).toList(),
     );
