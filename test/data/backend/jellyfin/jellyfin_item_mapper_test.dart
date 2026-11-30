@@ -4,6 +4,33 @@ import 'package:jplayer/src/data/dto/dto.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
 void main() {
+  test('NormalizationGain becomes the item gain', () {
+    final song = ItemDTO.fromJson({
+      'Id': 'song-1',
+      'Name': 'Roads',
+      'Type': 'Audio',
+      'NormalizationGain': -8.3,
+    }).toJellyfinLibraryItem();
+
+    expect(song.gain, -8.3);
+    expect(song.albumGain, isNull);
+  });
+
+  test('LibraryItem keeps its gains through JSON', () {
+    const song = LibraryItem(
+      id: 'song-1',
+      name: 'Roads',
+      kind: ItemKind.song,
+      gain: -8.3,
+      albumGain: -5,
+    );
+
+    final restored = LibraryItem.fromJson(song.toJson());
+
+    expect(restored.gain, -8.3);
+    expect(restored.albumGain, -5);
+  });
+
   group('externalIds', () {
     test('- normalizes Jellyfin provider keys to app provider names', () {
       final album = ItemDTO.fromJson({

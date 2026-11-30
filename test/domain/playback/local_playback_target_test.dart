@@ -85,7 +85,7 @@ void main() {
     when(() => player.setVolume(any())).thenAnswer((_) async {});
     reportPlayer(playing: false, processingState: ProcessingState.idle);
 
-    target = LocalPlaybackTarget(player);
+    target = LocalPlaybackTarget(player, cubicVolume: false);
   });
 
   tearDown(() async {
@@ -1257,6 +1257,106 @@ void main() {
       await target.setVolume(0.4);
 
       verify(() => player.setVolume(0.4)).called(1);
+    });
+  });
+
+  group('volume normalization', () {
+    TargetTrack gained(String id, {double? trackGain, double? albumGain}) =>
+        TargetTrack(
+          itemId: id,
+          uri: Uri.parse('http://jelly.local:8096/Audio/$id/universal'),
+          mimeType: 'audio/flac',
+          isHls: false,
+          title: id,
+          duration: const Duration(minutes: 4),
+          trackGain: trackGain,
+          albumGain: albumGain,
+        );
+
+    double lastVolume() =>
+        verify(() => player.setVolume(captureAny())).captured.last as double;
+
+    setUp(() async {
+      await target.load(
+        [
+          gained('loud', trackGain: -6),
+          gained('louder', trackGain: -12, albumGain: -9),
+        ],
+        initialIndex: 0,
+        initialPosition: Duration.zero,
+        autoPlay: false,
+      );
+      reportPlayer(playing: false, processingState: ProcessingState.ready);
+      await Future<void>.delayed(Duration.zero);
+    });
+
+    test('- leaves the volume alone while off', () {
+      verifyNever(() => player.setVolume(any()));
+    });
+
+    test('- turns the current song down by its track gain', () async {
+      target.normalization = VolumeNormalization.track;
+      await Future<void>.delayed(Duration.zero);
+
+      expect(lastVolume(), closeTo(0.794, 0.001));
+    });
+
+    test('- follows the next song', () async {
+      target.normalization = VolumeNormalization.track;
+      reportPlayer(
+        playing: true,
+        processingState: ProcessingState.ready,
+        index: 1,
+      );
+      indexes.add(1);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(lastVolume(), closeTo(0.398, 0.001));
+    });
+
+    test('- uses the album gain in album mode', () async {
+      target.normalization = VolumeNormalization.album;
+      reportPlayer(
+        playing: true,
+        processingState: ProcessingState.ready,
+        index: 1,
+      );
+      indexes.add(1);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(lastVolume(), closeTo(0.562, 0.001));
+    });
+
+    test('- scales the user volume', () async {
+      target.normalization = VolumeNormalization.track;
+      await target.setVolume(0.5);
+
+      expect(lastVolume(), closeTo(0.397, 0.001));
+    });
+
+    test('- takes the cube root for mpv volume', () async {
+      final mpv = LocalPlaybackTarget(player, cubicVolume: true);
+      addTearDown(mpv.dispose);
+      await mpv.load(
+        [gained('loud', trackGain: -6)],
+        initialIndex: 0,
+        initialPosition: Duration.zero,
+        autoPlay: false,
+      );
+      mpv.normalization = VolumeNormalization.track;
+      reportPlayer(playing: false, processingState: ProcessingState.ready);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(lastVolume(), closeTo(0.926, 0.001));
+    });
+
+    test('- restores full volume when turned off', () async {
+      target
+        ..normalization = VolumeNormalization.track
+        ..normalization = VolumeNormalization.off;
+      await Future<void>.delayed(Duration.zero);
+
+      expect(lastVolume(), 1);
     });
   });
 

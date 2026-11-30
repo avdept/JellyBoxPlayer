@@ -581,6 +581,272 @@ $SubsonicErrorDTOCopyWith<$Res>? get error {
 
 
 /// @nodoc
+mixin _$SubsonicReplayGainDTO {
+
+ double? get trackGain; double? get albumGain;
+/// Create a copy of SubsonicReplayGainDTO
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SubsonicReplayGainDTOCopyWith<SubsonicReplayGainDTO> get copyWith => _$SubsonicReplayGainDTOCopyWithImpl<SubsonicReplayGainDTO>(this as SubsonicReplayGainDTO, _$identity);
+
+  /// Serializes this SubsonicReplayGainDTO to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SubsonicReplayGainDTO&&(identical(other.trackGain, trackGain) || other.trackGain == trackGain)&&(identical(other.albumGain, albumGain) || other.albumGain == albumGain));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,trackGain,albumGain);
+
+@override
+String toString() {
+  return 'SubsonicReplayGainDTO(trackGain: $trackGain, albumGain: $albumGain)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SubsonicReplayGainDTOCopyWith<$Res>  {
+  factory $SubsonicReplayGainDTOCopyWith(SubsonicReplayGainDTO value, $Res Function(SubsonicReplayGainDTO) _then) = _$SubsonicReplayGainDTOCopyWithImpl;
+@useResult
+$Res call({
+ double? trackGain, double? albumGain
+});
+
+
+
+
+}
+/// @nodoc
+class _$SubsonicReplayGainDTOCopyWithImpl<$Res>
+    implements $SubsonicReplayGainDTOCopyWith<$Res> {
+  _$SubsonicReplayGainDTOCopyWithImpl(this._self, this._then);
+
+  final SubsonicReplayGainDTO _self;
+  final $Res Function(SubsonicReplayGainDTO) _then;
+
+/// Create a copy of SubsonicReplayGainDTO
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? trackGain = freezed,Object? albumGain = freezed,}) {
+  return _then(_self.copyWith(
+trackGain: freezed == trackGain ? _self.trackGain : trackGain // ignore: cast_nullable_to_non_nullable
+as double?,albumGain: freezed == albumGain ? _self.albumGain : albumGain // ignore: cast_nullable_to_non_nullable
+as double?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [SubsonicReplayGainDTO].
+extension SubsonicReplayGainDTOPatterns on SubsonicReplayGainDTO {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _SubsonicReplayGainDTO value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _SubsonicReplayGainDTO() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _SubsonicReplayGainDTO value)  $default,){
+final _that = this;
+switch (_that) {
+case _SubsonicReplayGainDTO():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _SubsonicReplayGainDTO value)?  $default,){
+final _that = this;
+switch (_that) {
+case _SubsonicReplayGainDTO() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double? trackGain,  double? albumGain)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _SubsonicReplayGainDTO() when $default != null:
+return $default(_that.trackGain,_that.albumGain);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double? trackGain,  double? albumGain)  $default,) {final _that = this;
+switch (_that) {
+case _SubsonicReplayGainDTO():
+return $default(_that.trackGain,_that.albumGain);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double? trackGain,  double? albumGain)?  $default,) {final _that = this;
+switch (_that) {
+case _SubsonicReplayGainDTO() when $default != null:
+return $default(_that.trackGain,_that.albumGain);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _SubsonicReplayGainDTO implements SubsonicReplayGainDTO {
+  const _SubsonicReplayGainDTO({this.trackGain, this.albumGain});
+  factory _SubsonicReplayGainDTO.fromJson(Map<String, dynamic> json) => _$SubsonicReplayGainDTOFromJson(json);
+
+@override final  double? trackGain;
+@override final  double? albumGain;
+
+/// Create a copy of SubsonicReplayGainDTO
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$SubsonicReplayGainDTOCopyWith<_SubsonicReplayGainDTO> get copyWith => __$SubsonicReplayGainDTOCopyWithImpl<_SubsonicReplayGainDTO>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$SubsonicReplayGainDTOToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SubsonicReplayGainDTO&&(identical(other.trackGain, trackGain) || other.trackGain == trackGain)&&(identical(other.albumGain, albumGain) || other.albumGain == albumGain));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,trackGain,albumGain);
+
+@override
+String toString() {
+  return 'SubsonicReplayGainDTO(trackGain: $trackGain, albumGain: $albumGain)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$SubsonicReplayGainDTOCopyWith<$Res> implements $SubsonicReplayGainDTOCopyWith<$Res> {
+  factory _$SubsonicReplayGainDTOCopyWith(_SubsonicReplayGainDTO value, $Res Function(_SubsonicReplayGainDTO) _then) = __$SubsonicReplayGainDTOCopyWithImpl;
+@override @useResult
+$Res call({
+ double? trackGain, double? albumGain
+});
+
+
+
+
+}
+/// @nodoc
+class __$SubsonicReplayGainDTOCopyWithImpl<$Res>
+    implements _$SubsonicReplayGainDTOCopyWith<$Res> {
+  __$SubsonicReplayGainDTOCopyWithImpl(this._self, this._then);
+
+  final _SubsonicReplayGainDTO _self;
+  final $Res Function(_SubsonicReplayGainDTO) _then;
+
+/// Create a copy of SubsonicReplayGainDTO
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? trackGain = freezed,Object? albumGain = freezed,}) {
+  return _then(_SubsonicReplayGainDTO(
+trackGain: freezed == trackGain ? _self.trackGain : trackGain // ignore: cast_nullable_to_non_nullable
+as double?,albumGain: freezed == albumGain ? _self.albumGain : albumGain // ignore: cast_nullable_to_non_nullable
+as double?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$SubsonicNamedDTO {
 
  String get name;
@@ -1112,7 +1378,7 @@ as String,
 /// @nodoc
 mixin _$SubsonicChildDTO {
 
-@JsonKey(fromJson: subsonicIdFromJson) String get id;@JsonKey(fromJson: subsonicOptionalIdFromJson) String? get parent; bool get isDir; String get title; String? get album; String? get artist; int? get track; int? get year; String? get genre;@JsonKey(fromJson: subsonicOptionalIdFromJson) String? get coverArt; int? get size; String? get contentType; String? get suffix; String? get transcodedContentType; String? get transcodedSuffix; int? get duration; int? get bitRate; int? get bitDepth; int? get samplingRate; int? get channelCount; String? get path; int? get discNumber; DateTime? get created;@JsonKey(fromJson: subsonicOptionalIdFromJson) String? get albumId;@JsonKey(fromJson: subsonicOptionalIdFromJson) String? get artistId; String? get type; String? get starred; int get playCount; String? get played; int? get userRating; String? get musicBrainzId; String? get displayArtist; String? get displayAlbumArtist; String? get sortName; List<SubsonicNamedDTO> get genres; List<SubsonicArtistRefDTO> get artists; List<SubsonicArtistRefDTO> get albumArtists;
+@JsonKey(fromJson: subsonicIdFromJson) String get id;@JsonKey(fromJson: subsonicOptionalIdFromJson) String? get parent; bool get isDir; String get title; String? get album; String? get artist; int? get track; int? get year; String? get genre;@JsonKey(fromJson: subsonicOptionalIdFromJson) String? get coverArt; int? get size; String? get contentType; String? get suffix; String? get transcodedContentType; String? get transcodedSuffix; int? get duration; int? get bitRate; int? get bitDepth; int? get samplingRate; int? get channelCount; String? get path; int? get discNumber; DateTime? get created;@JsonKey(fromJson: subsonicOptionalIdFromJson) String? get albumId;@JsonKey(fromJson: subsonicOptionalIdFromJson) String? get artistId; String? get type; String? get starred; int get playCount; String? get played; int? get userRating; String? get musicBrainzId; String? get displayArtist; String? get displayAlbumArtist; String? get sortName; List<SubsonicNamedDTO> get genres; List<SubsonicArtistRefDTO> get artists; List<SubsonicArtistRefDTO> get albumArtists; SubsonicReplayGainDTO? get replayGain;
 /// Create a copy of SubsonicChildDTO
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1125,16 +1391,16 @@ $SubsonicChildDTOCopyWith<SubsonicChildDTO> get copyWith => _$SubsonicChildDTOCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SubsonicChildDTO&&(identical(other.id, id) || other.id == id)&&(identical(other.parent, parent) || other.parent == parent)&&(identical(other.isDir, isDir) || other.isDir == isDir)&&(identical(other.title, title) || other.title == title)&&(identical(other.album, album) || other.album == album)&&(identical(other.artist, artist) || other.artist == artist)&&(identical(other.track, track) || other.track == track)&&(identical(other.year, year) || other.year == year)&&(identical(other.genre, genre) || other.genre == genre)&&(identical(other.coverArt, coverArt) || other.coverArt == coverArt)&&(identical(other.size, size) || other.size == size)&&(identical(other.contentType, contentType) || other.contentType == contentType)&&(identical(other.suffix, suffix) || other.suffix == suffix)&&(identical(other.transcodedContentType, transcodedContentType) || other.transcodedContentType == transcodedContentType)&&(identical(other.transcodedSuffix, transcodedSuffix) || other.transcodedSuffix == transcodedSuffix)&&(identical(other.duration, duration) || other.duration == duration)&&(identical(other.bitRate, bitRate) || other.bitRate == bitRate)&&(identical(other.bitDepth, bitDepth) || other.bitDepth == bitDepth)&&(identical(other.samplingRate, samplingRate) || other.samplingRate == samplingRate)&&(identical(other.channelCount, channelCount) || other.channelCount == channelCount)&&(identical(other.path, path) || other.path == path)&&(identical(other.discNumber, discNumber) || other.discNumber == discNumber)&&(identical(other.created, created) || other.created == created)&&(identical(other.albumId, albumId) || other.albumId == albumId)&&(identical(other.artistId, artistId) || other.artistId == artistId)&&(identical(other.type, type) || other.type == type)&&(identical(other.starred, starred) || other.starred == starred)&&(identical(other.playCount, playCount) || other.playCount == playCount)&&(identical(other.played, played) || other.played == played)&&(identical(other.userRating, userRating) || other.userRating == userRating)&&(identical(other.musicBrainzId, musicBrainzId) || other.musicBrainzId == musicBrainzId)&&(identical(other.displayArtist, displayArtist) || other.displayArtist == displayArtist)&&(identical(other.displayAlbumArtist, displayAlbumArtist) || other.displayAlbumArtist == displayAlbumArtist)&&(identical(other.sortName, sortName) || other.sortName == sortName)&&const DeepCollectionEquality().equals(other.genres, genres)&&const DeepCollectionEquality().equals(other.artists, artists)&&const DeepCollectionEquality().equals(other.albumArtists, albumArtists));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SubsonicChildDTO&&(identical(other.id, id) || other.id == id)&&(identical(other.parent, parent) || other.parent == parent)&&(identical(other.isDir, isDir) || other.isDir == isDir)&&(identical(other.title, title) || other.title == title)&&(identical(other.album, album) || other.album == album)&&(identical(other.artist, artist) || other.artist == artist)&&(identical(other.track, track) || other.track == track)&&(identical(other.year, year) || other.year == year)&&(identical(other.genre, genre) || other.genre == genre)&&(identical(other.coverArt, coverArt) || other.coverArt == coverArt)&&(identical(other.size, size) || other.size == size)&&(identical(other.contentType, contentType) || other.contentType == contentType)&&(identical(other.suffix, suffix) || other.suffix == suffix)&&(identical(other.transcodedContentType, transcodedContentType) || other.transcodedContentType == transcodedContentType)&&(identical(other.transcodedSuffix, transcodedSuffix) || other.transcodedSuffix == transcodedSuffix)&&(identical(other.duration, duration) || other.duration == duration)&&(identical(other.bitRate, bitRate) || other.bitRate == bitRate)&&(identical(other.bitDepth, bitDepth) || other.bitDepth == bitDepth)&&(identical(other.samplingRate, samplingRate) || other.samplingRate == samplingRate)&&(identical(other.channelCount, channelCount) || other.channelCount == channelCount)&&(identical(other.path, path) || other.path == path)&&(identical(other.discNumber, discNumber) || other.discNumber == discNumber)&&(identical(other.created, created) || other.created == created)&&(identical(other.albumId, albumId) || other.albumId == albumId)&&(identical(other.artistId, artistId) || other.artistId == artistId)&&(identical(other.type, type) || other.type == type)&&(identical(other.starred, starred) || other.starred == starred)&&(identical(other.playCount, playCount) || other.playCount == playCount)&&(identical(other.played, played) || other.played == played)&&(identical(other.userRating, userRating) || other.userRating == userRating)&&(identical(other.musicBrainzId, musicBrainzId) || other.musicBrainzId == musicBrainzId)&&(identical(other.displayArtist, displayArtist) || other.displayArtist == displayArtist)&&(identical(other.displayAlbumArtist, displayAlbumArtist) || other.displayAlbumArtist == displayAlbumArtist)&&(identical(other.sortName, sortName) || other.sortName == sortName)&&const DeepCollectionEquality().equals(other.genres, genres)&&const DeepCollectionEquality().equals(other.artists, artists)&&const DeepCollectionEquality().equals(other.albumArtists, albumArtists)&&(identical(other.replayGain, replayGain) || other.replayGain == replayGain));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,parent,isDir,title,album,artist,track,year,genre,coverArt,size,contentType,suffix,transcodedContentType,transcodedSuffix,duration,bitRate,bitDepth,samplingRate,channelCount,path,discNumber,created,albumId,artistId,type,starred,playCount,played,userRating,musicBrainzId,displayArtist,displayAlbumArtist,sortName,const DeepCollectionEquality().hash(genres),const DeepCollectionEquality().hash(artists),const DeepCollectionEquality().hash(albumArtists)]);
+int get hashCode => Object.hashAll([runtimeType,id,parent,isDir,title,album,artist,track,year,genre,coverArt,size,contentType,suffix,transcodedContentType,transcodedSuffix,duration,bitRate,bitDepth,samplingRate,channelCount,path,discNumber,created,albumId,artistId,type,starred,playCount,played,userRating,musicBrainzId,displayArtist,displayAlbumArtist,sortName,const DeepCollectionEquality().hash(genres),const DeepCollectionEquality().hash(artists),const DeepCollectionEquality().hash(albumArtists),replayGain]);
 
 @override
 String toString() {
-  return 'SubsonicChildDTO(id: $id, parent: $parent, isDir: $isDir, title: $title, album: $album, artist: $artist, track: $track, year: $year, genre: $genre, coverArt: $coverArt, size: $size, contentType: $contentType, suffix: $suffix, transcodedContentType: $transcodedContentType, transcodedSuffix: $transcodedSuffix, duration: $duration, bitRate: $bitRate, bitDepth: $bitDepth, samplingRate: $samplingRate, channelCount: $channelCount, path: $path, discNumber: $discNumber, created: $created, albumId: $albumId, artistId: $artistId, type: $type, starred: $starred, playCount: $playCount, played: $played, userRating: $userRating, musicBrainzId: $musicBrainzId, displayArtist: $displayArtist, displayAlbumArtist: $displayAlbumArtist, sortName: $sortName, genres: $genres, artists: $artists, albumArtists: $albumArtists)';
+  return 'SubsonicChildDTO(id: $id, parent: $parent, isDir: $isDir, title: $title, album: $album, artist: $artist, track: $track, year: $year, genre: $genre, coverArt: $coverArt, size: $size, contentType: $contentType, suffix: $suffix, transcodedContentType: $transcodedContentType, transcodedSuffix: $transcodedSuffix, duration: $duration, bitRate: $bitRate, bitDepth: $bitDepth, samplingRate: $samplingRate, channelCount: $channelCount, path: $path, discNumber: $discNumber, created: $created, albumId: $albumId, artistId: $artistId, type: $type, starred: $starred, playCount: $playCount, played: $played, userRating: $userRating, musicBrainzId: $musicBrainzId, displayArtist: $displayArtist, displayAlbumArtist: $displayAlbumArtist, sortName: $sortName, genres: $genres, artists: $artists, albumArtists: $albumArtists, replayGain: $replayGain)';
 }
 
 
@@ -1145,11 +1411,11 @@ abstract mixin class $SubsonicChildDTOCopyWith<$Res>  {
   factory $SubsonicChildDTOCopyWith(SubsonicChildDTO value, $Res Function(SubsonicChildDTO) _then) = _$SubsonicChildDTOCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: subsonicIdFromJson) String id,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? parent, bool isDir, String title, String? album, String? artist, int? track, int? year, String? genre,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? coverArt, int? size, String? contentType, String? suffix, String? transcodedContentType, String? transcodedSuffix, int? duration, int? bitRate, int? bitDepth, int? samplingRate, int? channelCount, String? path, int? discNumber, DateTime? created,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? albumId,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? artistId, String? type, String? starred, int playCount, String? played, int? userRating, String? musicBrainzId, String? displayArtist, String? displayAlbumArtist, String? sortName, List<SubsonicNamedDTO> genres, List<SubsonicArtistRefDTO> artists, List<SubsonicArtistRefDTO> albumArtists
+@JsonKey(fromJson: subsonicIdFromJson) String id,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? parent, bool isDir, String title, String? album, String? artist, int? track, int? year, String? genre,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? coverArt, int? size, String? contentType, String? suffix, String? transcodedContentType, String? transcodedSuffix, int? duration, int? bitRate, int? bitDepth, int? samplingRate, int? channelCount, String? path, int? discNumber, DateTime? created,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? albumId,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? artistId, String? type, String? starred, int playCount, String? played, int? userRating, String? musicBrainzId, String? displayArtist, String? displayAlbumArtist, String? sortName, List<SubsonicNamedDTO> genres, List<SubsonicArtistRefDTO> artists, List<SubsonicArtistRefDTO> albumArtists, SubsonicReplayGainDTO? replayGain
 });
 
 
-
+$SubsonicReplayGainDTOCopyWith<$Res>? get replayGain;
 
 }
 /// @nodoc
@@ -1162,7 +1428,7 @@ class _$SubsonicChildDTOCopyWithImpl<$Res>
 
 /// Create a copy of SubsonicChildDTO
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? parent = freezed,Object? isDir = null,Object? title = null,Object? album = freezed,Object? artist = freezed,Object? track = freezed,Object? year = freezed,Object? genre = freezed,Object? coverArt = freezed,Object? size = freezed,Object? contentType = freezed,Object? suffix = freezed,Object? transcodedContentType = freezed,Object? transcodedSuffix = freezed,Object? duration = freezed,Object? bitRate = freezed,Object? bitDepth = freezed,Object? samplingRate = freezed,Object? channelCount = freezed,Object? path = freezed,Object? discNumber = freezed,Object? created = freezed,Object? albumId = freezed,Object? artistId = freezed,Object? type = freezed,Object? starred = freezed,Object? playCount = null,Object? played = freezed,Object? userRating = freezed,Object? musicBrainzId = freezed,Object? displayArtist = freezed,Object? displayAlbumArtist = freezed,Object? sortName = freezed,Object? genres = null,Object? artists = null,Object? albumArtists = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? parent = freezed,Object? isDir = null,Object? title = null,Object? album = freezed,Object? artist = freezed,Object? track = freezed,Object? year = freezed,Object? genre = freezed,Object? coverArt = freezed,Object? size = freezed,Object? contentType = freezed,Object? suffix = freezed,Object? transcodedContentType = freezed,Object? transcodedSuffix = freezed,Object? duration = freezed,Object? bitRate = freezed,Object? bitDepth = freezed,Object? samplingRate = freezed,Object? channelCount = freezed,Object? path = freezed,Object? discNumber = freezed,Object? created = freezed,Object? albumId = freezed,Object? artistId = freezed,Object? type = freezed,Object? starred = freezed,Object? playCount = null,Object? played = freezed,Object? userRating = freezed,Object? musicBrainzId = freezed,Object? displayArtist = freezed,Object? displayAlbumArtist = freezed,Object? sortName = freezed,Object? genres = null,Object? artists = null,Object? albumArtists = null,Object? replayGain = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,parent: freezed == parent ? _self.parent : parent // ignore: cast_nullable_to_non_nullable
@@ -1201,10 +1467,23 @@ as String?,sortName: freezed == sortName ? _self.sortName : sortName // ignore: 
 as String?,genres: null == genres ? _self.genres : genres // ignore: cast_nullable_to_non_nullable
 as List<SubsonicNamedDTO>,artists: null == artists ? _self.artists : artists // ignore: cast_nullable_to_non_nullable
 as List<SubsonicArtistRefDTO>,albumArtists: null == albumArtists ? _self.albumArtists : albumArtists // ignore: cast_nullable_to_non_nullable
-as List<SubsonicArtistRefDTO>,
+as List<SubsonicArtistRefDTO>,replayGain: freezed == replayGain ? _self.replayGain : replayGain // ignore: cast_nullable_to_non_nullable
+as SubsonicReplayGainDTO?,
   ));
 }
+/// Create a copy of SubsonicChildDTO
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SubsonicReplayGainDTOCopyWith<$Res>? get replayGain {
+    if (_self.replayGain == null) {
+    return null;
+  }
 
+  return $SubsonicReplayGainDTOCopyWith<$Res>(_self.replayGain!, (value) {
+    return _then(_self.copyWith(replayGain: value));
+  });
+}
 }
 
 
@@ -1286,10 +1565,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: subsonicIdFromJson)  String id, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? parent,  bool isDir,  String title,  String? album,  String? artist,  int? track,  int? year,  String? genre, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? coverArt,  int? size,  String? contentType,  String? suffix,  String? transcodedContentType,  String? transcodedSuffix,  int? duration,  int? bitRate,  int? bitDepth,  int? samplingRate,  int? channelCount,  String? path,  int? discNumber,  DateTime? created, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? albumId, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? artistId,  String? type,  String? starred,  int playCount,  String? played,  int? userRating,  String? musicBrainzId,  String? displayArtist,  String? displayAlbumArtist,  String? sortName,  List<SubsonicNamedDTO> genres,  List<SubsonicArtistRefDTO> artists,  List<SubsonicArtistRefDTO> albumArtists)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: subsonicIdFromJson)  String id, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? parent,  bool isDir,  String title,  String? album,  String? artist,  int? track,  int? year,  String? genre, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? coverArt,  int? size,  String? contentType,  String? suffix,  String? transcodedContentType,  String? transcodedSuffix,  int? duration,  int? bitRate,  int? bitDepth,  int? samplingRate,  int? channelCount,  String? path,  int? discNumber,  DateTime? created, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? albumId, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? artistId,  String? type,  String? starred,  int playCount,  String? played,  int? userRating,  String? musicBrainzId,  String? displayArtist,  String? displayAlbumArtist,  String? sortName,  List<SubsonicNamedDTO> genres,  List<SubsonicArtistRefDTO> artists,  List<SubsonicArtistRefDTO> albumArtists,  SubsonicReplayGainDTO? replayGain)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SubsonicChildDTO() when $default != null:
-return $default(_that.id,_that.parent,_that.isDir,_that.title,_that.album,_that.artist,_that.track,_that.year,_that.genre,_that.coverArt,_that.size,_that.contentType,_that.suffix,_that.transcodedContentType,_that.transcodedSuffix,_that.duration,_that.bitRate,_that.bitDepth,_that.samplingRate,_that.channelCount,_that.path,_that.discNumber,_that.created,_that.albumId,_that.artistId,_that.type,_that.starred,_that.playCount,_that.played,_that.userRating,_that.musicBrainzId,_that.displayArtist,_that.displayAlbumArtist,_that.sortName,_that.genres,_that.artists,_that.albumArtists);case _:
+return $default(_that.id,_that.parent,_that.isDir,_that.title,_that.album,_that.artist,_that.track,_that.year,_that.genre,_that.coverArt,_that.size,_that.contentType,_that.suffix,_that.transcodedContentType,_that.transcodedSuffix,_that.duration,_that.bitRate,_that.bitDepth,_that.samplingRate,_that.channelCount,_that.path,_that.discNumber,_that.created,_that.albumId,_that.artistId,_that.type,_that.starred,_that.playCount,_that.played,_that.userRating,_that.musicBrainzId,_that.displayArtist,_that.displayAlbumArtist,_that.sortName,_that.genres,_that.artists,_that.albumArtists,_that.replayGain);case _:
   return orElse();
 
 }
@@ -1307,10 +1586,10 @@ return $default(_that.id,_that.parent,_that.isDir,_that.title,_that.album,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: subsonicIdFromJson)  String id, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? parent,  bool isDir,  String title,  String? album,  String? artist,  int? track,  int? year,  String? genre, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? coverArt,  int? size,  String? contentType,  String? suffix,  String? transcodedContentType,  String? transcodedSuffix,  int? duration,  int? bitRate,  int? bitDepth,  int? samplingRate,  int? channelCount,  String? path,  int? discNumber,  DateTime? created, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? albumId, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? artistId,  String? type,  String? starred,  int playCount,  String? played,  int? userRating,  String? musicBrainzId,  String? displayArtist,  String? displayAlbumArtist,  String? sortName,  List<SubsonicNamedDTO> genres,  List<SubsonicArtistRefDTO> artists,  List<SubsonicArtistRefDTO> albumArtists)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: subsonicIdFromJson)  String id, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? parent,  bool isDir,  String title,  String? album,  String? artist,  int? track,  int? year,  String? genre, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? coverArt,  int? size,  String? contentType,  String? suffix,  String? transcodedContentType,  String? transcodedSuffix,  int? duration,  int? bitRate,  int? bitDepth,  int? samplingRate,  int? channelCount,  String? path,  int? discNumber,  DateTime? created, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? albumId, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? artistId,  String? type,  String? starred,  int playCount,  String? played,  int? userRating,  String? musicBrainzId,  String? displayArtist,  String? displayAlbumArtist,  String? sortName,  List<SubsonicNamedDTO> genres,  List<SubsonicArtistRefDTO> artists,  List<SubsonicArtistRefDTO> albumArtists,  SubsonicReplayGainDTO? replayGain)  $default,) {final _that = this;
 switch (_that) {
 case _SubsonicChildDTO():
-return $default(_that.id,_that.parent,_that.isDir,_that.title,_that.album,_that.artist,_that.track,_that.year,_that.genre,_that.coverArt,_that.size,_that.contentType,_that.suffix,_that.transcodedContentType,_that.transcodedSuffix,_that.duration,_that.bitRate,_that.bitDepth,_that.samplingRate,_that.channelCount,_that.path,_that.discNumber,_that.created,_that.albumId,_that.artistId,_that.type,_that.starred,_that.playCount,_that.played,_that.userRating,_that.musicBrainzId,_that.displayArtist,_that.displayAlbumArtist,_that.sortName,_that.genres,_that.artists,_that.albumArtists);case _:
+return $default(_that.id,_that.parent,_that.isDir,_that.title,_that.album,_that.artist,_that.track,_that.year,_that.genre,_that.coverArt,_that.size,_that.contentType,_that.suffix,_that.transcodedContentType,_that.transcodedSuffix,_that.duration,_that.bitRate,_that.bitDepth,_that.samplingRate,_that.channelCount,_that.path,_that.discNumber,_that.created,_that.albumId,_that.artistId,_that.type,_that.starred,_that.playCount,_that.played,_that.userRating,_that.musicBrainzId,_that.displayArtist,_that.displayAlbumArtist,_that.sortName,_that.genres,_that.artists,_that.albumArtists,_that.replayGain);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1327,10 +1606,10 @@ return $default(_that.id,_that.parent,_that.isDir,_that.title,_that.album,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: subsonicIdFromJson)  String id, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? parent,  bool isDir,  String title,  String? album,  String? artist,  int? track,  int? year,  String? genre, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? coverArt,  int? size,  String? contentType,  String? suffix,  String? transcodedContentType,  String? transcodedSuffix,  int? duration,  int? bitRate,  int? bitDepth,  int? samplingRate,  int? channelCount,  String? path,  int? discNumber,  DateTime? created, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? albumId, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? artistId,  String? type,  String? starred,  int playCount,  String? played,  int? userRating,  String? musicBrainzId,  String? displayArtist,  String? displayAlbumArtist,  String? sortName,  List<SubsonicNamedDTO> genres,  List<SubsonicArtistRefDTO> artists,  List<SubsonicArtistRefDTO> albumArtists)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: subsonicIdFromJson)  String id, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? parent,  bool isDir,  String title,  String? album,  String? artist,  int? track,  int? year,  String? genre, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? coverArt,  int? size,  String? contentType,  String? suffix,  String? transcodedContentType,  String? transcodedSuffix,  int? duration,  int? bitRate,  int? bitDepth,  int? samplingRate,  int? channelCount,  String? path,  int? discNumber,  DateTime? created, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? albumId, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? artistId,  String? type,  String? starred,  int playCount,  String? played,  int? userRating,  String? musicBrainzId,  String? displayArtist,  String? displayAlbumArtist,  String? sortName,  List<SubsonicNamedDTO> genres,  List<SubsonicArtistRefDTO> artists,  List<SubsonicArtistRefDTO> albumArtists,  SubsonicReplayGainDTO? replayGain)?  $default,) {final _that = this;
 switch (_that) {
 case _SubsonicChildDTO() when $default != null:
-return $default(_that.id,_that.parent,_that.isDir,_that.title,_that.album,_that.artist,_that.track,_that.year,_that.genre,_that.coverArt,_that.size,_that.contentType,_that.suffix,_that.transcodedContentType,_that.transcodedSuffix,_that.duration,_that.bitRate,_that.bitDepth,_that.samplingRate,_that.channelCount,_that.path,_that.discNumber,_that.created,_that.albumId,_that.artistId,_that.type,_that.starred,_that.playCount,_that.played,_that.userRating,_that.musicBrainzId,_that.displayArtist,_that.displayAlbumArtist,_that.sortName,_that.genres,_that.artists,_that.albumArtists);case _:
+return $default(_that.id,_that.parent,_that.isDir,_that.title,_that.album,_that.artist,_that.track,_that.year,_that.genre,_that.coverArt,_that.size,_that.contentType,_that.suffix,_that.transcodedContentType,_that.transcodedSuffix,_that.duration,_that.bitRate,_that.bitDepth,_that.samplingRate,_that.channelCount,_that.path,_that.discNumber,_that.created,_that.albumId,_that.artistId,_that.type,_that.starred,_that.playCount,_that.played,_that.userRating,_that.musicBrainzId,_that.displayArtist,_that.displayAlbumArtist,_that.sortName,_that.genres,_that.artists,_that.albumArtists,_that.replayGain);case _:
   return null;
 
 }
@@ -1342,7 +1621,7 @@ return $default(_that.id,_that.parent,_that.isDir,_that.title,_that.album,_that.
 @JsonSerializable()
 
 class _SubsonicChildDTO implements SubsonicChildDTO {
-  const _SubsonicChildDTO({@JsonKey(fromJson: subsonicIdFromJson) required this.id, @JsonKey(fromJson: subsonicOptionalIdFromJson) this.parent, this.isDir = false, this.title = '', this.album, this.artist, this.track, this.year, this.genre, @JsonKey(fromJson: subsonicOptionalIdFromJson) this.coverArt, this.size, this.contentType, this.suffix, this.transcodedContentType, this.transcodedSuffix, this.duration, this.bitRate, this.bitDepth, this.samplingRate, this.channelCount, this.path, this.discNumber, this.created, @JsonKey(fromJson: subsonicOptionalIdFromJson) this.albumId, @JsonKey(fromJson: subsonicOptionalIdFromJson) this.artistId, this.type, this.starred, this.playCount = 0, this.played, this.userRating, this.musicBrainzId, this.displayArtist, this.displayAlbumArtist, this.sortName, final  List<SubsonicNamedDTO> genres = const [], final  List<SubsonicArtistRefDTO> artists = const [], final  List<SubsonicArtistRefDTO> albumArtists = const []}): _genres = genres,_artists = artists,_albumArtists = albumArtists;
+  const _SubsonicChildDTO({@JsonKey(fromJson: subsonicIdFromJson) required this.id, @JsonKey(fromJson: subsonicOptionalIdFromJson) this.parent, this.isDir = false, this.title = '', this.album, this.artist, this.track, this.year, this.genre, @JsonKey(fromJson: subsonicOptionalIdFromJson) this.coverArt, this.size, this.contentType, this.suffix, this.transcodedContentType, this.transcodedSuffix, this.duration, this.bitRate, this.bitDepth, this.samplingRate, this.channelCount, this.path, this.discNumber, this.created, @JsonKey(fromJson: subsonicOptionalIdFromJson) this.albumId, @JsonKey(fromJson: subsonicOptionalIdFromJson) this.artistId, this.type, this.starred, this.playCount = 0, this.played, this.userRating, this.musicBrainzId, this.displayArtist, this.displayAlbumArtist, this.sortName, final  List<SubsonicNamedDTO> genres = const [], final  List<SubsonicArtistRefDTO> artists = const [], final  List<SubsonicArtistRefDTO> albumArtists = const [], this.replayGain}): _genres = genres,_artists = artists,_albumArtists = albumArtists;
   factory _SubsonicChildDTO.fromJson(Map<String, dynamic> json) => _$SubsonicChildDTOFromJson(json);
 
 @override@JsonKey(fromJson: subsonicIdFromJson) final  String id;
@@ -1400,6 +1679,7 @@ class _SubsonicChildDTO implements SubsonicChildDTO {
   return EqualUnmodifiableListView(_albumArtists);
 }
 
+@override final  SubsonicReplayGainDTO? replayGain;
 
 /// Create a copy of SubsonicChildDTO
 /// with the given fields replaced by the non-null parameter values.
@@ -1414,16 +1694,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SubsonicChildDTO&&(identical(other.id, id) || other.id == id)&&(identical(other.parent, parent) || other.parent == parent)&&(identical(other.isDir, isDir) || other.isDir == isDir)&&(identical(other.title, title) || other.title == title)&&(identical(other.album, album) || other.album == album)&&(identical(other.artist, artist) || other.artist == artist)&&(identical(other.track, track) || other.track == track)&&(identical(other.year, year) || other.year == year)&&(identical(other.genre, genre) || other.genre == genre)&&(identical(other.coverArt, coverArt) || other.coverArt == coverArt)&&(identical(other.size, size) || other.size == size)&&(identical(other.contentType, contentType) || other.contentType == contentType)&&(identical(other.suffix, suffix) || other.suffix == suffix)&&(identical(other.transcodedContentType, transcodedContentType) || other.transcodedContentType == transcodedContentType)&&(identical(other.transcodedSuffix, transcodedSuffix) || other.transcodedSuffix == transcodedSuffix)&&(identical(other.duration, duration) || other.duration == duration)&&(identical(other.bitRate, bitRate) || other.bitRate == bitRate)&&(identical(other.bitDepth, bitDepth) || other.bitDepth == bitDepth)&&(identical(other.samplingRate, samplingRate) || other.samplingRate == samplingRate)&&(identical(other.channelCount, channelCount) || other.channelCount == channelCount)&&(identical(other.path, path) || other.path == path)&&(identical(other.discNumber, discNumber) || other.discNumber == discNumber)&&(identical(other.created, created) || other.created == created)&&(identical(other.albumId, albumId) || other.albumId == albumId)&&(identical(other.artistId, artistId) || other.artistId == artistId)&&(identical(other.type, type) || other.type == type)&&(identical(other.starred, starred) || other.starred == starred)&&(identical(other.playCount, playCount) || other.playCount == playCount)&&(identical(other.played, played) || other.played == played)&&(identical(other.userRating, userRating) || other.userRating == userRating)&&(identical(other.musicBrainzId, musicBrainzId) || other.musicBrainzId == musicBrainzId)&&(identical(other.displayArtist, displayArtist) || other.displayArtist == displayArtist)&&(identical(other.displayAlbumArtist, displayAlbumArtist) || other.displayAlbumArtist == displayAlbumArtist)&&(identical(other.sortName, sortName) || other.sortName == sortName)&&const DeepCollectionEquality().equals(other._genres, _genres)&&const DeepCollectionEquality().equals(other._artists, _artists)&&const DeepCollectionEquality().equals(other._albumArtists, _albumArtists));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SubsonicChildDTO&&(identical(other.id, id) || other.id == id)&&(identical(other.parent, parent) || other.parent == parent)&&(identical(other.isDir, isDir) || other.isDir == isDir)&&(identical(other.title, title) || other.title == title)&&(identical(other.album, album) || other.album == album)&&(identical(other.artist, artist) || other.artist == artist)&&(identical(other.track, track) || other.track == track)&&(identical(other.year, year) || other.year == year)&&(identical(other.genre, genre) || other.genre == genre)&&(identical(other.coverArt, coverArt) || other.coverArt == coverArt)&&(identical(other.size, size) || other.size == size)&&(identical(other.contentType, contentType) || other.contentType == contentType)&&(identical(other.suffix, suffix) || other.suffix == suffix)&&(identical(other.transcodedContentType, transcodedContentType) || other.transcodedContentType == transcodedContentType)&&(identical(other.transcodedSuffix, transcodedSuffix) || other.transcodedSuffix == transcodedSuffix)&&(identical(other.duration, duration) || other.duration == duration)&&(identical(other.bitRate, bitRate) || other.bitRate == bitRate)&&(identical(other.bitDepth, bitDepth) || other.bitDepth == bitDepth)&&(identical(other.samplingRate, samplingRate) || other.samplingRate == samplingRate)&&(identical(other.channelCount, channelCount) || other.channelCount == channelCount)&&(identical(other.path, path) || other.path == path)&&(identical(other.discNumber, discNumber) || other.discNumber == discNumber)&&(identical(other.created, created) || other.created == created)&&(identical(other.albumId, albumId) || other.albumId == albumId)&&(identical(other.artistId, artistId) || other.artistId == artistId)&&(identical(other.type, type) || other.type == type)&&(identical(other.starred, starred) || other.starred == starred)&&(identical(other.playCount, playCount) || other.playCount == playCount)&&(identical(other.played, played) || other.played == played)&&(identical(other.userRating, userRating) || other.userRating == userRating)&&(identical(other.musicBrainzId, musicBrainzId) || other.musicBrainzId == musicBrainzId)&&(identical(other.displayArtist, displayArtist) || other.displayArtist == displayArtist)&&(identical(other.displayAlbumArtist, displayAlbumArtist) || other.displayAlbumArtist == displayAlbumArtist)&&(identical(other.sortName, sortName) || other.sortName == sortName)&&const DeepCollectionEquality().equals(other._genres, _genres)&&const DeepCollectionEquality().equals(other._artists, _artists)&&const DeepCollectionEquality().equals(other._albumArtists, _albumArtists)&&(identical(other.replayGain, replayGain) || other.replayGain == replayGain));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,parent,isDir,title,album,artist,track,year,genre,coverArt,size,contentType,suffix,transcodedContentType,transcodedSuffix,duration,bitRate,bitDepth,samplingRate,channelCount,path,discNumber,created,albumId,artistId,type,starred,playCount,played,userRating,musicBrainzId,displayArtist,displayAlbumArtist,sortName,const DeepCollectionEquality().hash(_genres),const DeepCollectionEquality().hash(_artists),const DeepCollectionEquality().hash(_albumArtists)]);
+int get hashCode => Object.hashAll([runtimeType,id,parent,isDir,title,album,artist,track,year,genre,coverArt,size,contentType,suffix,transcodedContentType,transcodedSuffix,duration,bitRate,bitDepth,samplingRate,channelCount,path,discNumber,created,albumId,artistId,type,starred,playCount,played,userRating,musicBrainzId,displayArtist,displayAlbumArtist,sortName,const DeepCollectionEquality().hash(_genres),const DeepCollectionEquality().hash(_artists),const DeepCollectionEquality().hash(_albumArtists),replayGain]);
 
 @override
 String toString() {
-  return 'SubsonicChildDTO(id: $id, parent: $parent, isDir: $isDir, title: $title, album: $album, artist: $artist, track: $track, year: $year, genre: $genre, coverArt: $coverArt, size: $size, contentType: $contentType, suffix: $suffix, transcodedContentType: $transcodedContentType, transcodedSuffix: $transcodedSuffix, duration: $duration, bitRate: $bitRate, bitDepth: $bitDepth, samplingRate: $samplingRate, channelCount: $channelCount, path: $path, discNumber: $discNumber, created: $created, albumId: $albumId, artistId: $artistId, type: $type, starred: $starred, playCount: $playCount, played: $played, userRating: $userRating, musicBrainzId: $musicBrainzId, displayArtist: $displayArtist, displayAlbumArtist: $displayAlbumArtist, sortName: $sortName, genres: $genres, artists: $artists, albumArtists: $albumArtists)';
+  return 'SubsonicChildDTO(id: $id, parent: $parent, isDir: $isDir, title: $title, album: $album, artist: $artist, track: $track, year: $year, genre: $genre, coverArt: $coverArt, size: $size, contentType: $contentType, suffix: $suffix, transcodedContentType: $transcodedContentType, transcodedSuffix: $transcodedSuffix, duration: $duration, bitRate: $bitRate, bitDepth: $bitDepth, samplingRate: $samplingRate, channelCount: $channelCount, path: $path, discNumber: $discNumber, created: $created, albumId: $albumId, artistId: $artistId, type: $type, starred: $starred, playCount: $playCount, played: $played, userRating: $userRating, musicBrainzId: $musicBrainzId, displayArtist: $displayArtist, displayAlbumArtist: $displayAlbumArtist, sortName: $sortName, genres: $genres, artists: $artists, albumArtists: $albumArtists, replayGain: $replayGain)';
 }
 
 
@@ -1434,11 +1714,11 @@ abstract mixin class _$SubsonicChildDTOCopyWith<$Res> implements $SubsonicChildD
   factory _$SubsonicChildDTOCopyWith(_SubsonicChildDTO value, $Res Function(_SubsonicChildDTO) _then) = __$SubsonicChildDTOCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: subsonicIdFromJson) String id,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? parent, bool isDir, String title, String? album, String? artist, int? track, int? year, String? genre,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? coverArt, int? size, String? contentType, String? suffix, String? transcodedContentType, String? transcodedSuffix, int? duration, int? bitRate, int? bitDepth, int? samplingRate, int? channelCount, String? path, int? discNumber, DateTime? created,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? albumId,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? artistId, String? type, String? starred, int playCount, String? played, int? userRating, String? musicBrainzId, String? displayArtist, String? displayAlbumArtist, String? sortName, List<SubsonicNamedDTO> genres, List<SubsonicArtistRefDTO> artists, List<SubsonicArtistRefDTO> albumArtists
+@JsonKey(fromJson: subsonicIdFromJson) String id,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? parent, bool isDir, String title, String? album, String? artist, int? track, int? year, String? genre,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? coverArt, int? size, String? contentType, String? suffix, String? transcodedContentType, String? transcodedSuffix, int? duration, int? bitRate, int? bitDepth, int? samplingRate, int? channelCount, String? path, int? discNumber, DateTime? created,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? albumId,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? artistId, String? type, String? starred, int playCount, String? played, int? userRating, String? musicBrainzId, String? displayArtist, String? displayAlbumArtist, String? sortName, List<SubsonicNamedDTO> genres, List<SubsonicArtistRefDTO> artists, List<SubsonicArtistRefDTO> albumArtists, SubsonicReplayGainDTO? replayGain
 });
 
 
-
+@override $SubsonicReplayGainDTOCopyWith<$Res>? get replayGain;
 
 }
 /// @nodoc
@@ -1451,7 +1731,7 @@ class __$SubsonicChildDTOCopyWithImpl<$Res>
 
 /// Create a copy of SubsonicChildDTO
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? parent = freezed,Object? isDir = null,Object? title = null,Object? album = freezed,Object? artist = freezed,Object? track = freezed,Object? year = freezed,Object? genre = freezed,Object? coverArt = freezed,Object? size = freezed,Object? contentType = freezed,Object? suffix = freezed,Object? transcodedContentType = freezed,Object? transcodedSuffix = freezed,Object? duration = freezed,Object? bitRate = freezed,Object? bitDepth = freezed,Object? samplingRate = freezed,Object? channelCount = freezed,Object? path = freezed,Object? discNumber = freezed,Object? created = freezed,Object? albumId = freezed,Object? artistId = freezed,Object? type = freezed,Object? starred = freezed,Object? playCount = null,Object? played = freezed,Object? userRating = freezed,Object? musicBrainzId = freezed,Object? displayArtist = freezed,Object? displayAlbumArtist = freezed,Object? sortName = freezed,Object? genres = null,Object? artists = null,Object? albumArtists = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? parent = freezed,Object? isDir = null,Object? title = null,Object? album = freezed,Object? artist = freezed,Object? track = freezed,Object? year = freezed,Object? genre = freezed,Object? coverArt = freezed,Object? size = freezed,Object? contentType = freezed,Object? suffix = freezed,Object? transcodedContentType = freezed,Object? transcodedSuffix = freezed,Object? duration = freezed,Object? bitRate = freezed,Object? bitDepth = freezed,Object? samplingRate = freezed,Object? channelCount = freezed,Object? path = freezed,Object? discNumber = freezed,Object? created = freezed,Object? albumId = freezed,Object? artistId = freezed,Object? type = freezed,Object? starred = freezed,Object? playCount = null,Object? played = freezed,Object? userRating = freezed,Object? musicBrainzId = freezed,Object? displayArtist = freezed,Object? displayAlbumArtist = freezed,Object? sortName = freezed,Object? genres = null,Object? artists = null,Object? albumArtists = null,Object? replayGain = freezed,}) {
   return _then(_SubsonicChildDTO(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,parent: freezed == parent ? _self.parent : parent // ignore: cast_nullable_to_non_nullable
@@ -1490,11 +1770,24 @@ as String?,sortName: freezed == sortName ? _self.sortName : sortName // ignore: 
 as String?,genres: null == genres ? _self._genres : genres // ignore: cast_nullable_to_non_nullable
 as List<SubsonicNamedDTO>,artists: null == artists ? _self._artists : artists // ignore: cast_nullable_to_non_nullable
 as List<SubsonicArtistRefDTO>,albumArtists: null == albumArtists ? _self._albumArtists : albumArtists // ignore: cast_nullable_to_non_nullable
-as List<SubsonicArtistRefDTO>,
+as List<SubsonicArtistRefDTO>,replayGain: freezed == replayGain ? _self.replayGain : replayGain // ignore: cast_nullable_to_non_nullable
+as SubsonicReplayGainDTO?,
   ));
 }
 
+/// Create a copy of SubsonicChildDTO
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SubsonicReplayGainDTOCopyWith<$Res>? get replayGain {
+    if (_self.replayGain == null) {
+    return null;
+  }
 
+  return $SubsonicReplayGainDTOCopyWith<$Res>(_self.replayGain!, (value) {
+    return _then(_self.copyWith(replayGain: value));
+  });
+}
 }
 
 

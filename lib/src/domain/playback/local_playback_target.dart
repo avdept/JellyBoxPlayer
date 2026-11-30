@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:jplayer/src/core/audio/audio_container_mime.dart';
+import 'package:jplayer/src/core/audio/normalization_gain.dart';
 import 'package:jplayer/src/core/audio/queue_shuffle_order.dart';
 import 'package:jplayer/src/core/audio/smart_previous.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
@@ -36,7 +38,9 @@ class LocalPlaybackTarget
     Duration loadTimeout = defaultLoadTimeout,
     Duration stopTimeout = defaultStopTimeout,
     bool? darwin,
+    bool? cubicVolume,
   }) : _darwin = darwin ?? (Platform.isMacOS || Platform.isIOS),
+       _cubicVolume = cubicVolume ?? (Platform.isLinux || Platform.isWindows),
        _idleStopAfter = idleStopAfter,
        _isOnline = isOnline,
        _onlineChanges = onlineChanges,
@@ -83,6 +87,7 @@ class LocalPlaybackTarget
   final AudioPlayer _player;
   final VolumeFade _fade;
   final bool _darwin;
+  final bool _cubicVolume;
   final Duration? _idleStopAfter;
   final bool Function()? _isOnline;
   final Stream<bool> Function()? _onlineChanges;
@@ -118,8 +123,28 @@ class LocalPlaybackTarget
   Object? _seekToken;
   Duration? _seekingTo;
   var _resumeAfterSeek = false;
+  var _normalization = VolumeNormalization.off;
 
   bool get retryPending => _pending != null;
+
+  set normalization(VolumeNormalization mode) {
+    if (mode == _normalization) return;
+    _normalization = mode;
+    _applyGain();
+  }
+
+  void _applyGain() {
+    final index = _state.currentIndex;
+    final track = index == null ? null : _tracks.elementAtOrNull(index);
+    final factor = normalizationFactor(
+      _normalization,
+      trackGain: track?.trackGain,
+      albumGain: track?.albumGain,
+    );
+    unawaited(
+      _fade.setGain(_cubicVolume ? pow(factor, 1 / 3).toDouble() : factor),
+    );
+  }
 
   @override
   Stream<TrackLoadFailure> get loadFailures => _failures.stream;
@@ -1070,6 +1095,7 @@ class LocalPlaybackTarget
             bufferedPosition: _player.bufferedPosition,
             completed: playerState.processingState == ProcessingState.completed,
           );
+    _applyGain();
     _controller.add(_state);
   }
 

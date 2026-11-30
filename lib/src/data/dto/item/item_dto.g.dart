@@ -62,6 +62,7 @@ _ItemDTO _$ItemDTOFromJson(Map<String, dynamic> json) => _ItemDTO(
         (k, e) => MapEntry(k, e as String?),
       ) ??
       const {},
+  normalizationGain: (json['NormalizationGain'] as num?)?.toDouble(),
 );
 
 Map<String, dynamic> _$ItemDTOToJson(_ItemDTO instance) => <String, dynamic>{
@@ -92,4 +93,5 @@ Map<String, dynamic> _$ItemDTOToJson(_ItemDTO instance) => <String, dynamic>{
   'UserData': instance.userData,
   'MediaSources': instance.mediaSources,
   'ProviderIds': instance.providerIds,
+  'NormalizationGain': instance.normalizationGain,
 };

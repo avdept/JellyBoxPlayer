@@ -36,6 +36,8 @@ abstract class LibraryItem with _$LibraryItem {
     @Default(PlaybackUserData()) PlaybackUserData userData,
     @Default([]) List<AudioSourceInfo> audioSources,
     @Default({}) Map<String, String> externalIds,
+    double? gain,
+    double? albumGain,
   }) = _LibraryItem;
 
   const LibraryItem._();
@@ -109,6 +111,8 @@ abstract class LibraryItem with _$LibraryItem {
         .toList(),
     externalIds: (json['externalIds'] as Map<String, dynamic>? ?? {})
         .cast<String, String>(),
+    gain: (json['gain'] as num?)?.toDouble(),
+    albumGain: (json['albumGain'] as num?)?.toDouble(),
   );
 }
 
@@ -140,5 +144,7 @@ extension LibraryItemJson on LibraryItem {
     'userData': userData.toJson(),
     'audioSources': audioSources.map((source) => source.toJson()).toList(),
     'externalIds': externalIds,
+    'gain': gain,
+    'albumGain': albumGain,
   };
 }

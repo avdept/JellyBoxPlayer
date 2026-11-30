@@ -17,6 +17,8 @@ class TargetTrack {
     this.artUri,
     this.transcoded = false,
     this.extras = const <String, dynamic>{},
+    this.trackGain,
+    this.albumGain,
   });
 
   final String itemId;
@@ -31,6 +33,8 @@ class TargetTrack {
   final Uri? artUri;
   final bool transcoded;
   final Map<String, dynamic> extras;
+  final double? trackGain;
+  final double? albumGain;
 
   bool get isLocalFile => uri.isScheme('file');
 }

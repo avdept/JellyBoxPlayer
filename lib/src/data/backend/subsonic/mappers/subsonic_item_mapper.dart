@@ -163,9 +163,13 @@ extension SubsonicChildMapping on SubsonicChildDTO {
         ExternalIdProvider.musicBrainzRecording,
         musicBrainzId,
       ),
+      gain: _gain(replayGain?.trackGain),
+      albumGain: _gain(replayGain?.albumGain),
     );
   }
 }
+
+double? _gain(double? value) => value == null || value == 0 ? null : value;
 
 extension SubsonicAlbumMapping on SubsonicAlbumDTO {
   LibraryItem toLibraryItem() {

@@ -38,6 +38,20 @@ Map<String, dynamic> _$SubsonicEnvelopeDTOToJson(
   'error': instance.error,
 };
 
+_SubsonicReplayGainDTO _$SubsonicReplayGainDTOFromJson(
+  Map<String, dynamic> json,
+) => _SubsonicReplayGainDTO(
+  trackGain: (json['trackGain'] as num?)?.toDouble(),
+  albumGain: (json['albumGain'] as num?)?.toDouble(),
+);
+
+Map<String, dynamic> _$SubsonicReplayGainDTOToJson(
+  _SubsonicReplayGainDTO instance,
+) => <String, dynamic>{
+  'trackGain': instance.trackGain,
+  'albumGain': instance.albumGain,
+};
+
 _SubsonicNamedDTO _$SubsonicNamedDTOFromJson(Map<String, dynamic> json) =>
     _SubsonicNamedDTO(name: json['name'] as String? ?? '');
 
@@ -109,6 +123,11 @@ _SubsonicChildDTO _$SubsonicChildDTOFromJson(
           ?.map((e) => SubsonicArtistRefDTO.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
+  replayGain: json['replayGain'] == null
+      ? null
+      : SubsonicReplayGainDTO.fromJson(
+          json['replayGain'] as Map<String, dynamic>,
+        ),
 );
 
 Map<String, dynamic> _$SubsonicChildDTOToJson(_SubsonicChildDTO instance) =>
@@ -150,6 +169,7 @@ Map<String, dynamic> _$SubsonicChildDTOToJson(_SubsonicChildDTO instance) =>
       'genres': instance.genres,
       'artists': instance.artists,
       'albumArtists': instance.albumArtists,
+      'replayGain': instance.replayGain,
     };
 
 _SubsonicDiscTitleDTO _$SubsonicDiscTitleDTOFromJson(
