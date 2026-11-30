@@ -16,7 +16,9 @@ class StreamProxyServer {
     void Function(String endpoint)? onEndpointSwitched,
     HttpClient Function()? httpClientFactory,
     Duration connectTimeout = const Duration(seconds: 5),
+    String? secret,
   }) : _shouldProxy = shouldProxy,
+       _secret = secret ?? randomSecret(),
        _endpoints = endpoints,
        _onEndpointSwitched = onEndpointSwitched,
        _httpClientFactory = httpClientFactory ?? HttpClient.new,
@@ -42,7 +44,7 @@ class StreamProxyServer {
   final void Function(String endpoint)? _onEndpointSwitched;
   final HttpClient Function() _httpClientFactory;
   final Duration _connectTimeout;
-  final String _secret = _randomSecret();
+  final String _secret;
 
   HttpClient? _client;
   HttpServer? _server;
@@ -60,6 +62,8 @@ class StreamProxyServer {
     final server = await _start();
     return _loopback(server.port, location, 'l');
   }
+
+  Future<int> start() async => (await _start()).port;
 
   Future<void> close() async {
     _client?.close(force: true);
@@ -86,7 +90,15 @@ class StreamProxyServer {
     return server;
   }
 
-  Uri _loopback(int port, Uri target, String key) {
+  Uri _loopback(int port, Uri target, String key) =>
+      loopbackUri(port: port, secret: _secret, target: target, key: key);
+
+  static Uri loopbackUri({
+    required int port,
+    required String secret,
+    required Uri target,
+    required String key,
+  }) {
     final name = target.pathSegments.isEmpty
         ? 'stream'
         : target.pathSegments.last;
@@ -94,7 +106,7 @@ class StreamProxyServer {
       scheme: 'http',
       host: InternetAddress.loopbackIPv4.address,
       port: port,
-      pathSegments: [_secret, name],
+      pathSegments: [secret, name],
       queryParameters: {key: base64Url.encode(utf8.encode(target.toString()))},
     );
   }
@@ -288,7 +300,7 @@ class StreamProxyServer {
     }
   }
 
-  static String _randomSecret() {
+  static String randomSecret() {
     final random = Random.secure();
     return [
       for (var i = 0; i < 16; i++)
