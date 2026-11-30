@@ -94,7 +94,7 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
                   isRound ? imageSize / 2 : 6,
                 ),
                 child: Image(
-                  image: ref.read(imageServiceProvider).itemImage(item),
+                  image: ref.watch(imageServiceProvider).itemImage(item),
                   width: imageSize,
                   height: imageSize,
                   fit: BoxFit.cover,

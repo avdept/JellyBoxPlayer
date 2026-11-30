@@ -58,7 +58,7 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
   var _isPlayLoading = false;
 
   ImageProvider get _libraryImage =>
-      ref.read(imageServiceProvider).itemImage(widget.album);
+      ref.watch(imageServiceProvider).itemImage(widget.album);
 
   String get _subtitleText =>
       widget.subtitle ??

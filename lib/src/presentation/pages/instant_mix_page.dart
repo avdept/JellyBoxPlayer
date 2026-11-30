@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/instant_mix_provider.dart';
+import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
@@ -58,9 +59,12 @@ class _InstantMixPageState extends ConsumerState<InstantMixPage> {
           ? null
           : 'Based on ${mix.seed.name}',
       songs: songs,
-      coverImages: [
-        for (final song in songs.take(4)) imageService.itemImage(song),
-      ],
+      coverImages: switch (ref.watch(customPlaylistCoverProvider(mixId))) {
+        final custom? => [FileImage(custom)],
+        null => [
+          for (final song in songs.take(4)) imageService.itemImage(song),
+        ],
+      },
       isPlayLoading: ref.watch(setPlaybackProvider) == mixId,
       resume: ResumeSetButton(item: widget.mix),
       onPlay: () {

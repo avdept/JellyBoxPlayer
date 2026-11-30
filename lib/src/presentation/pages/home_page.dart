@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
@@ -141,6 +142,9 @@ class _HomePageState extends ConsumerState<HomePage> {
   );
 
   Widget? _generatedPlaylistCover(LibraryItem playlist) {
+    if (ref.watch(customPlaylistCoverProvider(playlist.id)) != null) {
+      return null;
+    }
     final playlists = ref.watch(todaysPlaylistsProvider).valueOrNull;
     final songs = playlists
         ?.firstWhereOrNull((candidate) => candidate.item.id == playlist.id)
@@ -216,6 +220,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Widget? _instantMixCover(LibraryItem item) {
     if (!isInstantMixId(item.id)) return null;
+    if (ref.watch(customPlaylistCoverProvider(item.id)) != null) return null;
     final songs = ref
         .watch(libraryInstantMixesProvider)
         .firstWhereOrNull((mix) => mix.item.id == item.id)

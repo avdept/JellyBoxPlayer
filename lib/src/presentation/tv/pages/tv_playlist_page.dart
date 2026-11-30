@@ -7,6 +7,7 @@ import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
@@ -152,7 +153,9 @@ class _TvPlaylistPageState extends ConsumerState<TvPlaylistPage> {
   Widget build(BuildContext context) {
     final images = ref.read(imageServiceProvider);
     final hasCover =
-        playlist.images.hasCover || UserPlaylist.of(playlist.id) != null;
+        playlist.images.hasCover ||
+        UserPlaylist.of(playlist.id) != null ||
+        ref.watch(customPlaylistCoverProvider(playlist.id)) != null;
     final coverSongs = _songs.take(4).toList();
     final busy = ref.watch(setPlaybackProvider) == playlist.id;
 

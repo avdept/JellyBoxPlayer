@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
@@ -48,10 +49,15 @@ class GeneratedPlaylistPage extends ConsumerWidget {
     return MixPageScaffold(
       name: playlist.name,
       songs: items,
-      coverImages: [
-        for (final song in (coverSongs ?? items).take(4))
-          imageService.itemImage(song),
-      ],
+      coverImages: switch (ref.watch(
+        customPlaylistCoverProvider(playlist.id),
+      )) {
+        final custom? => [FileImage(custom)],
+        null => [
+          for (final song in (coverSongs ?? items).take(4))
+            imageService.itemImage(song),
+        ],
+      },
       isPlayLoading: ref.watch(setPlaybackProvider) == playlist.id,
       onPlay: () {
         final playback = ref.read(setPlaybackProvider.notifier);

@@ -12,10 +12,12 @@ import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
+import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -160,7 +162,13 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     _device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
   }
 
-  ImageProvider get albumCover => _imageService.itemImage(widget.playlist);
+  ImageProvider get albumCover =>
+      ref.watch(imageServiceProvider).itemImage(widget.playlist);
+
+  VoidCallback? get _editCover =>
+      PlaylistCoversNotifier.canCustomize(widget.playlist.id)
+      ? () => unawaited(showPlaylistCoverEditor(context, widget.playlist))
+      : null;
 
   PlaylistSongOrder get _order =>
       ref.watch(playlistSongOrderProvider(widget.playlist.id));
@@ -197,9 +205,21 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Image(
-                    image: albumCover,
-                    height: 254,
+                  GestureDetector(
+                    onTap: _editCover,
+                    child: MouseRegion(
+                      cursor: _editCover == null
+                          ? MouseCursor.defer
+                          : SystemMouseCursors.click,
+                      child: Tooltip(
+                        message: _editCover == null ? '' : 'Edit cover',
+                        waitDuration: const Duration(milliseconds: 600),
+                        child: Image(
+                          image: albumCover,
+                          height: 254,
+                        ),
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 38),
                   Expanded(child: _albumPanel()),
@@ -217,6 +237,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               delegate: _FadeOutImageDelegate(
                 image: albumCover,
                 isMobile: _device.isMobile,
+                onTap: _editCover,
               ),
             ),
           ),
@@ -557,10 +578,12 @@ class _FadeOutImageDelegate extends SliverPersistentHeaderDelegate {
   const _FadeOutImageDelegate({
     required this.image,
     required this.isMobile,
+    required this.onTap,
   });
 
   final ImageProvider image;
   final bool isMobile;
+  final VoidCallback? onTap;
 
   @override
   double get maxExtent => isMobile ? 182 : 299;
@@ -574,11 +597,14 @@ class _FadeOutImageDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    return Image(
-      image: image,
-      height: max(maxExtent - shrinkOffset, 0),
-      opacity: AlwaysStoppedAnimation(
-        max((maxExtent - shrinkOffset * 1.5) / maxExtent, 0),
+    return GestureDetector(
+      onTap: onTap,
+      child: Image(
+        image: image,
+        height: max(maxExtent - shrinkOffset, 0),
+        opacity: AlwaysStoppedAnimation(
+          max((maxExtent - shrinkOffset * 1.5) / maxExtent, 0),
+        ),
       ),
     );
   }

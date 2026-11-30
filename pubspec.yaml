@@ -211,6 +211,9 @@ flutter:
     - family: Entypo
       fonts:
         - asset: assets/fonts/Entypo.ttf
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/Phosphor/Phosphor-Fill.ttf
 
 flutter_intl:
   enabled: true
