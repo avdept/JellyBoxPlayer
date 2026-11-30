@@ -69,6 +69,7 @@ enum AppSetting {
   playerVolume('player_volume', defaultValue: 1.0),
   repeatMode('repeat_mode', defaultValue: 'off'),
   infinitePlayback('infinite_playback', defaultValue: true),
+  volumeNormalization('volume_normalization', defaultValue: 'off'),
   playerTimeDisplay('player_time_display', defaultValue: 'remaining'),
   sleepTimerLast('sleep_timer_last', defaultValue: '', syncs: true),
   forwardCacheLimit('forward_cache_limit', defaultValue: 'off'),
@@ -316,6 +317,15 @@ final panelRadiusProvider = Provider<double>(
     ref.watch(appSettingsProvider)[AppSetting.panelRadius],
     AppSetting.panelRadius,
   ).clamp(0, 18),
+);
+
+final volumeNormalizationProvider = Provider<VolumeNormalization>(
+  (ref) =>
+      VolumeNormalization.values.asNameMap()[_asString(
+        ref.watch(appSettingsProvider)[AppSetting.volumeNormalization],
+        AppSetting.volumeNormalization,
+      )] ??
+      VolumeNormalization.off,
 );
 
 final keepScreenOnProvider = Provider<KeepScreenOn>(

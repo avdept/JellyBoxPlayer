@@ -28,6 +28,7 @@ extension JellyfinItemMapping on ItemDTO {
         item.externalIds,
         jellyfinExternalIdKeys,
       ),
+      gain: normalizationGain,
     );
   }
 }

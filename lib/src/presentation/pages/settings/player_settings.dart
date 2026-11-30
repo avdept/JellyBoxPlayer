@@ -14,6 +14,12 @@ class PlayerSettings extends ConsumerWidget {
     KeepScreenOn.always: 'Always',
   };
 
+  static const Map<VolumeNormalization, String> _normalizationLabels = {
+    VolumeNormalization.off: 'Off',
+    VolumeNormalization.track: 'Per song',
+    VolumeNormalization.album: 'Per album',
+  };
+
   static const Map<AnimationSpeed, String> _animationSpeedLabels = {
     AnimationSpeed.none: 'None',
     AnimationSpeed.slow: 'Slow',
@@ -59,6 +65,18 @@ class PlayerSettings extends ConsumerWidget {
         const SettingNote(
           'When the queue is about to end, adds songs similar to what '
           'you have been playing. Paused while repeat is on.',
+        ),
+        SettingsEnumDropdown<VolumeNormalization>(
+          label: 'Volume normalization',
+          setting: AppSetting.volumeNormalization,
+          value: volumeNormalizationProvider,
+          options: _normalizationLabels,
+        ),
+        const SettingNote(
+          'Turns loud songs down so everything plays at a similar volume. '
+          'Uses the loudness your server measured: Jellyfin 10.9 or newer, '
+          'or ReplayGain tags on Navidrome. Per album keeps the volume '
+          'differences inside an album. This device only, not when casting.',
         ),
         if (device.isMobile) ...[
           const SettingsGroupHeader('Landscape player'),

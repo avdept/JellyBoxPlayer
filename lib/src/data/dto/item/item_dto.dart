@@ -39,6 +39,7 @@ abstract class ItemDTO with _$ItemDTO {
     @Default([])
     List<MediaSourceDTO> mediaSources,
     @JsonKey(name: 'ProviderIds') @Default({}) Map<String, String?> providerIds,
+    @JsonKey(name: 'NormalizationGain') double? normalizationGain,
   }) = _ItemDTO;
 
   const ItemDTO._();

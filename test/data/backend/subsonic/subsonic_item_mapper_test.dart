@@ -49,6 +49,26 @@ void main() {
   };
 
   group('SubsonicChildDTO.toLibraryItem', () {
+    test('- reads OpenSubsonic ReplayGain', () {
+      final song = SubsonicChildDTO.fromJson({
+        ...navidromeSong,
+        'replayGain': {'trackGain': -7.4, 'albumGain': -6.1, 'trackPeak': 1},
+      }).toLibraryItem();
+
+      expect(song.gain, -7.4);
+      expect(song.albumGain, -6.1);
+    });
+
+    test('- treats a zero ReplayGain as missing', () {
+      final song = SubsonicChildDTO.fromJson({
+        ...navidromeSong,
+        'replayGain': {'trackGain': -7.4, 'albumGain': 0},
+      }).toLibraryItem();
+
+      expect(song.gain, -7.4);
+      expect(song.albumGain, isNull);
+    });
+
     test('- maps a Navidrome song', () {
       final song = SubsonicChildDTO.fromJson(navidromeSong).toLibraryItem();
 

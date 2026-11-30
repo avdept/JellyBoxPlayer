@@ -1116,6 +1116,9 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
         artUri: artUri,
         transcoded: transcoded,
         extras: extras,
+        trackGain: song.gain,
+        albumGain:
+            song.albumGain ?? (album.id == song.albumId ? album.gain : null),
       ),
     );
   }
