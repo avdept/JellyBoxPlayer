@@ -87,5 +87,14 @@ class PlaybackToggles {
     debugPrint(
       '[InstantMix] ${song.id}: ${mix.songs.length} songs, result=$result',
     );
+    if (result != SetPlaybackResult.started) return;
+    final after = _ref.read(playbackProvider);
+    final at = after.currentMediaIndex;
+    if (at == null ||
+        after.songs.elementAtOrNull(at)?.id != song.id ||
+        at + 1 >= after.songs.length) {
+      return;
+    }
+    await _ref.read(playbackProvider.notifier).next();
   }
 }

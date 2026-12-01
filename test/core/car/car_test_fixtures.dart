@@ -62,6 +62,8 @@ class FakePlaybackNotifier extends StateNotifier<PlaybackState>
     with Mock
     implements PlaybackNotifier {
   FakePlaybackNotifier(super.state);
+
+  void emit(PlaybackState next) => state = next;
 }
 
 class MockOutputController extends Mock implements OutputController {}
@@ -200,6 +202,7 @@ class CarTestEnv {
       ),
     ).thenAnswer((_) async {});
     when(() => playbackNotifier.resume()).thenAnswer((_) async {});
+    when(() => playbackNotifier.next()).thenAnswer((_) async {});
     when(() => playbackNotifier.playingHere(any())).thenAnswer(
       (invocation) =>
           (invocation.positionalArguments.single as Future<void> Function())(),
