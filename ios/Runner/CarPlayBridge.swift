@@ -127,6 +127,12 @@ final class CarPlayBridge {
     }
   }
 
+  func startInstantMix() {
+    DispatchQueue.main.async {
+      self.channel?.invokeMethod("startInstantMix", arguments: nil)
+    }
+  }
+
   func playQueueItem(index: Int) {
     DispatchQueue.main.async {
       self.channel?.invokeMethod("playQueueItem", arguments: ["index": index])

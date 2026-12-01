@@ -140,7 +140,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     ) { _ in
       CarPlayBridge.shared.toggleLike()
     }
-    CPNowPlayingTemplate.shared.updateNowPlayingButtons([shuffle, repeatButton, like])
+    let mix = CPNowPlayingImageButton(
+      image: UIImage(systemName: "safari") ?? UIImage()
+    ) { _ in
+      CarPlayBridge.shared.startInstantMix()
+    }
+    CPNowPlayingTemplate.shared.updateNowPlayingButtons([shuffle, repeatButton, like, mix])
   }
 
   private func modeImage(_ symbol: String, active: Bool) -> UIImage {
