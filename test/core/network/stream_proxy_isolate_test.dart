@@ -64,6 +64,7 @@ void main() {
       endpoints: () => endpoints,
       onEndpointSwitched: switched.add,
       connectTimeout: const Duration(seconds: 2),
+      recheckAfter: Duration.zero,
     );
   });
 
@@ -94,6 +95,28 @@ void main() {
     expect(uri.port, proxy.port);
     expect(await get(uri), (200, 'abcdefghi'));
     expect(paths, ['/jellyfin/Audio/1/x.flac']);
+  });
+
+  test('a queued track plays again once a lost listener is replaced', () async {
+    final uri = await proxy.forLocation(Uri.parse('Audio/1/x.flac'));
+    await proxy.debugDropListener();
+
+    await expectLater(get(uri), throwsA(isA<SocketException>()));
+
+    await proxy.ensureListening();
+
+    expect(proxy.port, uri.port);
+    expect(await get(uri), (200, 'abcdefghi'));
+  });
+
+  test('a track queued after the listener died plays first time', () async {
+    final before = await proxy.forLocation(Uri.parse('Audio/1/x.flac'));
+    await proxy.debugDropListener();
+
+    final after = await proxy.forLocation(Uri.parse('Audio/2/x.flac'));
+
+    expect(after.port, before.port);
+    expect(await get(after), (200, 'abcdefghi'));
   });
 
   test('picks up a new endpoint list on the next track', () async {

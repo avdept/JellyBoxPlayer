@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -89,6 +90,60 @@ void main() {
     expect(response.headers.contentType?.mimeType, 'audio/flac');
     expect(response.headers.value(HttpHeaders.acceptRangesHeader), 'bytes');
     expect(await response.transform(utf8.decoder).join(), 'abcdefghi');
+  });
+
+  test('a queued url plays again once a lost listener is replaced', () async {
+    final proxied = await proxy.resolve(originBase.resolve('/Audio/1/x.flac'));
+    await proxy.debugDropListener();
+
+    await expectLater(get(proxied), throwsA(isA<SocketException>()));
+
+    final check = await proxy.ensureListening();
+
+    expect(check, (port: proxied.port, rebound: true));
+    final response = await get(proxied);
+    expect(response.statusCode, 200);
+    expect(await response.transform(utf8.decoder).join(), 'abcdefghi');
+  });
+
+  group('binding the loopback port', () {
+    Future<int> freedPort() async {
+      final probe = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final port = probe.port;
+      await probe.close();
+      return port;
+    }
+
+    test('waits for a port that is released late and keeps it', () async {
+      final port = await freedPort();
+      final holder = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+      Timer(const Duration(milliseconds: 250), holder.close);
+
+      final server = await StreamProxyServer.bindLoopback(port);
+      addTearDown(server.close);
+
+      expect(server.port, port);
+    });
+
+    test('moves to a new port when the old one never frees up', () async {
+      final port = await freedPort();
+      final holder = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+      addTearDown(holder.close);
+
+      final server = await StreamProxyServer.bindLoopback(port);
+      addTearDown(server.close);
+
+      expect(server.port, isNot(port));
+    });
+  });
+
+  test('leaves a live listener alone', () async {
+    final proxied = await proxy.resolve(originBase.resolve('/Audio/1/x.flac'));
+
+    expect(
+      await proxy.ensureListening(),
+      (port: proxied.port, rebound: false),
+    );
   });
 
   test('forwards range requests and partial responses', () async {

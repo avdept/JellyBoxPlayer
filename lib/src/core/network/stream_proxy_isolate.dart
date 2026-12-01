@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
 import 'package:jplayer/src/core/network/certificate_trust.dart';
 import 'package:jplayer/src/core/network/stream_proxy_server.dart';
 
@@ -30,7 +31,9 @@ class StreamProxyIsolate {
     List<String> Function()? endpoints,
     void Function(String endpoint)? onEndpointSwitched,
     Duration connectTimeout = const Duration(seconds: 5),
+    Duration recheckAfter = const Duration(seconds: 2),
   }) : _shouldProxy = shouldProxy,
+       _recheckAfter = recheckAfter,
        _trust = trust,
        _endpoints = endpoints,
        _onEndpointSwitched = onEndpointSwitched,
@@ -44,6 +47,7 @@ class StreamProxyIsolate {
   final List<String> Function()? _endpoints;
   final void Function(String endpoint)? _onEndpointSwitched;
   final Duration _connectTimeout;
+  final Duration _recheckAfter;
   final String _secret = StreamProxyServer.randomSecret();
 
   _Worker? _worker;
@@ -51,18 +55,75 @@ class StreamProxyIsolate {
   ReceivePort? _events;
   _Config? _sent;
   bool _closed = false;
+  Future<void>? _checking;
+  DateTime? _checkedAt;
 
   int? get port => _worker?.port;
 
   Future<Uri> resolve(Uri uri) async {
     if (!_shouldProxy(uri, _trust)) return uri;
-    final worker = await _synced();
-    return _loopback(worker.port, uri, 'u');
+    return _loopback(await _listeningPort(), uri, 'u');
   }
 
   Future<Uri> forLocation(Uri location) async {
+    return _loopback(await _listeningPort(), location, 'l');
+  }
+
+  Future<int> _listeningPort() async {
     final worker = await _synced();
-    return _loopback(worker.port, location, 'l');
+    await ensureListening();
+    return _worker?.port ?? worker.port;
+  }
+
+  Future<void> ensureListening() {
+    final at = _checkedAt;
+    if (at != null && DateTime.now().difference(at) < _recheckAfter) {
+      return Future.value();
+    }
+    return _checking ??= _check().whenComplete(() {
+      _checking = null;
+      _checkedAt = DateTime.now();
+    });
+  }
+
+  Future<void> _check() async {
+    final worker = _worker;
+    if (worker == null) return;
+    final reply = ReceivePort();
+    worker.commands.send((reply: reply.sendPort));
+    final ({int port, bool rebound}) result;
+    try {
+      result =
+          await reply.first.timeout(const Duration(seconds: 10))
+              as ({int port, bool rebound});
+    } on TimeoutException {
+      debugPrint('[StreamProxy] listener check got no answer');
+      return;
+    } finally {
+      reply.close();
+    }
+    if (!result.rebound) return;
+    debugPrint(
+      '[StreamProxy] the loopback listener was gone; '
+      'listening again on ${result.port} (was ${worker.port})',
+    );
+    if (result.port != worker.port && identical(_worker, worker)) {
+      _worker = (
+        isolate: worker.isolate,
+        commands: worker.commands,
+        port: result.port,
+      );
+    }
+  }
+
+  @visibleForTesting
+  Future<void> debugDropListener() async {
+    final worker = _worker;
+    if (worker == null) return;
+    final dropped = ReceivePort();
+    worker.commands.send((dropped: dropped.sendPort));
+    await dropped.first;
+    dropped.close();
   }
 
   void publish() {
@@ -162,6 +223,7 @@ class StreamProxyIsolate {
     _sent = config;
     final worker = (isolate: isolate, commands: commands, port: port);
     _worker = worker;
+    _checkedAt = DateTime.now();
     return worker;
   }
 
@@ -188,11 +250,17 @@ class StreamProxyIsolate {
     );
 
     final commands = ReceivePort()
-      ..listen((message) {
-        if (message case (final _Config config, final SendPort? ack)) {
-          endpoints = config.endpoints;
-          trust.restore(config.trust);
-          ack?.send(null);
+      ..listen((message) async {
+        switch (message) {
+          case (final _Config config, final SendPort? ack):
+            endpoints = config.endpoints;
+            trust.restore(config.trust);
+            ack?.send(null);
+          case (:final SendPort reply):
+            reply.send(await server.ensureListening());
+          case (:final SendPort dropped):
+            await server.debugDropListener();
+            dropped.send(null);
         }
       });
 

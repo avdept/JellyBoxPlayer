@@ -32,6 +32,7 @@ class LocalPlaybackTarget
     bool Function()? isOnline,
     Stream<bool> Function()? onlineChanges,
     Future<void> Function()? recheckConnection,
+    Future<void> Function()? beforePlay,
     List<Duration> retryDelays = defaultRetryDelays,
     Duration offlineRetryEvery = const Duration(seconds: 30),
     int skipAfter = 3,
@@ -45,6 +46,7 @@ class LocalPlaybackTarget
        _isOnline = isOnline,
        _onlineChanges = onlineChanges,
        _recheckConnection = recheckConnection,
+       _beforePlay = beforePlay,
        _retryDelays = retryDelays,
        _offlineRetryEvery = offlineRetryEvery,
        _skipAfter = skipAfter,
@@ -92,6 +94,7 @@ class LocalPlaybackTarget
   final bool Function()? _isOnline;
   final Stream<bool> Function()? _onlineChanges;
   final Future<void> Function()? _recheckConnection;
+  final Future<void> Function()? _beforePlay;
   StreamSubscription<bool>? _onlineSubscription;
   final List<Duration> _retryDelays;
   final Duration _offlineRetryEvery;
@@ -625,6 +628,7 @@ class LocalPlaybackTarget
 
   @override
   Future<void> play() async {
+    unawaited(_beforePlay?.call());
     _wantsPlay = true;
     _exhausted = false;
     debugPrint(
