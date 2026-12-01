@@ -15,6 +15,7 @@ import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/downloaded_albums_provider.dart';
 import 'package:jplayer/src/domain/providers/downloaded_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
+import 'package:jplayer/src/domain/providers/instant_mix_provider.dart';
 import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
@@ -64,6 +65,12 @@ class FakePlaybackNotifier extends StateNotifier<PlaybackState>
 }
 
 class MockOutputController extends Mock implements OutputController {}
+
+class FakeInstantMixes extends StateNotifier<List<InstantMix>>
+    with Mock
+    implements InstantMixesNotifier {
+  FakeInstantMixes() : super(const []);
+}
 
 LibraryItem album(String id, {String artist = 'Artist'}) => LibraryItem(
   id: id,
@@ -165,6 +172,7 @@ class CarTestEnv {
           (_) async => downloadedPlaylists,
         ),
         setPlaybackProvider.overrideWith((_) => setPlayback),
+        instantMixesProvider.overrideWith((_) => instantMixes),
         playbackProvider.overrideWith((_) => playbackNotifier),
         playerProvider.overrideWithValue(player),
         playingElsewhereProvider.overrideWithValue(playingElsewhere),
@@ -177,6 +185,7 @@ class CarTestEnv {
   late final StateProvider<bool> offlineState;
   final player = MockAudioPlayer();
   final setPlayback = FakeSetPlayback();
+  final instantMixes = FakeInstantMixes();
   final outputController = MockOutputController();
   late FakePlaybackNotifier playbackNotifier;
   late final ProviderContainer container;

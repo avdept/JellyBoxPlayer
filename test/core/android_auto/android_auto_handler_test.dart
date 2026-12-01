@@ -4,6 +4,7 @@ import 'package:jplayer/src/core/android_auto/auto_media_id.dart';
 import 'package:jplayer/src/core/car/car_content.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
+import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/user_playlists_provider.dart';
 import 'package:just_audio/just_audio.dart' show LoopMode;
 import 'package:mocktail/mocktail.dart';
@@ -389,6 +390,62 @@ void main() {
         expect(updated.userData.isFavorite, isTrue);
       },
     );
+  });
+
+  group('instant mix', () {
+    InstantMix mixOf(LibraryItem seed) => InstantMix.create(
+      seed: seed,
+      songs: [seed, song('m1'), song('m2')],
+      createdAt: DateTime(2026, 11, 30),
+    );
+
+    bool hasMixButton(AndroidAutoHandler handler) =>
+        handler.customControls().any(
+          (c) => c.customAction?.name == AndroidAutoHandler.instantMixAction,
+        );
+
+    test('- starts a mix seeded from the current song', () async {
+      final (env, handler) = build(playback: playbackState([song('s1')], 0));
+      final mix = mixOf(song('s1'));
+      when(() => env.instantMixes.create(any())).thenAnswer((_) async => mix);
+      when(
+        () => env.setPlayback.playInstantMix(mix),
+      ).thenAnswer((_) async => SetPlaybackResult.started);
+
+      expect(hasMixButton(handler), isTrue);
+      await handler.customAction(AndroidAutoHandler.instantMixAction, null);
+
+      final seed =
+          verify(() => env.instantMixes.create(captureAny())).captured.single
+              as LibraryItem;
+      expect(seed.id, 's1');
+      verify(() => env.setPlayback.playInstantMix(mix)).called(1);
+    });
+
+    test('- does not rebuild the mix that is already playing', () async {
+      final mix = mixOf(song('s1'));
+      final (env, handler) = build(
+        playback: playbackState(mix.songs, 0).copyWith(album: mix.item),
+      );
+      when(() => env.instantMixes.byId(mix.item.id)).thenReturn(mix);
+
+      await handler.customAction(AndroidAutoHandler.instantMixAction, null);
+
+      verifyNever(() => env.instantMixes.create(any()));
+    });
+
+    test('- is hidden offline and for radio streams', () {
+      final (env, handler) = build(playback: playbackState([song('s1')], 0));
+      env.setOffline(true);
+      expect(hasMixButton(handler), isFalse);
+
+      final (_, radio) = build(
+        playback: playbackState([
+          song('r1').copyWith(path: 'https://radio.example/live'),
+        ], 0),
+      );
+      expect(hasMixButton(radio), isFalse);
+    });
   });
 
   test('- covers are served through the content provider', () {
