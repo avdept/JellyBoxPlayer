@@ -32,4 +32,6 @@ class DbMigrations {
   static const String pinsV15 = 'assets/db/migrations/pins_v15.sql';
   static const String resumePointsV16 =
       'assets/db/migrations/resume_points_v16.sql';
+  static const String playlistCoversV19 =
+      'assets/db/migrations/playlist_covers_v19.sql';
 }

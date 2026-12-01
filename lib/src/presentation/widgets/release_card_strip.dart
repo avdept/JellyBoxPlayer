@@ -437,7 +437,7 @@ class ReleaseCardFace extends ConsumerWidget {
             left: Radius.circular(radius),
           ),
           child: Image(
-            image: ref.read(imageServiceProvider).itemImage(item),
+            image: ref.watch(imageServiceProvider).itemImage(item),
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) =>
                 Image.asset(Images.album, fit: BoxFit.cover),

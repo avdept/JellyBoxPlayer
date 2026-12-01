@@ -16,11 +16,13 @@ import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/services/metadata_link_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
+import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -48,6 +50,7 @@ enum ContextMenuEntry {
   addToLidarr,
   preview,
   pin,
+  editCover,
 }
 
 const contextMenuLayout =
@@ -141,6 +144,7 @@ const contextMenuLayout =
           ContextMenuEntry.download,
           ContextMenuEntry.like,
           ContextMenuEntry.pin,
+          ContextMenuEntry.editCover,
           ContextMenuEntry.removeMix,
         ],
       },
@@ -377,6 +381,10 @@ List<ContextMenuAction> contextMenuActions(
               : null,
         ContextMenuEntry.removeMix =>
           isInstantMixId(item.id) ? actions.removeMix() : null,
+        ContextMenuEntry.editCover =>
+          PlaylistCoversNotifier.canCustomize(item.id)
+              ? actions.editCover()
+              : null,
         ContextMenuEntry.removeFromQueue ||
         ContextMenuEntry.removeFromPlaylist ||
         ContextMenuEntry.deletePlaylist ||
@@ -814,6 +822,16 @@ class _ContextMenuActions {
     run: () async {
       ref.read(instantMixesProvider.notifier).remove(item.id);
       _showSnackBar('Removed "${item.name}"');
+    },
+  );
+
+  ContextMenuAction editCover() => ContextMenuAction(
+    entry: ContextMenuEntry.editCover,
+    icon: const Icon(Icons.palette_outlined),
+    label: const Text('Edit cover'),
+    run: () async {
+      if (!_mounted) return;
+      await showPlaylistCoverEditor(context, item);
     },
   );
 

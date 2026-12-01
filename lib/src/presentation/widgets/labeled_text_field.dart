@@ -13,6 +13,8 @@ class LabeledTextField extends StatelessWidget {
     this.autofocus = false,
     this.focusNode,
     this.suffixIcon,
+    this.onChanged,
+    this.maxLength,
     super.key,
   });
 
@@ -25,6 +27,8 @@ class LabeledTextField extends StatelessWidget {
   final bool autofocus;
   final FocusNode? focusNode;
   final Widget? suffixIcon;
+  final ValueChanged<String>? onChanged;
+  final int? maxLength;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +59,8 @@ class LabeledTextField extends StatelessWidget {
     keyboardType: keyboardType,
     textInputAction: textInputAction,
     obscureText: obscureText,
+    onChanged: onChanged,
+    maxLength: maxLength,
     style: const TextStyle(color: AppColors.onFieldFill),
     decoration: InputDecoration(
       filled: true,
@@ -69,6 +75,7 @@ class LabeledTextField extends StatelessWidget {
           : null,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12),
       hintText: placeholder,
+      counterText: maxLength == null ? null : '',
       hintStyle: const TextStyle(
         fontSize: 16,
         color: AppColors.onFieldHint,

@@ -5,16 +5,23 @@ import 'package:jplayer/src/data/storages/instant_mix_database.dart';
 import 'package:jplayer/src/data/storages/pins_database.dart';
 import 'package:jplayer/src/data/storages/play_history_database.dart';
 import 'package:jplayer/src/data/storages/playback_storage.dart';
+import 'package:jplayer/src/data/storages/playlist_cover_database.dart';
+import 'package:jplayer/src/data/storages/playlist_cover_files.dart';
 import 'package:jplayer/src/data/storages/queue_cache_database.dart';
 import 'package:jplayer/src/data/storages/resume_point_database.dart';
 
 typedef DownloadSummary = ({int songs, int bytes});
 
 class ServerDataCleaner {
-  ServerDataCleaner(String serverId, {DownloadDatabase? database})
-    : _database = database ?? DownloadDatabase(serverId: serverId);
+  ServerDataCleaner(
+    String serverId, {
+    DownloadDatabase? database,
+    PlaylistCoverFiles? coverFiles,
+  }) : _database = database ?? DownloadDatabase(serverId: serverId),
+       _coverFiles = coverFiles ?? PlaylistCoverFiles();
 
   final DownloadDatabase _database;
+  final PlaylistCoverFiles _coverFiles;
 
   bool get _scoped => _database.serverId.isNotEmpty;
 
@@ -46,7 +53,13 @@ class ServerDataCleaner {
     await PlayHistoryDatabase(_database).deleteAll();
     await PinsDatabase(_database).deleteAll();
     await ResumePointDatabase(_database).deleteAll();
+    await PlaylistCoverDatabase(_database).deleteAll();
     await PlaybackStorage().clear(_database.serverId);
+    try {
+      await _coverFiles.deleteServer(_database.serverId);
+    } on Object {
+      return;
+    }
   }
 }
 

@@ -15,6 +15,7 @@ import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/instant_mix_provider.dart';
 import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
 import 'package:jplayer/src/domain/providers/pins_provider.dart';
+import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
 import 'package:jplayer/src/domain/providers/sync_hydrator_provider.dart';
 import 'package:jplayer/src/domain/providers/todays_playlists_provider.dart';
@@ -316,6 +317,8 @@ class CloudHostAdapter implements CloudHost<LibraryItem> {
       case 'pins':
         await _hydrate((hydrator) => hydrator.hydratePins());
         await _ref.read(pinsProvider.notifier).reload();
+      case 'playlist_covers':
+        await _ref.read(playlistCoversProvider.notifier).reload();
       case 'instant_mixes':
         await _hydrate((hydrator) => hydrator.hydrateInstantMixes());
         await _ref.read(instantMixesProvider.notifier).reload();
