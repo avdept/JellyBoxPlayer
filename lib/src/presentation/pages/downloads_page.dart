@@ -57,6 +57,7 @@ class DownloadsPage extends StatelessWidget {
           Routes.homeGeneratedPlaylist.name,
           extra: {'playlist': item},
         );
+      case EphemeralPlaylistKind.smart:
       case null:
         context.pushNamed(Routes.playlist.name, extra: {'playlist': item});
     }

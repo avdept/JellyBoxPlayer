@@ -12,6 +12,7 @@ _UserData _$UserDataFromJson(Map<String, dynamic> json) => _UserData(
   isFavorite: json['IsFavorite'] as bool? ?? false,
   played: json['Played'] as bool? ?? false,
   rating: (json['Rating'] as num?)?.toDouble(),
+  lastPlayedDate: json['LastPlayedDate'] as String?,
 );
 
 Map<String, dynamic> _$UserDataToJson(_UserData instance) => <String, dynamic>{
@@ -20,4 +21,5 @@ Map<String, dynamic> _$UserDataToJson(_UserData instance) => <String, dynamic>{
   'IsFavorite': instance.isFavorite,
   'Played': instance.played,
   'Rating': instance.rating,
+  'LastPlayedDate': instance.lastPlayedDate,
 };

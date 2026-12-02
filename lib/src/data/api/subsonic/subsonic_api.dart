@@ -238,8 +238,16 @@ class SubsonicApi {
         _section(await call('getPlaylist', {'id': id}), 'playlist'),
       );
 
-  Future<SubsonicPlaylistDTO?> createPlaylist({required String name}) async {
-    final body = await call('createPlaylist', {'name': name});
+  Future<SubsonicPlaylistDTO?> createPlaylist({
+    String? name,
+    String? playlistId,
+    List<String> songId = const [],
+  }) async {
+    final body = await call('createPlaylist', {
+      'name': name,
+      'playlistId': playlistId,
+      'songId': songId,
+    });
     final playlist = body['playlist'];
     if (playlist is! Map) return null;
     return SubsonicPlaylistDTO.fromJson(Map<String, dynamic>.from(playlist));

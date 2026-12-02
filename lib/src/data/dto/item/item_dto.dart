@@ -20,6 +20,7 @@ abstract class ItemDTO with _$ItemDTO {
     @JsonKey(name: 'Overview') String? overview,
     @JsonKey(name: 'ProductionYear') int? productionYear,
     @JsonKey(name: 'PremiereDate') String? premiereDate,
+    @JsonKey(name: 'DateCreated') String? dateCreated,
     @JsonKey(name: 'ArtistItems') @Default([]) List<ArtistDTO> artists,
     @JsonKey(name: 'AlbumId') String? albumId,
     @JsonKey(name: 'AlbumPrimaryImageTag') String? albumPrimaryImageTag,

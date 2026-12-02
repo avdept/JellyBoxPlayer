@@ -19,6 +19,7 @@ import 'package:jplayer/src/domain/providers/pins_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/sync_hydrator_provider.dart';
 import 'package:jplayer/src/domain/providers/todays_playlists_provider.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
@@ -111,6 +112,10 @@ class CloudNotifier extends StateNotifier<CloudState> {
       ..listen(
         playlistCoversProvider,
         (_, _) => track(const {'k': 'playlist_covers'}),
+      )
+      ..listen(
+        smartPlaylistsProvider,
+        (_, _) => track(const {'k': 'smart_playlists'}),
       )
       ..listen(
         instantMixesProvider,

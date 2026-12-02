@@ -96,12 +96,19 @@ PlaybackUserData _userData({
   required int playCount,
   required String? starred,
   int? userRating,
+  String? played,
 }) => PlaybackUserData(
   playCount: playCount,
   played: playCount > 0,
   isFavorite: _presence(starred) != null,
   rating: (userRating ?? 0).clamp(0, 5),
+  lastPlayed: _date(played),
 );
+
+DateTime? _date(String? value) {
+  final present = _presence(value);
+  return present == null ? null : DateTime.tryParse(present)?.toUtc();
+}
 
 extension SubsonicChildMapping on SubsonicChildDTO {
   LibraryItem toLibraryItem({
@@ -144,10 +151,12 @@ extension SubsonicChildMapping on SubsonicChildDTO {
             : '$subsonicAlbumArtPrefix$resolvedAlbumId',
       ),
       hasLyrics: lyricsAvailable,
+      dateAdded: created?.toUtc(),
       userData: _userData(
         playCount: playCount,
         starred: starred,
         userRating: userRating,
+        played: played,
       ),
       audioSources: [
         AudioSourceInfo(
@@ -241,6 +250,7 @@ extension SubsonicPlaylistMapping on SubsonicPlaylistDTO {
           _presence(coverArt) ??
           subsonicArtIdFor(id, prefix: subsonicPlaylistArtPrefix),
     ),
+    readOnly: readonly,
   );
 }
 

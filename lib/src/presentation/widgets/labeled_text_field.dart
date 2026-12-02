@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/resources/resources.dart';
 
@@ -15,6 +16,8 @@ class LabeledTextField extends StatelessWidget {
     this.suffixIcon,
     this.onChanged,
     this.maxLength,
+    this.inputFormatters,
+    this.dense = false,
     super.key,
   });
 
@@ -29,6 +32,8 @@ class LabeledTextField extends StatelessWidget {
   final Widget? suffixIcon;
   final ValueChanged<String>? onChanged;
   final int? maxLength;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -61,19 +66,26 @@ class LabeledTextField extends StatelessWidget {
     obscureText: obscureText,
     onChanged: onChanged,
     maxLength: maxLength,
-    style: const TextStyle(color: AppColors.onFieldFill),
+    inputFormatters: inputFormatters,
+    style: TextStyle(
+      color: AppColors.onFieldFill,
+      fontSize: dense ? 14 : null,
+    ),
     decoration: InputDecoration(
+      isDense: dense,
       filled: true,
       fillColor: AppColors.from(context).field,
       border: OutlineInputBorder(
         borderSide: BorderSide.none,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(dense ? 6 : 10),
       ),
       suffixIcon: suffixIcon,
       suffixIconConstraints: (suffixIcon != null)
           ? const BoxConstraints(minWidth: 44)
           : null,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      contentPadding: dense
+          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 8)
+          : const EdgeInsets.symmetric(horizontal: 12),
       hintText: placeholder,
       counterText: maxLength == null ? null : '',
       hintStyle: const TextStyle(

@@ -16,6 +16,7 @@ extension ItemDTOMapping on ItemDTO {
       overview: overview,
       productionYear: productionYear,
       originalReleaseDate: mediaBrowserReleaseDate(premiereDate),
+      dateAdded: mediaBrowserDate(dateCreated),
       albumId: albumId,
       albumName: albumName,
       albumArtist: albumArtist,
@@ -39,6 +40,7 @@ extension ItemDTOMapping on ItemDTO {
         playCount: userData.playCount,
         isFavorite: userData.isFavorite,
         played: userData.played,
+        lastPlayed: mediaBrowserDate(userData.lastPlayedDate),
       ),
       audioSources: [
         for (final source in mediaSources) _toAudioSourceInfo(source),
@@ -100,6 +102,13 @@ ItemKind _kindFromType(String type) {
     default:
       return ItemKind.unknown;
   }
+}
+
+DateTime? mediaBrowserDate(String? value) {
+  if (value == null) return null;
+  final parsed = DateTime.tryParse(value)?.toUtc();
+  if (parsed == null || parsed.year <= 1) return null;
+  return parsed;
 }
 
 DateTime? mediaBrowserReleaseDate(String? premiereDate) {

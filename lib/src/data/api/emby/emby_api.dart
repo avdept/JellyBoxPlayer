@@ -38,14 +38,15 @@ abstract class EmbyApi {
     @Query('ParentId') required String albumId,
     @Query('IncludeItemTypes') String includeType = 'Audio',
     @Query('Fields')
-    String? fields = 'MediaSources,ArtistItems,ProviderIds',
+    String? fields = 'MediaSources,ArtistItems,ProviderIds,Genres,DateCreated',
   });
 
   @GET('/Users/{userId}/Items')
   Future<HttpResponse<ItemsWrapper>> getItemsByIds({
     @Path('userId') required String userId,
     @Query('Ids') required String ids,
-    @Query('Fields') String? fields = 'MediaSources',
+    @Query('Fields')
+    String? fields = 'MediaSources,ArtistItems,Genres,DateCreated',
   });
 
   @GET('/Users/{userId}/Items')
@@ -60,7 +61,7 @@ abstract class EmbyApi {
     @Query('Filters') String? filters,
     @Query('Recursive') bool recursive = true,
     @Query('Fields')
-    String? fields = 'MediaSources,ArtistItems,ProviderIds',
+    String? fields = 'MediaSources,ArtistItems,ProviderIds,Genres,DateCreated',
     @Query('NameLessThan') String? nameLessThan,
   });
 
@@ -79,7 +80,7 @@ abstract class EmbyApi {
     @Query('Limit') String limit = '300',
     @Query('Recursive') bool recursive = true,
     @Query('Fields')
-    String? fields = 'MediaSources,ArtistItems,ProviderIds',
+    String? fields = 'MediaSources,ArtistItems,ProviderIds,Genres,DateCreated',
   });
 
   @GET('/Users/{userId}/Items')
@@ -124,8 +125,7 @@ abstract class EmbyApi {
     @Path('itemId') required String itemId,
     @Query('UserId') required String userId,
     @Query('Limit') String limit = '100',
-    @Query('Fields')
-    String? fields = 'MediaSources,ProviderIds',
+    @Query('Fields') String? fields = 'MediaSources,ProviderIds',
   });
 
   @GET('/MusicGenres')
@@ -151,7 +151,7 @@ abstract class EmbyApi {
     @Query('SortOrder') String sortOrder = 'Descending',
     @Query('Recursive') bool recursive = true,
     @Query('Fields')
-    String? fields = 'MediaSources,ArtistItems,ProviderIds',
+    String? fields = 'MediaSources,ArtistItems,ProviderIds,Genres,DateCreated',
   });
 
   @GET('/Users/{userId}/Items')
@@ -199,7 +199,7 @@ abstract class EmbyApi {
     @Path('playlistId') required String playlistId,
     @Query('UserId') required String userId,
     @Query('Fields')
-    String? fields = 'MediaSources,ArtistItems,ProviderIds',
+    String? fields = 'MediaSources,ArtistItems,ProviderIds,Genres,DateCreated',
   });
 
   @GET('/Users/{userId}/Items/{itemId}')
@@ -219,7 +219,7 @@ abstract class EmbyApi {
   });
 
   @POST('/Playlists')
-  Future<HttpResponse<void>> createPlaylist({
+  Future<HttpResponse<PlaylistCreatedDTO>> createPlaylist({
     @Body() required PlaylistData values,
     @Query('MediaType') String mediaType = 'Audio',
   });

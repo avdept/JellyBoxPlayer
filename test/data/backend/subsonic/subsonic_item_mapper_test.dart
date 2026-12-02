@@ -92,6 +92,11 @@ void main() {
       expect(song.userData.played, isTrue);
       expect(song.userData.isFavorite, isTrue);
       expect(song.userData.rating, 4);
+      expect(song.userData.lastPlayed, DateTime.utc(2026, 9, 18, 14, 53, 19));
+      expect(
+        song.dateAdded,
+        DateTime.utc(2026, 9, 18, 14, 49, 54, 671, 618),
+      );
       expect(song.externalIds, {
         ExternalIdProvider.musicBrainzRecording:
             '37ac48b6-dc4d-4b5e-a19b-e43ddda26bf9',
@@ -288,6 +293,18 @@ void main() {
       ),
       'pl-deadbeef-1234-4abc-8def-0123456789ab',
     );
+  });
+
+  test('Navidrome smart playlists come through as read-only', () {
+    LibraryItem playlistWith(Map<String, Object?> extra) =>
+        SubsonicPlaylistDTO.fromJson({
+          'id': 'pl1',
+          'name': 'Rated rock',
+          ...extra,
+        }).toLibraryItem();
+
+    expect(playlistWith({'readonly': true}).readOnly, isTrue);
+    expect(playlistWith({}).readOnly, isFalse);
   });
 
   test('SubsonicPlaylistDTO.toLibraryItem maps playlist fields', () {

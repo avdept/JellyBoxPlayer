@@ -381,6 +381,7 @@ _SubsonicPlaylistDTO _$SubsonicPlaylistDTOFromJson(Map<String, dynamic> json) =>
       comment: json['comment'] as String?,
       owner: json['owner'] as String?,
       public: json['public'] as bool? ?? false,
+      readonly: json['readonly'] as bool? ?? false,
       songCount: (json['songCount'] as num?)?.toInt() ?? 0,
       duration: (json['duration'] as num?)?.toInt(),
       created: json['created'] == null
@@ -405,6 +406,7 @@ Map<String, dynamic> _$SubsonicPlaylistDTOToJson(
   'comment': instance.comment,
   'owner': instance.owner,
   'public': instance.public,
+  'readonly': instance.readonly,
   'songCount': instance.songCount,
   'duration': instance.duration,
   'created': instance.created?.toIso8601String(),

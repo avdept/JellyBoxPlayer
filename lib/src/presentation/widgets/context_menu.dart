@@ -18,6 +18,8 @@ import 'package:jplayer/src/data/services/metadata_link_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart'
+    as smart_actions;
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
@@ -51,6 +53,8 @@ enum ContextMenuEntry {
   preview,
   pin,
   editCover,
+  editSmartRules,
+  deleteSmartPlaylist,
 }
 
 const contextMenuLayout =
@@ -145,7 +149,9 @@ const contextMenuLayout =
           ContextMenuEntry.like,
           ContextMenuEntry.pin,
           ContextMenuEntry.editCover,
+          ContextMenuEntry.editSmartRules,
           ContextMenuEntry.removeMix,
+          ContextMenuEntry.deleteSmartPlaylist,
         ],
       },
       ItemKind.genre: {
@@ -384,6 +390,14 @@ List<ContextMenuAction> contextMenuActions(
         ContextMenuEntry.editCover =>
           PlaylistCoversNotifier.canCustomize(item.id)
               ? actions.editCover()
+              : null,
+        ContextMenuEntry.editSmartRules =>
+          EphemeralPlaylistId.isSmart(item.id)
+              ? actions.editSmartRules()
+              : null,
+        ContextMenuEntry.deleteSmartPlaylist =>
+          EphemeralPlaylistId.isSmart(item.id)
+              ? actions.deleteSmartPlaylist()
               : null,
         ContextMenuEntry.removeFromQueue ||
         ContextMenuEntry.removeFromPlaylist ||
@@ -832,6 +846,26 @@ class _ContextMenuActions {
     run: () async {
       if (!_mounted) return;
       await showPlaylistCoverEditor(context, item);
+    },
+  );
+
+  ContextMenuAction editSmartRules() => ContextMenuAction(
+    entry: ContextMenuEntry.editSmartRules,
+    icon: const Icon(Icons.tune),
+    label: const Text('Edit rules'),
+    run: () async {
+      if (!_mounted) return;
+      await smart_actions.editSmartPlaylist(context, ref, item.id);
+    },
+  );
+
+  ContextMenuAction deleteSmartPlaylist() => ContextMenuAction(
+    entry: ContextMenuEntry.deleteSmartPlaylist,
+    icon: const Icon(Icons.delete_outline),
+    label: const Text('Delete smart playlist'),
+    run: () async {
+      if (!_mounted) return;
+      await smart_actions.deleteSmartPlaylist(context, ref, item);
     },
   );
 

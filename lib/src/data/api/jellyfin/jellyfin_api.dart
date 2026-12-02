@@ -67,14 +67,26 @@ abstract class JellyfinApi {
     @Query('ParentId') required String albumId,
     @Query('IncludeItemTypes') String includeType = 'music',
     @Query('Fields')
-    List<String> fields = const ['MediaSources', 'ArtistItems', 'ProviderIds'],
+    List<String> fields = const [
+      'MediaSources',
+      'ArtistItems',
+      'ProviderIds',
+      'Genres',
+      'DateCreated',
+    ],
   });
 
   @GET('/Users/{userId}/Items')
   Future<HttpResponse<ItemsWrapper>> getItemsByIds({
     @Path('userId') required String userId,
     @Query('Ids') required String ids,
-    @Query('Fields') List<String> fields = const ['MediaSources'],
+    @Query('Fields')
+    List<String> fields = const [
+      'MediaSources',
+      'ArtistItems',
+      'Genres',
+      'DateCreated',
+    ],
   });
 
   @GET('/Users/{userId}/Items')
@@ -89,7 +101,13 @@ abstract class JellyfinApi {
     @Query('Filters') List<String> filters = const [],
     @Query('Recursive') bool recursive = true,
     @Query('Fields')
-    List<String> fields = const ['MediaSources', 'ArtistItems', 'ProviderIds'],
+    List<String> fields = const [
+      'MediaSources',
+      'ArtistItems',
+      'ProviderIds',
+      'Genres',
+      'DateCreated',
+    ],
     @Query('NameLessThan') String? nameLessThan,
   });
 
@@ -108,7 +126,13 @@ abstract class JellyfinApi {
     @Query('Limit') String limit = '300',
     @Query('Recursive') bool recursive = true,
     @Query('Fields')
-    List<String> fields = const ['MediaSources', 'ArtistItems', 'ProviderIds'],
+    List<String> fields = const [
+      'MediaSources',
+      'ArtistItems',
+      'ProviderIds',
+      'Genres',
+      'DateCreated',
+    ],
   });
 
   @GET('/Users/{userId}/Items')
@@ -184,7 +208,13 @@ abstract class JellyfinApi {
     @Query('SortOrder') String sortOrder = 'Descending',
     @Query('Recursive') bool recursive = true,
     @Query('Fields')
-    List<String> fields = const ['MediaSources', 'ArtistItems', 'ProviderIds'],
+    List<String> fields = const [
+      'MediaSources',
+      'ArtistItems',
+      'ProviderIds',
+      'Genres',
+      'DateCreated',
+    ],
   });
 
   @GET('/Users/{userId}/Items')
@@ -233,7 +263,13 @@ abstract class JellyfinApi {
     @Query('userId') required String userId,
     @Query('IncludeItemTypes') String includeType = 'music',
     @Query('Fields')
-    List<String> fields = const ['MediaSources', 'ArtistItems', 'ProviderIds'],
+    List<String> fields = const [
+      'MediaSources',
+      'ArtistItems',
+      'ProviderIds',
+      'Genres',
+      'DateCreated',
+    ],
   });
 
   @GET('/Items/{itemId}')
@@ -254,8 +290,14 @@ abstract class JellyfinApi {
   });
 
   @POST('/Playlists')
-  Future<HttpResponse<void>> createPlaylist({
+  Future<HttpResponse<PlaylistCreatedDTO>> createPlaylist({
     @Body() required PlaylistData values,
+  });
+
+  @POST('/Playlists/{playlistId}')
+  Future<HttpResponse<void>> updatePlaylist({
+    @Path('playlistId') required String playlistId,
+    @Body() required Map<String, dynamic> values,
   });
 
   @DELETE('/Items/{playlistId}')

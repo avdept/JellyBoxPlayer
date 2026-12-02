@@ -8,6 +8,7 @@ enum EphemeralPlaylistKind {
   genreInstantMix,
   genreMix,
   genreDiscovery,
+  smart,
 }
 
 class EphemeralPlaylistId {
@@ -19,6 +20,7 @@ class EphemeralPlaylistId {
 
   static const likedSongsPrefix = 'jellybox:liked-songs:';
   static const onRepeatPrefix = 'jellybox:on-repeat:';
+  static const smartPrefix = 'jellybox:smart:';
   static const instantMixPrefix = 'instant-mix:';
   static const soundSeedPrefix = 'sound:';
   static const genreRadioSeedPrefix = 'radio:';
@@ -29,6 +31,8 @@ class EphemeralPlaylistId {
   static String likedSongs(String userId) => '$likedSongsPrefix$userId';
 
   static String onRepeat(String userId) => '$onRepeatPrefix$userId';
+
+  static String smart(String key) => '$smartPrefix$key';
 
   static String instantMix(String seedId, DateTime at) =>
       '$instantMixPrefix$seedId:${at.millisecondsSinceEpoch}';
@@ -60,6 +64,11 @@ class EphemeralPlaylistId {
         userId,
         null,
       );
+    }
+    if (id.startsWith(smartPrefix)) {
+      final key = id.substring(smartPrefix.length);
+      if (key.isEmpty) return null;
+      return EphemeralPlaylistId._(EphemeralPlaylistKind.smart, key, null);
     }
     if (id.startsWith(instantMixPrefix)) {
       final (body, at) = _split(id.substring(instantMixPrefix.length));
@@ -112,6 +121,9 @@ class EphemeralPlaylistId {
 
   static bool isOnRepeat(String id) =>
       parse(id)?.kind == EphemeralPlaylistKind.onRepeat;
+
+  static bool isSmart(String id) =>
+      parse(id)?.kind == EphemeralPlaylistKind.smart;
 
   static bool isInstantMix(String id) => switch (parse(id)?.kind) {
     EphemeralPlaylistKind.instantMix ||

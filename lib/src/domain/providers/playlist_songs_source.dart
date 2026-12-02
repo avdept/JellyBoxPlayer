@@ -10,6 +10,7 @@ import 'package:jplayer/src/domain/providers/downloads_revision_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
 import 'package:jplayer/src/domain/providers/instant_mix_provider.dart';
 import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/todays_playlists_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
@@ -37,6 +38,11 @@ class PlaylistSongsSource {
       case EphemeralPlaylistKind.genreMix:
       case EphemeralPlaylistKind.genreDiscovery:
         return refreshed(await _generatedSnapshot(playlistId));
+      case EphemeralPlaylistKind.smart:
+        final snapshot = await _ref
+            .read(smartPlaylistRefresherProvider)
+            .contents(playlistId);
+        return snapshot?.songs ?? await downloadedSnapshot(playlistId);
       case null:
         final page = await _ref
             .read(mediaServerClientProvider)

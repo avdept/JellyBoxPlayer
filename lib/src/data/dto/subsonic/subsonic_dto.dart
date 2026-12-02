@@ -247,6 +247,7 @@ abstract class SubsonicPlaylistDTO with _$SubsonicPlaylistDTO {
     String? comment,
     String? owner,
     @Default(false) bool public,
+    @Default(false) bool readonly,
     @Default(0) int songCount,
     int? duration,
     DateTime? created,

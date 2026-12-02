@@ -19,6 +19,7 @@ _ItemDTO _$ItemDTOFromJson(Map<String, dynamic> json) => _ItemDTO(
   overview: json['Overview'] as String?,
   productionYear: (json['ProductionYear'] as num?)?.toInt(),
   premiereDate: json['PremiereDate'] as String?,
+  dateCreated: json['DateCreated'] as String?,
   artists:
       (json['ArtistItems'] as List<dynamic>?)
           ?.map((e) => ArtistDTO.fromJson(e as Map<String, dynamic>))
@@ -78,6 +79,7 @@ Map<String, dynamic> _$ItemDTOToJson(_ItemDTO instance) => <String, dynamic>{
   'Overview': instance.overview,
   'ProductionYear': instance.productionYear,
   'PremiereDate': instance.premiereDate,
+  'DateCreated': instance.dateCreated,
   'ArtistItems': instance.artists,
   'AlbumId': instance.albumId,
   'AlbumPrimaryImageTag': instance.albumPrimaryImageTag,

@@ -285,4 +285,29 @@ void main() {
       expect(stored, isEmpty);
     },
   );
+
+  test(
+    '- smart playlist signals: counts since a date and last play per song',
+    () async {
+      final history = historyFor();
+      await history.addPlays([
+        play('a', daysAgo: 2),
+        play('a', daysAgo: 5),
+        play('a', daysAgo: 40),
+        play('b', daysAgo: 60),
+      ]);
+      await historyFor(userId: 'user-2').addPlays([play('b', daysAgo: 1)]);
+
+      final counts = await history.playCountsSince(
+        now.subtract(const Duration(days: 30)),
+      );
+      final last = await history.lastPlays();
+
+      expect(counts, {'a': 2});
+      expect(last, {
+        'a': now.subtract(const Duration(days: 2)),
+        'b': now.subtract(const Duration(days: 60)),
+      });
+    },
+  );
 }
