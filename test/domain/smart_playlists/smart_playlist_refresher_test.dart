@@ -22,7 +22,7 @@ class _Server implements SongCatalog {
   @override
   Stream<CatalogPage> candidates(
     SmartRules rules, {
-    required CatalogBudget budget,
+    required int maxScanned,
   }) async* {
     calls++;
     await Future<void>.delayed(const Duration(milliseconds: 400));
@@ -166,6 +166,21 @@ void main() {
     expect(server.calls, 1);
     expect(first!.refreshedAt, now);
     expect(first.definedAt, defined);
+  });
+
+  test('a playlist edited at sub-millisecond time reuses its snapshot later '
+      'in the day', () async {
+    definitions['p'] = playlist(
+      'p',
+      updatedAt: defined.add(const Duration(microseconds: 1234)),
+    );
+    final subject = refresher();
+
+    await subject.contents('p');
+    now = now.add(const Duration(minutes: 10));
+    await subject.contents('p');
+
+    expect(server.calls, 1);
   });
 
   test('the next day, an edit, or a library switch refreshes', () async {

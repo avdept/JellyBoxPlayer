@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
@@ -92,11 +91,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     _scrollController.addListener(_onScroll);
     if (_smart) {
       ref.listenManual<DateTime?>(
-        smartPlaylistsProvider.select(
-          (list) => list
-              .firstWhereOrNull((p) => p.id == widget.playlist.id)
-              ?.updatedAt,
-        ),
+        smartPlaylistProvider(
+          widget.playlist.id,
+        ).select((playlist) => playlist?.updatedAt),
         (previous, next) {
           if (!mounted || previous == next) return;
           if (next == null) {
@@ -169,17 +166,12 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       _songsLoading = true;
       _refreshing = force;
     });
-    void done() => setState(() {
-      _songsLoading = false;
-      _refreshing = false;
-    });
     try {
       final snapshot = await ref
           .read(smartPlaylistRefresherProvider)
           .contents(widget.playlist.id, force: force);
       if (!mounted) return;
       if (snapshot == null) {
-        done();
         await _getDownloadedSongs();
         return;
       }
@@ -188,10 +180,8 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         songs = snapshot.songs;
         _songsLoaded = true;
       });
-      done();
     } on Object {
       if (!mounted) return;
-      done();
       if (force) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -200,6 +190,13 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         );
       }
       if (songs.isEmpty) await _getDownloadedSongs();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _songsLoading = false;
+          _refreshing = false;
+        });
+      }
     }
   }
 
@@ -207,12 +204,13 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
 
   String get _name {
     if (!_smart) return widget.playlist.name;
-    return ref
-            .watch(smartPlaylistsProvider)
-            .firstWhereOrNull((p) => p.id == widget.playlist.id)
-            ?.name ??
+    return ref.watch(smartPlaylistProvider(widget.playlist.id))?.name ??
         widget.playlist.name;
   }
+
+  Duration get _duration => _smart
+      ? songs.fold(Duration.zero, (total, song) => total + song.duration)
+      : widget.playlist.duration;
 
   int get _songCount =>
       _songsLoading && _expectedTotal != null ? _expectedTotal! : songs.length;
@@ -484,7 +482,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         Row(
           children: [
             _albumDetails(
-              duration: widget.playlist.duration,
+              duration: _duration,
               soundsCount: _songCount,
               albumArtist: songs.isNotEmpty ? songs.first.albumArtist : '',
               year: widget.playlist.productionYear,
@@ -531,7 +529,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               Row(
                 children: [
                   _albumDetails(
-                    duration: widget.playlist.duration,
+                    duration: _duration,
                     soundsCount: _songCount,
                     albumArtist: songs.isNotEmpty
                         ? songs.first.albumArtist

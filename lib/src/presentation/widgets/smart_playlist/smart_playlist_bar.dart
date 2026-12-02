@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -10,6 +9,7 @@ import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart';
 import 'package:jplayer/src/presentation/utils/smart_rule_labels.dart';
 import 'package:jplayer/src/presentation/widgets/app_dropdown.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
+import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_rule_rows.dart';
 
 class SmartPlaylistBar extends ConsumerWidget {
   const SmartPlaylistBar({
@@ -27,11 +27,7 @@ class SmartPlaylistBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final playlist = ref.watch(
-      smartPlaylistsProvider.select(
-        (list) => list.firstWhereOrNull((p) => p.id == playlistId),
-      ),
-    );
+    final playlist = ref.watch(smartPlaylistProvider(playlistId));
     if (playlist == null) return const SizedBox.shrink();
     final colors = AppColors.from(context);
     final secondary = TextStyle(fontSize: 13, color: colors.secondaryText);
@@ -85,7 +81,7 @@ class SmartPlaylistBar extends ConsumerWidget {
             ),
             HoverIconButton(
               tooltip: 'Refresh now',
-              style: _compact,
+              style: smartCompactButton,
               onPressed: refreshing ? null : onRefresh,
               icon: refreshing
                   ? const SizedBox.square(
@@ -96,14 +92,14 @@ class SmartPlaylistBar extends ConsumerWidget {
             ),
             HoverIconButton(
               tooltip: 'Edit rules',
-              style: _compact,
+              style: smartCompactButton,
               onPressed: () =>
                   unawaited(editSmartPlaylist(context, ref, playlist.id)),
               icon: const Icon(Icons.tune),
             ),
             HoverIconButton(
               tooltip: 'Delete smart playlist',
-              style: _compact,
+              style: smartCompactButton,
               onPressed: () =>
                   unawaited(deleteSmartPlaylist(context, ref, playlist.item)),
               icon: const Icon(Icons.delete_outline),
@@ -120,7 +116,3 @@ class SmartPlaylistBar extends ConsumerWidget {
     );
   }
 }
-
-final ButtonStyle _compact = IconButton.styleFrom(
-  visualDensity: VisualDensity.compact,
-);

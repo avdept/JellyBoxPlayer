@@ -12,7 +12,6 @@ List<LibraryItem> shapeSongs(
 }) {
   final ordered = _order(songs.toList(), rules.sort, seed, context);
   final perArtist = <String, int>{};
-  final perAlbum = <String, int>{};
   final maxDuration = rules.maxMinutes == null
       ? null
       : Duration(minutes: rules.maxMinutes!);
@@ -22,7 +21,6 @@ List<LibraryItem> shapeSongs(
     if (rules.maxSongs case final max? when result.length >= max) break;
     if (maxDuration != null && total + song.duration > maxDuration) break;
     if (!_underCap(perArtist, _artistKey(song), rules.maxPerArtist)) continue;
-    if (!_underCap(perAlbum, _albumKey(song), rules.maxPerAlbum)) continue;
     result.add(song);
     total += song.duration;
   }
@@ -44,9 +42,6 @@ String? _artistKey(LibraryItem song) {
   return label.isEmpty ? null : label;
 }
 
-String? _albumKey(LibraryItem song) =>
-    song.albumId ?? song.albumName?.trim().toLowerCase();
-
 List<LibraryItem> _order(
   List<LibraryItem> songs,
   SmartSort sort,
@@ -57,7 +52,7 @@ List<LibraryItem> _order(
   if (sort.field == SmartSortField.random) {
     return songs..shuffle(Random(seed));
   }
-  final window = sort.window ?? SmartRules.recentPlaysDefaultWindow;
+  final window = sort.window ?? RulePeriod.month;
   Comparable<dynamic>? keyOf(LibraryItem song) =>
       switch (sort.field) {
             SmartSortField.title => _text(song.name),

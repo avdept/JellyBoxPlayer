@@ -77,13 +77,7 @@ class SmartRuleRow extends StatelessWidget {
               ],
             ),
           ),
-          HoverIconButton(
-            tooltip: 'Remove rule',
-            iconSize: 18,
-            style: _compact,
-            icon: const Icon(Icons.close),
-            onPressed: onRemove,
-          ),
+          SmartRemoveButton(tooltip: 'Remove rule', onPressed: onRemove),
         ],
       ),
     );
@@ -184,7 +178,7 @@ class SmartRuleRow extends StatelessWidget {
   }
 
   List<Widget> _period() {
-    final period = rule.period ?? const RulePeriod(30, PeriodUnit.days);
+    final period = rule.period ?? RulePeriod.month;
     return [
       SmartTextField(
         key: ValueKey(_key('period')),
@@ -250,13 +244,7 @@ class SmartGroupBox extends StatelessWidget {
                   onChanged: (match) => onChanged(group.copyWith(match: match)),
                 ),
               ),
-              HoverIconButton(
-                tooltip: 'Remove group',
-                iconSize: 18,
-                style: _compact,
-                icon: const Icon(Icons.close),
-                onPressed: onRemove,
-              ),
+              SmartRemoveButton(tooltip: 'Remove group', onPressed: onRemove),
             ],
           ),
           for (final (index, rule) in rules.indexed)
@@ -275,15 +263,13 @@ class SmartGroupBox extends StatelessWidget {
             ),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              style: ModalFormActions.buttonStyle(context),
+            child: SmartAddButton(
+              label: 'Rule',
               onPressed: () => onChanged(
                 group.copyWith(
                   children: [...rules, SmartRule.initial(SmartField.genre)],
                 ),
               ),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Rule'),
             ),
           ),
         ],
@@ -359,9 +345,48 @@ class _RefChips extends StatelessWidget {
   );
 }
 
-final ButtonStyle _compact = IconButton.styleFrom(
+final ButtonStyle smartCompactButton = IconButton.styleFrom(
   visualDensity: VisualDensity.compact,
 );
+
+class SmartAddButton extends StatelessWidget {
+  const SmartAddButton({
+    required this.label,
+    required this.onPressed,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    style: ModalFormActions.buttonStyle(context),
+    onPressed: onPressed,
+    icon: const Icon(Icons.add, size: 18),
+    label: Text(label),
+  );
+}
+
+class SmartRemoveButton extends StatelessWidget {
+  const SmartRemoveButton({
+    required this.tooltip,
+    required this.onPressed,
+    super.key,
+  });
+
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => HoverIconButton(
+    tooltip: tooltip,
+    iconSize: 18,
+    style: smartCompactButton,
+    icon: const Icon(Icons.close),
+    onPressed: onPressed,
+  );
+}
 
 class SmartTextField extends StatefulWidget {
   const SmartTextField({

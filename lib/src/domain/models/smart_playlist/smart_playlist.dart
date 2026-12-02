@@ -24,8 +24,8 @@ class SmartPlaylist {
   final DateTime createdAt;
   final DateTime updatedAt;
 
-  static String newId({Random? random}) {
-    final source = random ?? Random.secure();
+  static String newId() {
+    final source = Random.secure();
     final hex = [
       for (var i = 0; i < 16; i++)
         source.nextInt(256).toRadixString(16).padLeft(2, '0'),
@@ -83,7 +83,10 @@ class SmartSnapshot {
     required String? libraryId,
     required DateTime now,
   }) {
-    if (!definedAt.isAtSameMomentAs(playlist.updatedAt)) return false;
+    if (definedAt.millisecondsSinceEpoch !=
+        playlist.updatedAt.millisecondsSinceEpoch) {
+      return false;
+    }
     if (this.libraryId != libraryId) return false;
     final age = now.difference(refreshedAt);
     if (age.isNegative) return true;

@@ -98,7 +98,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   late SmartRefresh _refresh = widget.existing?.refresh ?? SmartRefresh.daily;
 
   SmartResult? _preview;
-  SmartProgress? _progress;
+  int? _scanned;
   Object? _previewError;
   var _previewRunning = false;
   var _previewAgain = false;
@@ -118,7 +118,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   @override
   void initState() {
     super.initState();
-    _nodeKeys = [for (final _ in _rules.root.children) _nextKey++];
     _schedulePreview(immediately: true);
   }
 
@@ -162,7 +161,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     }
     setState(() {
       _previewRunning = true;
-      _progress = null;
+      _scanned = null;
     });
     try {
       final result = await ref
@@ -170,8 +169,8 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
           .preview(
             rules,
             playlistId: widget.existing?.id,
-            onProgress: (progress) {
-              if (mounted) setState(() => _progress = progress);
+            onProgress: (scanned) {
+              if (mounted) setState(() => _scanned = scanned);
             },
           );
       if (!mounted) return;
@@ -315,13 +314,12 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     }
   }
 
-  List<SmartField> get _fields {
-    final ratings = ref.read(serverCapabilitiesProvider).ratings;
-    return [
-      for (final field in SmartField.values)
-        if (field != SmartField.rating || ratings) field,
-    ];
-  }
+  bool get _ratings => ref.read(serverCapabilitiesProvider).ratings;
+
+  List<SmartField> get _fields => [
+    for (final field in SmartField.values)
+      if (field != SmartField.rating || _ratings) field,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -400,7 +398,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   );
 
   List<Widget> _presets() {
-    final ratings = ref.read(serverCapabilitiesProvider).ratings;
+    final ratings = _ratings;
     return [
       _label('Start from'),
       Wrap(
@@ -434,48 +432,19 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       ),
       const SizedBox(height: 8),
       for (final (index, node) in children.indexed)
-        switch (node) {
-          SmartRule() => SmartRuleRow(
-            key: ValueKey('rule-${_nodeKeys[index]}'),
-            keyPrefix: 'rule-${_nodeKeys[index]}',
-            rule: node,
-            fields: fields,
-            searchFor: _searchFor,
-            onChanged: (next) =>
-                _setRoot([...children]..[index] = next, _nodeKeys),
-            onRemove: () => _setRoot(
-              [...children]..removeAt(index),
-              [..._nodeKeys]..removeAt(index),
-            ),
-          ),
-          RuleGroup() => SmartGroupBox(
-            key: ValueKey('group-${_nodeKeys[index]}'),
-            keyPrefix: 'group-${_nodeKeys[index]}',
-            group: node,
-            fields: fields,
-            searchFor: _searchFor,
-            onChanged: (next) =>
-                _setRoot([...children]..[index] = next, _nodeKeys),
-            onRemove: () => _setRoot(
-              [...children]..removeAt(index),
-              [..._nodeKeys]..removeAt(index),
-            ),
-          ),
-        },
+        _node(index, node, children, fields),
       Wrap(
         spacing: 8,
         children: [
-          TextButton.icon(
-            style: ModalFormActions.buttonStyle(context),
+          SmartAddButton(
+            label: 'Rule',
             onPressed: () => _setRoot(
               [...children, SmartRule.initial(SmartField.genre)],
               [..._nodeKeys, _nextKey++],
             ),
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('Rule'),
           ),
-          TextButton.icon(
-            style: ModalFormActions.buttonStyle(context),
+          SmartAddButton(
+            label: 'Group',
             onPressed: () => _setRoot(
               [
                 ...children,
@@ -488,12 +457,45 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
               ],
               [..._nodeKeys, _nextKey++],
             ),
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('Group'),
           ),
         ],
       ),
     ];
+  }
+
+  Widget _node(
+    int index,
+    RuleNode node,
+    List<RuleNode> children,
+    List<SmartField> fields,
+  ) {
+    final key = _nodeKeys[index];
+    void change(RuleNode next) =>
+        _setRoot([...children]..[index] = next, _nodeKeys);
+    void remove() => _setRoot(
+      [...children]..removeAt(index),
+      [..._nodeKeys]..removeAt(index),
+    );
+    return switch (node) {
+      SmartRule() => SmartRuleRow(
+        key: ValueKey('rule-$key'),
+        keyPrefix: 'rule-$key',
+        rule: node,
+        fields: fields,
+        searchFor: _searchFor,
+        onChanged: change,
+        onRemove: remove,
+      ),
+      RuleGroup() => SmartGroupBox(
+        key: ValueKey('group-$key'),
+        keyPrefix: 'group-$key',
+        group: node,
+        fields: fields,
+        searchFor: _searchFor,
+        onChanged: change,
+        onRemove: remove,
+      ),
+    };
   }
 
   List<Widget> _shapeSection() {
@@ -515,7 +517,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
               for (final field in SmartSortField.values)
                 if (field != SmartSortField.rating ||
                     field == sort.field ||
-                    ref.read(serverCapabilitiesProvider).ratings)
+                    _ratings)
                   field,
             ],
             label: smartSortLabel,
@@ -631,7 +633,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       );
     }
     final preview = _preview;
-    final progress = _progress;
+    final scanned = _scanned;
     final children = <Widget>[];
     if (_previewRunning) {
       children.add(
@@ -643,9 +645,9 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
             ),
             const SizedBox(width: 8),
             Text(
-              progress == null
+              scanned == null
                   ? 'Checking your library…'
-                  : 'Checked ${progress.scanned} songs…',
+                  : 'Checked $scanned songs…',
               style: secondary,
             ),
           ],

@@ -18,8 +18,10 @@ void main() {
   const jazz = RuleRef(id: 'g2', name: 'Jazz');
   const artist = RuleRef(id: 'ar1', name: 'Portishead');
 
-  CandidatePlan plan(RuleGroup root, [PlannerSupport support = mediaBrowser]) =>
-      planCandidates(SmartRules(root: root), support, now: now);
+  List<CandidateSource>? plan(
+    RuleGroup root, [
+    PlannerSupport support = mediaBrowser,
+  ]) => planCandidates(SmartRules(root: root), support, now: now);
 
   const genre = SmartRule(
     field: SmartField.genre,
@@ -45,7 +47,7 @@ void main() {
   test('"all" fetches only the cheapest narrowing rule', () {
     final sources = plan(
       const RuleGroup(children: [genre, byArtist, shortSongs]),
-    ).sources!;
+    )!;
 
     expect(sources, [isA<ArtistSongs>()]);
   });
@@ -53,7 +55,7 @@ void main() {
   test('"any" fetches every branch, one query per picked value', () {
     final sources = plan(
       const RuleGroup(match: RuleMatch.any, children: [genre, addedThisMonth]),
-    ).sources!;
+    )!;
 
     expect(sources.map((s) => s.runtimeType), [
       GenreSongs,
@@ -69,8 +71,8 @@ void main() {
     expect(
       plan(
         const RuleGroup(match: RuleMatch.any, children: [genre, shortSongs]),
-      ).scansEverything,
-      isTrue,
+      ),
+      isNull,
     );
   });
 
@@ -82,7 +84,7 @@ void main() {
           RuleGroup(match: RuleMatch.any, children: [genre, byArtist]),
         ],
       ),
-    ).sources!;
+    )!;
 
     expect(sources.map((s) => s.runtimeType), [
       GenreSongs,
@@ -96,12 +98,12 @@ void main() {
       plan(
         const RuleGroup(children: [addedThisMonth]),
         subsonic,
-      ).scansEverything,
-      isTrue,
+      ),
+      isNull,
     );
     expect(
-      plan(const RuleGroup(children: [byArtist]), subsonic).scansEverything,
-      isTrue,
+      plan(const RuleGroup(children: [byArtist]), subsonic),
+      isNull,
     );
     expect(
       plan(
@@ -115,7 +117,7 @@ void main() {
           ],
         ),
         subsonic,
-      ).sources,
+      ),
       [isA<ArtistSongs>()],
     );
   });
@@ -131,7 +133,7 @@ void main() {
           ),
         ],
       ),
-    ).sources!;
+    )!;
 
     expect(sources.map((s) => s.runtimeType), [
       ScannedSongs,
@@ -152,7 +154,7 @@ void main() {
                   ),
                 ],
               ),
-            ).sources!.single
+            )!.single
             as ScannedSongs;
     expect(many.order, ScanOrder.playCount);
     expect(many.minPlayCount, 11);
@@ -168,7 +170,7 @@ void main() {
                   ),
                 ],
               ),
-            ).sources!.single
+            )!.single
             as PlayedSongs;
     expect(never.played, isFalse);
   });
@@ -187,7 +189,7 @@ void main() {
                   ),
                 ],
               ),
-            ).sources!.single
+            )!.single
             as LocallyPlayedSongs;
     expect(atLeastThree.minPlays, 3);
 
@@ -203,8 +205,8 @@ void main() {
             ),
           ],
         ),
-      ).scansEverything,
-      isTrue,
+      ),
+      isNull,
     );
   });
 }

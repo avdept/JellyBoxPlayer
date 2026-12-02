@@ -49,7 +49,7 @@ void main() {
   ServerSongCatalog catalog({int pageSize = 3}) => ServerSongCatalog(
     client,
     signals: signals,
-    playlists: ServerPlaylistMembership(client),
+    playlists: _NoPlaylists(),
     libraryId: 'lib-1',
     pageSize: pageSize,
     now: () => now,
@@ -95,7 +95,7 @@ void main() {
             ],
           ),
         ),
-        budget: const CatalogBudget(),
+        maxScanned: 30000,
       ),
     );
 
@@ -137,7 +137,7 @@ void main() {
               ],
             ),
           ),
-          budget: const CatalogBudget(),
+          maxScanned: 30000,
         ),
       );
 
@@ -172,7 +172,7 @@ void main() {
                 ],
               ),
             ),
-            budget: const CatalogBudget(maxScanned: 7),
+            maxScanned: 7,
           )
           .toList();
 
@@ -204,7 +204,7 @@ void main() {
               ],
             ),
           ),
-          budget: const CatalogBudget(),
+          maxScanned: 30000,
         ),
       );
 
@@ -212,19 +212,9 @@ void main() {
       verify(() => client.getItemsByIds(['s9', 's7'])).called(1);
     },
   );
+}
 
-  test(
-    'playlist songs are read once for the pool and the membership check',
-    () async {
-      when(() => client.getPlaylistSongs('p1')).thenAnswer(
-        (_) async => page([song('s1')]),
-      );
-      final membership = ServerPlaylistMembership(client);
-
-      await membership.songsOf('p1');
-      await membership.songsOf('p1');
-
-      verify(() => client.getPlaylistSongs('p1')).called(1);
-    },
-  );
+class _NoPlaylists implements PlaylistMembership {
+  @override
+  Future<List<LibraryItem>> songsOf(String playlistId) async => const [];
 }

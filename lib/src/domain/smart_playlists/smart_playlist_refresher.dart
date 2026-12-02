@@ -50,7 +50,7 @@ class SmartPlaylistRefresher {
   Future<SmartResult> preview(
     SmartRules rules, {
     String? playlistId,
-    void Function(SmartProgress progress)? onProgress,
+    void Function(int scanned)? onProgress,
   }) => _evaluator(
     _Membership(this, {?playlistId}),
     _libraryId(),

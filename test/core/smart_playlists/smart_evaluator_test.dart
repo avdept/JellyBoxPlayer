@@ -14,7 +14,7 @@ class _FakeCatalog implements SongCatalog {
   @override
   Stream<CatalogPage> candidates(
     SmartRules rules, {
-    required CatalogBudget budget,
+    required int maxScanned,
   }) async* {
     requested.add(rules);
     var scanned = 0;
@@ -122,7 +122,7 @@ void main() {
           sort: SmartSort(SmartSortField.title),
         ),
         seed: 1,
-        onProgress: (p) => progress.add(p.candidates),
+        onProgress: progress.add,
       );
 
       expect(result.songs.map((s) => s.id), ['s1', 's3']);
@@ -130,7 +130,7 @@ void main() {
       expect(result.scanned, 5);
       expect(result.truncated, isFalse);
       expect(result.evaluatedAt, now);
-      expect(progress, [2, 3]);
+      expect(progress, [2, 5]);
     },
   );
 

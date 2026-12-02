@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_evaluator.dart';
 import 'package:jplayer/src/data/backend/smart_song_catalog.dart';
@@ -29,6 +30,11 @@ final smartPlaylistsProvider =
         },
       ),
     );
+
+final smartPlaylistProvider = Provider.family<SmartPlaylist?, String>(
+  (ref, id) =>
+      ref.watch(smartPlaylistsProvider).firstWhereOrNull((p) => p.id == id),
+);
 
 final smartPlaylistItemsProvider = Provider<List<LibraryItem>>(
   (ref) => [

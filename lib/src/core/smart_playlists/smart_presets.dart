@@ -4,15 +4,15 @@ class SmartPreset {
   const SmartPreset({
     required this.name,
     required this.rules,
-    this.needsRatings = false,
   });
 
   final String name;
   final SmartRules rules;
-  final bool needsRatings;
-}
 
-const _month = RulePeriod(30, PeriodUnit.days);
+  bool get needsRatings =>
+      rules.sort.field == SmartSortField.rating ||
+      rules.root.allRules.any((rule) => rule.field == SmartField.rating);
+}
 
 const smartPresets = [
   SmartPreset(
@@ -37,7 +37,7 @@ const smartPresets = [
           SmartRule(
             field: SmartField.dateAdded,
             operator: RuleOperator.inLast,
-            period: _month,
+            period: RulePeriod.month,
           ),
         ],
       ),
@@ -69,21 +69,20 @@ const smartPresets = [
             field: SmartField.recentPlays,
             operator: RuleOperator.greaterThan,
             number: 1,
-            period: _month,
+            period: RulePeriod.month,
           ),
         ],
       ),
       sort: SmartSort(
         SmartSortField.recentPlays,
         descending: true,
-        window: _month,
+        window: RulePeriod.month,
       ),
       maxSongs: 50,
     ),
   ),
   SmartPreset(
     name: 'Top rated',
-    needsRatings: true,
     rules: SmartRules(
       root: RuleGroup(
         children: [

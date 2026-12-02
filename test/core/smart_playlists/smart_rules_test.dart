@@ -41,7 +41,6 @@ void main() {
 
     expect(restored.toJson(), json);
     expect(restored.root.children[1], isA<RuleGroup>());
-    expect(restored.root.depth, 2);
     expect(restored.playWindows, {month});
   });
 

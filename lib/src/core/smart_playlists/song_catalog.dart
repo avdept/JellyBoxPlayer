@@ -1,12 +1,6 @@
 import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
-class CatalogBudget {
-  const CatalogBudget({this.maxScanned = 30000});
-
-  final int maxScanned;
-}
-
 class CatalogPage {
   const CatalogPage({
     required this.songs,
@@ -23,7 +17,7 @@ class CatalogPage {
 abstract interface class SongCatalog {
   Stream<CatalogPage> candidates(
     SmartRules rules, {
-    required CatalogBudget budget,
+    required int maxScanned,
   });
 }
 

@@ -11,13 +11,6 @@ class InvalidSmartRules implements Exception {
   String toString() => 'InvalidSmartRules';
 }
 
-class SmartProgress {
-  const SmartProgress({required this.scanned, required this.candidates});
-
-  final int scanned;
-  final int candidates;
-}
-
 class SmartResult {
   const SmartResult({
     required this.songs,
@@ -39,20 +32,20 @@ class SmartEvaluator {
     required this.catalog,
     required this.signals,
     required this.playlists,
-    this.budget = const CatalogBudget(),
+    this.maxScanned = 30000,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
   final SongCatalog catalog;
   final SongSignals signals;
   final PlaylistMembership playlists;
-  final CatalogBudget budget;
+  final int maxScanned;
   final DateTime Function() _now;
 
   Future<SmartResult> evaluate(
     SmartRules rules, {
     required int seed,
-    void Function(SmartProgress progress)? onProgress,
+    void Function(int scanned)? onProgress,
   }) async {
     if (!rules.isValid) throw const InvalidSmartRules();
     final now = _now().toUtc();
@@ -60,7 +53,10 @@ class SmartEvaluator {
     final candidates = <String, LibraryItem>{};
     var scanned = 0;
     var truncated = false;
-    await for (final page in catalog.candidates(rules, budget: budget)) {
+    await for (final page in catalog.candidates(
+      rules,
+      maxScanned: maxScanned,
+    )) {
       for (final song in page.songs) {
         if (song.kind == ItemKind.song && !song.isRadioStream) {
           candidates.putIfAbsent(song.id, () => song);
@@ -68,9 +64,7 @@ class SmartEvaluator {
       }
       scanned = page.scanned;
       truncated = truncated || page.truncated;
-      onProgress?.call(
-        SmartProgress(scanned: scanned, candidates: candidates.length),
-      );
+      onProgress?.call(scanned);
     }
 
     final context = MatchContext(

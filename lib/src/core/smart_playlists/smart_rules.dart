@@ -124,6 +124,8 @@ class RuleRef {
 class RulePeriod {
   const RulePeriod(this.amount, this.unit);
 
+  static const month = RulePeriod(30, PeriodUnit.days);
+
   factory RulePeriod.fromJson(Map<String, dynamic> json) => RulePeriod(
     json['amount'] as int,
     _byName(PeriodUnit.values, json['unit']),
@@ -224,7 +226,7 @@ class SmartRule extends RuleNode {
       field: field,
       operator: RuleOperator.greaterThan,
       number: 2,
-      period: const RulePeriod(30, PeriodUnit.days),
+      period: RulePeriod.month,
     ),
     SmartField.favourite => SmartRule(
       field: field,
@@ -233,7 +235,7 @@ class SmartRule extends RuleNode {
     SmartField.lastPlayed || SmartField.dateAdded => SmartRule(
       field: field,
       operator: RuleOperator.inLast,
-      period: const RulePeriod(30, PeriodUnit.days),
+      period: RulePeriod.month,
     ),
   };
 
@@ -250,10 +252,8 @@ class SmartRule extends RuleNode {
     if (field == SmartField.recentPlays && !_validPeriod(period)) return false;
     return switch (operator) {
       RuleOperator.isAnyOf || RuleOperator.isNoneOf => refs.isNotEmpty,
-      RuleOperator.equals when field == SmartField.title =>
-        text?.trim().isNotEmpty ?? false,
-      RuleOperator.contains ||
-      RuleOperator.notContains => text?.trim().isNotEmpty ?? false,
+      RuleOperator.contains || RuleOperator.notContains => _hasText,
+      RuleOperator.equals when usesText => _hasText,
       RuleOperator.equals ||
       RuleOperator.greaterThan ||
       RuleOperator.lessThan => number != null,
@@ -269,18 +269,23 @@ class SmartRule extends RuleNode {
     };
   }
 
+  bool get _hasText => text?.trim().isNotEmpty ?? false;
+
+  bool get usesRefs =>
+      operator == RuleOperator.isAnyOf || operator == RuleOperator.isNoneOf;
+
+  bool get usesText =>
+      operator == RuleOperator.contains ||
+      operator == RuleOperator.notContains ||
+      (operator == RuleOperator.equals && field == SmartField.title);
+
   SmartRule withOperator(RuleOperator next) {
-    final keepsRefs =
-        next == RuleOperator.isAnyOf || next == RuleOperator.isNoneOf;
-    final keepsText =
-        next == RuleOperator.contains ||
-        next == RuleOperator.notContains ||
-        (next == RuleOperator.equals && field == SmartField.title);
+    final changed = SmartRule(field: field, operator: next);
     return SmartRule(
       field: field,
       operator: next,
-      text: keepsText ? text : null,
-      refs: keepsRefs ? refs : const [],
+      text: changed.usesText ? text : null,
+      refs: changed.usesRefs ? refs : const [],
       number: number,
       upper: next == RuleOperator.between ? upper : null,
       period: period,
@@ -345,11 +350,6 @@ class RuleGroup extends RuleNode {
     }
   }
 
-  int get depth => children.whereType<RuleGroup>().fold(
-    1,
-    (deepest, group) => deepest > group.depth + 1 ? deepest : group.depth + 1,
-  );
-
   @override
   Map<String, dynamic> toJson() => {
     'match': match.name,
@@ -388,7 +388,6 @@ class SmartRules {
     this.maxSongs,
     this.maxMinutes,
     this.maxPerArtist,
-    this.maxPerAlbum,
   });
 
   factory SmartRules.fromJson(Map<String, dynamic> json) {
@@ -404,12 +403,10 @@ class SmartRules {
       maxSongs: json['maxSongs'] as int?,
       maxMinutes: json['maxMinutes'] as int?,
       maxPerArtist: json['maxPerArtist'] as int?,
-      maxPerAlbum: json['maxPerAlbum'] as int?,
     );
   }
 
   static const currentVersion = 1;
-  static const recentPlaysDefaultWindow = RulePeriod(30, PeriodUnit.days);
 
   final RuleGroup root;
   final SmartSort sort;
@@ -420,19 +417,16 @@ class SmartRules {
     int? Function()? maxSongs,
     int? Function()? maxMinutes,
     int? Function()? maxPerArtist,
-    int? Function()? maxPerAlbum,
   }) => SmartRules(
     root: root ?? this.root,
     sort: sort ?? this.sort,
     maxSongs: maxSongs == null ? this.maxSongs : maxSongs(),
     maxMinutes: maxMinutes == null ? this.maxMinutes : maxMinutes(),
     maxPerArtist: maxPerArtist == null ? this.maxPerArtist : maxPerArtist(),
-    maxPerAlbum: maxPerAlbum == null ? this.maxPerAlbum : maxPerAlbum(),
   );
   final int? maxSongs;
   final int? maxMinutes;
   final int? maxPerArtist;
-  final int? maxPerAlbum;
 
   bool get isValid =>
       root.allRules.every((rule) => rule.isValid) &&
@@ -440,7 +434,6 @@ class SmartRules {
         maxSongs,
         maxMinutes,
         maxPerArtist,
-        maxPerAlbum,
       ].every((limit) => limit == null || limit > 0) &&
       (sort.window == null || _validPeriod(sort.window));
 
@@ -449,7 +442,7 @@ class SmartRules {
       if (rule.field == SmartField.recentPlays && rule.period != null)
         rule.period!,
     if (sort.field == SmartSortField.recentPlays)
-      sort.window ?? recentPlaysDefaultWindow,
+      sort.window ?? RulePeriod.month,
   };
 
   Set<String> get playlistIds => {
@@ -465,7 +458,6 @@ class SmartRules {
     if (maxSongs != null) 'maxSongs': maxSongs,
     if (maxMinutes != null) 'maxMinutes': maxMinutes,
     if (maxPerArtist != null) 'maxPerArtist': maxPerArtist,
-    if (maxPerAlbum != null) 'maxPerAlbum': maxPerAlbum,
   };
 }
 

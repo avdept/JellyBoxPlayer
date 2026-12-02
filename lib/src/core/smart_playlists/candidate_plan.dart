@@ -78,26 +78,11 @@ class PlayedSongs extends CandidateSource {
   int get cost => played ? 8 : 9;
 }
 
-class CandidatePlan {
-  const CandidatePlan(this.sources);
-
-  const CandidatePlan.everything() : sources = null;
-
-  final List<CandidateSource>? sources;
-
-  bool get scansEverything => sources == null;
-}
-
-CandidatePlan planCandidates(
+List<CandidateSource>? planCandidates(
   SmartRules rules,
   PlannerSupport support, {
   required DateTime now,
-}) {
-  final sources = _plan(rules.root, support, now);
-  return sources == null
-      ? const CandidatePlan.everything()
-      : CandidatePlan(sources);
-}
+}) => _plan(rules.root, support, now);
 
 List<CandidateSource>? _plan(
   RuleNode node,

@@ -29,17 +29,18 @@ class ServerSongCatalog implements SongCatalog {
     ItemField.dateAdded,
   };
 
-  PlannerSupport get support {
+  static const _scanSorts = {
+    ScanOrder.dateAdded: ItemSort.dateCreated,
+    ScanOrder.lastPlayed: ItemSort.datePlayed,
+    ScanOrder.playCount: ItemSort.playCount,
+  };
+
+  PlannerSupport get _support {
     final capabilities = client.capabilities;
     return PlannerSupport(
       songScanSorts: {
-        for (final sort in capabilities.songScanSorts)
-          ?switch (sort) {
-            ItemSort.dateCreated => ScanOrder.dateAdded,
-            ItemSort.datePlayed => ScanOrder.lastPlayed,
-            ItemSort.playCount => ScanOrder.playCount,
-            _ => null,
-          },
+        for (final MapEntry(key: order, value: sort) in _scanSorts.entries)
+          if (capabilities.songScanSorts.contains(sort)) order,
       },
       songArtistFilter: capabilities.songArtistFilter,
       songPlayedFilter: capabilities.songPlayedFilter,
@@ -49,27 +50,26 @@ class ServerSongCatalog implements SongCatalog {
   @override
   Stream<CatalogPage> candidates(
     SmartRules rules, {
-    required CatalogBudget budget,
+    required int maxScanned,
   }) async* {
-    final plan = planCandidates(rules, support, now: _now());
-    final sources = plan.sources;
     var scanned = 0;
-    final pages = sources == null
-        ? _everything()
-        : _concat([for (final source in sources) _songsOf(source)]);
-    await for (final songs in pages) {
+    await for (final songs in _pages(
+      planCandidates(rules, _support, now: _now()),
+    )) {
       scanned += songs.length;
-      final truncated = scanned >= budget.maxScanned;
+      final truncated = scanned >= maxScanned;
       yield CatalogPage(songs: songs, scanned: scanned, truncated: truncated);
       if (truncated) return;
     }
   }
 
-  Stream<List<LibraryItem>> _concat(
-    List<Stream<List<LibraryItem>>> streams,
-  ) async* {
-    for (final stream in streams) {
-      yield* stream;
+  Stream<List<LibraryItem>> _pages(List<CandidateSource>? sources) async* {
+    if (sources == null) {
+      yield* _paged(client.getAllSongs);
+      return;
+    }
+    for (final source in sources) {
+      yield* _songsOf(source);
     }
   }
 
@@ -110,14 +110,8 @@ class ServerSongCatalog implements SongCatalog {
         ScannedSongs() => _scan(source),
       };
 
-  Stream<List<LibraryItem>> _everything() => _paged(client.getAllSongs);
-
   Stream<List<LibraryItem>> _scan(ScannedSongs source) {
-    final sort = switch (source.order) {
-      ScanOrder.dateAdded => ItemSort.dateCreated,
-      ScanOrder.lastPlayed => ItemSort.datePlayed,
-      ScanOrder.playCount => ItemSort.playCount,
-    };
+    final sort = _scanSorts[source.order];
     bool reached(LibraryItem song) => switch (source.order) {
       ScanOrder.dateAdded => !_onOrAfter(song.dateAdded, source.since),
       ScanOrder.lastPlayed => !_onOrAfter(
@@ -165,17 +159,4 @@ class ServerSongCatalog implements SongCatalog {
       start += songs.length;
     }
   }
-}
-
-class ServerPlaylistMembership implements PlaylistMembership {
-  ServerPlaylistMembership(this.client);
-
-  final MediaServerClient client;
-  final _cache = <String, Future<List<LibraryItem>>>{};
-
-  @override
-  Future<List<LibraryItem>> songsOf(String playlistId) => _cache.putIfAbsent(
-    playlistId,
-    () async => (await client.getPlaylistSongs(playlistId)).items,
-  );
 }
