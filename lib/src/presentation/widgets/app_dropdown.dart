@@ -117,10 +117,13 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
         ),
         dropdownStyleData: DropdownStyleData(
           width: _fitWidth(context, theme),
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.symmetric(vertical: 6),
           offset: const Offset(0, -8),
           maxHeight: 480,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(6)),
+        ),
+        menuItemStyleData: const MenuItemStyleData(
+          padding: EdgeInsets.symmetric(horizontal: 24),
         ),
         items: [
           for (final entry in widget.entries)

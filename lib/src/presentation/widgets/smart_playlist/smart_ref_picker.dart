@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
+import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
+import 'package:jplayer/src/presentation/widgets/app_text_input.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
-import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
+import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_modal_theme.dart';
 
 typedef RefSearch = Future<List<RuleRef>> Function(String query);
 
@@ -98,71 +100,72 @@ class _SmartRefPickerState extends State<SmartRefPicker> {
       for (final ref in _results)
         if (!_selected.contains(ref)) ref,
     ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ModalFormHeader(widget.title),
-          const SizedBox(height: 12),
-          LabeledTextField(
-            placeholder: 'Search',
-            autofocus: true,
-            onChanged: _onQueryChanged,
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 320,
-            child: _loading && shown.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : _failed && shown.isEmpty
-                ? Center(
-                    child: Text(
-                      "Couldn't load the list.",
-                      style: TextStyle(color: colors.secondaryText),
+    return SmartModalTheme(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ModalFormHeader(widget.title),
+            const SizedBox(height: 12),
+            AppTextInput(
+              hint: 'Search',
+              autofocus: true,
+              onChanged: _onQueryChanged,
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 320,
+              child: _loading && shown.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : _failed && shown.isEmpty
+                  ? Center(
+                      child: Text(
+                        "Couldn't load the list.",
+                        style: TextStyle(color: colors.secondaryText),
+                      ),
+                    )
+                  : shown.isEmpty
+                  ? Center(
+                      child: Text(
+                        'Nothing found.',
+                        style: TextStyle(color: colors.secondaryText),
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: shown.length,
+                      itemBuilder: (context, index) {
+                        final ref = shown[index];
+                        return AppCheckbox(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          value: _selected.contains(ref),
+                          expand: true,
+                          label: Text(ref.name),
+                          onChanged: (_) => _toggle(ref),
+                        );
+                      },
                     ),
-                  )
-                : shown.isEmpty
-                ? Center(
-                    child: Text(
-                      'Nothing found.',
-                      style: TextStyle(color: colors.secondaryText),
-                    ),
-                  )
-                : ListView.builder(
-                    itemCount: shown.length,
-                    itemBuilder: (context, index) {
-                      final ref = shown[index];
-                      return CheckboxListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        value: _selected.contains(ref),
-                        title: Text(ref.name),
-                        onChanged: (_) => _toggle(ref),
-                      );
-                    },
-                  ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              const Spacer(),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: ModalFormActions.buttonStyle(context),
-                child: const Text('Cancel'),
-              ),
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(_selected),
-                style: ModalFormActions.buttonStyle(context, primary: true),
-                child: const Text('Done'),
-              ),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Spacer(),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: ModalFormActions.buttonStyle(context),
+                  child: const Text('Cancel'),
+                ),
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(_selected),
+                  style: ModalFormActions.buttonStyle(context, primary: true),
+                  child: const Text('Done'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

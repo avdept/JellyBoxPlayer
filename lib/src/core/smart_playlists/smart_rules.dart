@@ -225,7 +225,7 @@ class SmartRule extends RuleNode {
     SmartField.recentPlays => SmartRule(
       field: field,
       operator: RuleOperator.greaterThan,
-      number: 2,
+      number: 0,
       period: RulePeriod.month,
     ),
     SmartField.favourite => SmartRule(

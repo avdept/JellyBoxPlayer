@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/data/params/params.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
+import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
 
@@ -90,15 +91,13 @@ class _CreatePlaylistFormState extends ConsumerState<CreatePlaylistForm> {
               ),
             ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Checkbox(
-                value: _isPublic,
-                onChanged: (value) =>
-                    setState(() => _isPublic = value ?? _isPublic),
-              ),
-              const Text('Is public'),
-            ],
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppCheckbox(
+              value: _isPublic,
+              label: const Text('Is public'),
+              onChanged: (value) => setState(() => _isPublic = value),
+            ),
           ),
           const SizedBox(height: 16),
           ModalFormActions(

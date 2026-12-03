@@ -609,6 +609,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   Widget _downloadAlbumButton() => CollectionDownloadButton(
     item: widget.playlist,
     songs: () async => songs,
+    canDownload:
+        ref.watch(smartPlaylistProvider(widget.playlist.id))?.downloadable ??
+        true,
   );
 
   Widget _albumDetails({

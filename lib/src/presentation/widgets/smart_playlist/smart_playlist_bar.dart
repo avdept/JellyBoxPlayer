@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
+import 'package:jplayer/src/domain/providers/downloaded_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart';
@@ -41,12 +44,13 @@ class SmartPlaylistBar extends ConsumerWidget {
           runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Icon(Icons.auto_awesome, size: 16),
-            if (snapshot != null)
+            if (snapshot != null) ...[
+              Icon(Icons.schedule, size: 16, color: colors.secondaryText),
               Text(
                 smartUpdatedLabel(snapshot.refreshedAt, now: DateTime.now()),
                 style: secondary,
               ),
+            ],
             AppDropdown<SmartRefresh>(
               value: playlist.refresh,
               entries: [
@@ -56,11 +60,16 @@ class SmartPlaylistBar extends ConsumerWidget {
                     label: smartRefreshLabel(refresh),
                   ),
               ],
-              onChanged: (refresh) => unawaited(
-                ref
+              onChanged: (refresh) => unawaited(() async {
+                if (refresh == playlist.refresh) return;
+                if (refresh == SmartRefresh.live &&
+                    !await confirmEveryTimeRefresh(context, ref, playlist)) {
+                  return;
+                }
+                await ref
                     .read(smartPlaylistsProvider.notifier)
-                    .edit(playlist.id, refresh: refresh),
-              ),
+                    .edit(playlist.id, refresh: refresh);
+              }()),
               buttonBuilder: (opened) => Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                 child: Row(
@@ -91,6 +100,13 @@ class SmartPlaylistBar extends ConsumerWidget {
                   : const Icon(Icons.refresh),
             ),
             HoverIconButton(
+              tooltip: 'Save as playlist',
+              style: smartCompactButton,
+              onPressed: () =>
+                  unawaited(saveSmartAsPlaylist(context, ref, playlist.id)),
+              icon: const Icon(Icons.playlist_add),
+            ),
+            HoverIconButton(
               tooltip: 'Edit rules',
               style: smartCompactButton,
               onPressed: () =>
@@ -112,6 +128,44 @@ class SmartPlaylistBar extends ConsumerWidget {
             'it was checked. Narrow them in Edit rules.',
             style: secondary,
           ),
+        if (!playlist.downloadable)
+          _FrozenDownloadNote(playlistId: playlist.id, style: secondary),
+      ],
+    );
+  }
+}
+
+class _FrozenDownloadNote extends ConsumerWidget {
+  const _FrozenDownloadNote({required this.playlistId, required this.style});
+
+  final String playlistId;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final download = ref.watch(
+      downloadedPlaylistsProvider.select(
+        (downloads) => downloads.valueOrNull
+            ?.where((download) => download.item.id == playlistId)
+            .firstOrNull,
+      ),
+    );
+    if (download == null) return const SizedBox.shrink();
+    final date = DateFormat.MMMd().format(download.downloadDate);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          "Downloaded songs aren't updated for \"Every time\" playlists. "
+          'Last updated $date.',
+          style: style,
+        ),
+        TextButton(
+          onPressed: () => unawaited(
+            ref.read(downloadManagerProvider).deletePlaylist(playlistId),
+          ),
+          child: const Text('Remove download'),
+        ),
       ],
     );
   }

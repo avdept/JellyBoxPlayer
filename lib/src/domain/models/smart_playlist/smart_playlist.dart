@@ -24,6 +24,8 @@ class SmartPlaylist {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  bool get downloadable => refresh != SmartRefresh.live;
+
   static String newId() {
     final source = Random.secure();
     final hex = [

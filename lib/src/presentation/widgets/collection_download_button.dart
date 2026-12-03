@@ -26,12 +26,14 @@ class CollectionDownloadButton extends ConsumerStatefulWidget {
   const CollectionDownloadButton({
     required this.item,
     required this.songs,
+    this.canDownload = true,
     this.testKeys,
     super.key,
   });
 
   final LibraryItem item;
   final Future<List<LibraryItem>> Function() songs;
+  final bool canDownload;
   final CollectionDownloadButtonKeys? testKeys;
 
   @override
@@ -52,7 +54,8 @@ class _CollectionDownloadButtonState
   @override
   Widget build(BuildContext context) {
     final badge = ref.watch(downloadBadgeProvider((item.kind, item.id)));
-    if (badge == null && ref.watch(isOfflineProvider)) {
+    if (badge == null &&
+        (!widget.canDownload || ref.watch(isOfflineProvider))) {
       return const SizedBox.shrink();
     }
     final onPrimary = Theme.of(context).colorScheme.onPrimary;
@@ -82,7 +85,11 @@ class _CollectionDownloadButtonState
     return HoverIconButton(
       key: badge == null ? widget.testKeys?.download : widget.testKeys?.delete,
       onPressed: badge == null ? _download : _remove,
-      tooltip: badge == null ? 'Download' : 'Remove download',
+      tooltip: badge == null
+          ? 'Download'
+          : widget.canDownload
+          ? 'Remove download'
+          : "Remove download (it isn't updated)",
       icon: Icon(badge == null ? JPlayer.download : JPlayer.trash_2),
     );
   }

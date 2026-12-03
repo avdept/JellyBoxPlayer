@@ -303,6 +303,10 @@ final cloudTrackProvider =
           : Future<void>.value(),
     );
 
+final linkSignedInProvider = Provider<bool>(
+  (ref) => ref.watch(cloudProvider.select((state) => state.account != null)),
+);
+
 final cloudAvailableProvider = Provider<bool>(
   (ref) => ref.watch(cloudProvider.notifier).available,
 );

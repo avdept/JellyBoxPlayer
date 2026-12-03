@@ -1,23 +1,27 @@
 import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
-String smartFieldLabel(SmartField field) => switch (field) {
-  SmartField.title => 'Title',
-  SmartField.artist => 'Artist',
-  SmartField.albumArtist => 'Album artist',
-  SmartField.album => 'Album',
-  SmartField.genre => 'Genre',
-  SmartField.year => 'Year',
-  SmartField.duration => 'Length',
-  SmartField.codec => 'Format',
-  SmartField.favourite => 'Liked',
-  SmartField.rating => 'Rating',
-  SmartField.playCount => 'Play count',
-  SmartField.lastPlayed => 'Last played',
-  SmartField.dateAdded => 'Date added',
-  SmartField.playlist => 'Playlist',
-  SmartField.recentPlays => 'Plays on this device',
-};
+String smartFieldLabel(SmartField field, {bool linked = false}) =>
+    switch (field) {
+      SmartField.title => 'Title',
+      SmartField.artist => 'Artist',
+      SmartField.albumArtist => 'Album artist',
+      SmartField.album => 'Album',
+      SmartField.genre => 'Genre',
+      SmartField.year => 'Year',
+      SmartField.duration => 'Length',
+      SmartField.codec => 'Format',
+      SmartField.favourite => 'Liked',
+      SmartField.rating => 'Rating',
+      SmartField.playCount => 'Play count',
+      SmartField.lastPlayed => 'Last played',
+      SmartField.dateAdded => 'Date added',
+      SmartField.playlist => 'Playlist',
+      SmartField.recentPlays => _recentPlaysLabel(linked: linked),
+    };
+
+String _recentPlaysLabel({required bool linked}) =>
+    linked ? 'Plays in JellyBox' : 'Plays on this device';
 
 String smartOperatorLabel(SmartField field, RuleOperator operator) =>
     switch ((field, operator)) {
@@ -55,19 +59,20 @@ String periodUnitLabel(PeriodUnit unit) => switch (unit) {
   PeriodUnit.months => 'months',
 };
 
-String smartSortLabel(SmartSortField field) => switch (field) {
-  SmartSortField.random => 'Random',
-  SmartSortField.title => 'Title',
-  SmartSortField.artist => 'Artist',
-  SmartSortField.album => 'Album',
-  SmartSortField.year => 'Year',
-  SmartSortField.duration => 'Length',
-  SmartSortField.playCount => 'Play count',
-  SmartSortField.lastPlayed => 'Last played',
-  SmartSortField.dateAdded => 'Date added',
-  SmartSortField.rating => 'Rating',
-  SmartSortField.recentPlays => 'Plays on this device',
-};
+String smartSortLabel(SmartSortField field, {bool linked = false}) =>
+    switch (field) {
+      SmartSortField.random => 'Random',
+      SmartSortField.title => 'Title',
+      SmartSortField.artist => 'Artist',
+      SmartSortField.album => 'Album',
+      SmartSortField.year => 'Year',
+      SmartSortField.duration => 'Length',
+      SmartSortField.playCount => 'Play count',
+      SmartSortField.lastPlayed => 'Last played',
+      SmartSortField.dateAdded => 'Date added',
+      SmartSortField.rating => 'Rating',
+      SmartSortField.recentPlays => _recentPlaysLabel(linked: linked),
+    };
 
 String smartRefreshLabel(SmartRefresh refresh) => switch (refresh) {
   SmartRefresh.live => 'Every time',
@@ -78,9 +83,9 @@ String smartRefreshLabel(SmartRefresh refresh) => switch (refresh) {
 
 String smartUpdatedLabel(DateTime refreshedAt, {required DateTime now}) {
   final age = now.difference(refreshedAt);
-  if (age < const Duration(minutes: 1)) return 'Updated just now';
-  if (age < const Duration(hours: 1)) return 'Updated ${age.inMinutes} min ago';
-  if (age < const Duration(days: 1)) return 'Updated ${age.inHours} h ago';
-  if (age < const Duration(days: 2)) return 'Updated yesterday';
-  return 'Updated ${age.inDays} days ago';
+  if (age < const Duration(minutes: 1)) return 'just now';
+  if (age < const Duration(hours: 1)) return '${age.inMinutes} min ago';
+  if (age < const Duration(days: 1)) return '${age.inHours} h ago';
+  if (age < const Duration(days: 2)) return 'yesterday';
+  return '${age.inDays} days ago';
 }

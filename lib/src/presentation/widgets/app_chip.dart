@@ -30,12 +30,16 @@ class AppChip extends StatelessWidget {
       ? AppColors.from(context).onAccent
       : Theme.of(context).colorScheme.onPrimary;
 
+  static bool _mobile(BuildContext context) =>
+      DeviceType.fromScreenSize(MediaQuery.sizeOf(context)).isMobile;
+
+  static double height(BuildContext context) =>
+      (_mobile(context) ? 36 : 39) +
+      Theme.of(context).visualDensity.vertical * 2;
+
   static TextStyle labelStyle(BuildContext context, {required bool selected}) {
-    final mobile = DeviceType.fromScreenSize(
-      MediaQuery.sizeOf(context),
-    ).isMobile;
     return TextStyle(
-      fontSize: mobile ? 14 : 16,
+      fontSize: _mobile(context) ? 14 : 16,
       fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
       color: labelColor(context, selected: selected),
     );
@@ -48,6 +52,7 @@ class AppChip extends StatelessWidget {
     labelStyle: labelStyle(context, selected: selected),
     shape: shape,
     backgroundColor: color(context, selected: selected),
+    mouseCursor: SystemMouseCursors.click,
     onPressed: onPressed,
   );
 }

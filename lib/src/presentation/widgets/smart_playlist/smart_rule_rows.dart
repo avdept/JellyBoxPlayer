@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
+import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/smart_rule_labels.dart';
 import 'package:jplayer/src/presentation/widgets/app_chip.dart';
 import 'package:jplayer/src/presentation/widgets/app_dropdown.dart';
+import 'package:jplayer/src/presentation/widgets/app_text_input.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
-import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_ref_picker.dart';
 
 typedef RefSearchFor = RefSearch Function(SmartField field);
 
-class SmartRuleRow extends StatelessWidget {
+class SmartRuleRow extends ConsumerWidget {
   const SmartRuleRow({
     required this.rule,
     required this.fields,
@@ -31,13 +33,14 @@ class SmartRuleRow extends StatelessWidget {
   final String keyPrefix;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.from(context);
+    final linked = ref.watch(linkSignedInProvider);
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
       decoration: BoxDecoration(
-        color: colors.field.withValues(alpha: 0.5),
+        color: colors.tint,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: rule.isValid
@@ -46,7 +49,6 @@ class SmartRuleRow extends StatelessWidget {
         ),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: Wrap(
@@ -59,7 +61,7 @@ class SmartRuleRow extends StatelessWidget {
                   values: fields.contains(rule.field)
                       ? fields
                       : [...fields, rule.field],
-                  label: smartFieldLabel,
+                  label: (field) => smartFieldLabel(field, linked: linked),
                   onChanged: (field) => onChanged(SmartRule.initial(field)),
                 ),
                 SmartSelect<RuleOperator>(
@@ -109,7 +111,6 @@ class SmartRuleRow extends StatelessWidget {
           SmartTextField(
             key: ValueKey(_key('text')),
             initial: rule.text ?? '',
-            width: 180,
             onChanged: (text) => onChanged(rule.copyWith(text: () => text)),
           ),
         ];
@@ -159,7 +160,6 @@ class SmartRuleRow extends StatelessWidget {
         initial: value == null
             ? ''
             : _formatNumber(minutes ? value / 60 : value),
-        width: 70,
         numeric: true,
         onChanged: (text) {
           final parsed = num.tryParse(text);
@@ -183,7 +183,6 @@ class SmartRuleRow extends StatelessWidget {
       SmartTextField(
         key: ValueKey(_key('period')),
         initial: '${period.amount}',
-        width: 56,
         numeric: true,
         onChanged: (text) => onChanged(
           rule.copyWith(
@@ -327,6 +326,7 @@ class _RefChips extends StatelessWidget {
       for (final ref in refs)
         InputChip(
           label: Text(ref.name),
+          mouseCursor: SystemMouseCursors.click,
           labelStyle: AppChip.labelStyle(context, selected: false),
           shape: AppChip.shape,
           backgroundColor: AppChip.color(context, selected: false),
@@ -336,11 +336,30 @@ class _RefChips extends StatelessWidget {
               if (r != ref) r,
           ]),
         ),
-      AppChip(
-        avatar: const Icon(Icons.add, size: 16),
-        label: Text(refs.isEmpty ? 'Choose' : 'More'),
-        onPressed: onAdd,
-      ),
+      if (refs.isEmpty)
+        AppChip(
+          avatar: const Icon(Icons.add, size: 16),
+          label: const Text('Choose'),
+          onPressed: onAdd,
+        )
+      else
+        SizedBox.square(
+          dimension: AppChip.height(context),
+          child: Material(
+            color: AppChip.color(context, selected: false),
+            shape: AppChip.shape,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              mouseCursor: SystemMouseCursors.click,
+              onTap: onAdd,
+              child: Icon(
+                Icons.add,
+                size: 18,
+                color: AppChip.labelColor(context, selected: false),
+              ),
+            ),
+          ),
+        ),
     ],
   );
 }
@@ -382,7 +401,12 @@ class SmartRemoveButton extends StatelessWidget {
   Widget build(BuildContext context) => HoverIconButton(
     tooltip: tooltip,
     iconSize: 18,
-    style: smartCompactButton,
+    style: IconButton.styleFrom(
+      minimumSize: const Size.square(32),
+      fixedSize: const Size.square(32),
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
     icon: const Icon(Icons.close),
     onPressed: onPressed,
   );
@@ -391,10 +415,11 @@ class SmartRemoveButton extends StatelessWidget {
 class SmartTextField extends StatefulWidget {
   const SmartTextField({
     required this.initial,
-    required this.width,
     required this.onChanged,
+    this.width = 180,
     this.numeric = false,
     this.whole = false,
+    this.invalid = false,
     super.key,
   });
 
@@ -402,6 +427,7 @@ class SmartTextField extends StatefulWidget {
   final double width;
   final bool numeric;
   final bool whole;
+  final bool invalid;
   final ValueChanged<String> onChanged;
 
   @override
@@ -428,25 +454,23 @@ class _SmartTextFieldState extends State<SmartTextField> {
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: widget.width,
-    child: LabeledTextField(
-      dense: true,
-      controller: _controller,
-      focusNode: _focus,
-      onChanged: widget.onChanged,
-      keyboardType: !widget.numeric
-          ? TextInputType.text
-          : widget.whole
-          ? TextInputType.number
-          : const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: !widget.numeric
-          ? null
-          : widget.whole
-          ? [FilteringTextInputFormatter.digitsOnly]
-          : [FilteringTextInputFormatter.allow(RegExp('[0-9.]'))],
-    ),
-  );
+  Widget build(BuildContext context) => widget.numeric
+      ? InlineNumberInput(
+          controller: _controller,
+          focusNode: _focus,
+          onChanged: widget.onChanged,
+          decimal: !widget.whole,
+          invalid: widget.invalid,
+        )
+      : SizedBox(
+          width: widget.width,
+          child: AppTextInput(
+            controller: _controller,
+            focusNode: _focus,
+            onChanged: widget.onChanged,
+            invalid: widget.invalid,
+          ),
+        );
 }
 
 String _formatNumber(num value) =>
@@ -479,36 +503,136 @@ class SmartSelect<T> extends StatelessWidget {
       onChanged: (next) {
         if (next != value) onChanged(next);
       },
-      buttonBuilder: (opened) => Container(
-        padding: const EdgeInsets.fromLTRB(8, 6, 2, 6),
-        decoration: BoxDecoration(
-          color: colors.field,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: opened
-                ? Theme.of(context).colorScheme.primary
-                : Colors.transparent,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label(value),
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.2,
-                color: AppColors.onFieldFill,
+      buttonBuilder: (opened) {
+        final color = opened ? colors.primary : colors.text;
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label(value),
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.2,
+                  color: color,
+                  decoration: TextDecoration.underline,
+                  decorationStyle: TextDecorationStyle.dotted,
+                  decorationColor: opened ? colors.primary : colors.muted,
+                ),
               ),
-            ),
-            const Icon(
-              Icons.arrow_drop_down,
-              size: 18,
-              color: AppColors.onFieldFill,
-            ),
-          ],
-        ),
-      ),
+              Icon(Icons.arrow_drop_down, size: 18, color: color),
+            ],
+          ),
+        );
+      },
     );
   }
+}
+
+class SmartChoiceChip extends StatelessWidget {
+  const SmartChoiceChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+    this.field,
+    super.key,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+  final Widget? field;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppChip.color(context, selected: selected),
+    shape: AppChip.shape,
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      mouseCursor: selected ? MouseCursor.defer : SystemMouseCursors.click,
+      onTap: selected ? null : onSelected,
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.centerLeft,
+        child: Container(
+          height: 34,
+          padding: EdgeInsets.fromLTRB(
+            12,
+            0,
+            selected && field != null ? 3 : 12,
+            0,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: AppChip.labelStyle(context, selected: selected),
+              ),
+              if (selected && field != null) ...[
+                const SizedBox(width: 8),
+                field!,
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class SmartChipField extends StatefulWidget {
+  const SmartChipField({
+    required this.initial,
+    required this.onChanged,
+    this.invalid = false,
+    this.autofocus = false,
+    super.key,
+  });
+
+  final String initial;
+  final ValueChanged<String> onChanged;
+  final bool invalid;
+  final bool autofocus;
+
+  @override
+  State<SmartChipField> createState() => _SmartChipFieldState();
+}
+
+class _SmartChipFieldState extends State<SmartChipField> {
+  late final _controller = TextEditingController(text: widget.initial);
+  final _focus = FocusNode();
+
+  @override
+  void didUpdateWidget(SmartChipField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_focus.hasFocus && _controller.text != widget.initial) {
+      _controller.text = widget.initial;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 56,
+    child: AppTextInput(
+      controller: _controller,
+      focusNode: _focus,
+      autofocus: widget.autofocus,
+      onChanged: widget.onChanged,
+      invalid: widget.invalid,
+      height: 28,
+      textAlign: TextAlign.center,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+    ),
+  );
 }
