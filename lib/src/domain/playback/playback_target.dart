@@ -169,7 +169,12 @@ mixin ImpreciseStreams implements PlaybackTarget {
   );
 }
 
-typedef TrackLoadFailure = ({String? itemId, int index, int attempt});
+typedef TrackLoadFailure = ({
+  String? itemId,
+  int index,
+  int attempt,
+  int? code,
+});
 
 mixin LoadFailureReporting implements PlaybackTarget {
   Stream<TrackLoadFailure> get loadFailures;

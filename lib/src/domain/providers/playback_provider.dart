@@ -35,6 +35,8 @@ import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:jplayer/src/providers/network_type_provider.dart';
 
+const _connectionRefused = -1004;
+
 class PlaybackNotifier extends StateNotifier<PlaybackState> {
   PlaybackNotifier(
     this._ref, {
@@ -297,6 +299,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
 
   Future<void> _onTrackLoadFailure(TrackLoadFailure failure) async {
     if (_target.kind != PlaybackTargetKind.local) return;
+    if (failure.code == _connectionRefused) return;
     if (_ref.read(isOfflineProvider)) return;
     if (_ref.read(manualOfflineProvider)) return;
     final itemId = failure.itemId;

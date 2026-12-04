@@ -10,6 +10,7 @@ import 'package:jplayer/src/core/audio/smart_previous.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
 import 'package:jplayer/src/core/audio/volume_fade.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/network/stream_proxy_server.dart';
 import 'package:jplayer/src/domain/playback/playback_target.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
@@ -73,6 +74,7 @@ class LocalPlaybackTarget
   static const positionInterval = Duration(milliseconds: 200);
   static const defaultLoadTimeout = Duration(seconds: 15);
   static const defaultStopTimeout = Duration(seconds: 5);
+  static const beforePlayTimeout = Duration(seconds: 1);
   static const queueWindowThreshold = 300;
   static const queueWindowBehind = 30;
   static const queueWindowAhead = 100;
@@ -113,6 +115,8 @@ class LocalPlaybackTarget
   var _generation = 0;
   int? _inFlight;
   var _attempt = 0;
+  var _urlRound = 0;
+  Object? _playRequest;
   var _exhausted = false;
   var _disposed = false;
   _PendingLoad? _pending;
@@ -189,6 +193,7 @@ class LocalPlaybackTarget
   }) async {
     _cancelRetry();
     _cancelSeek();
+    _playRequest = null;
     _pending = null;
     _attempt = 0;
     _exhausted = false;
@@ -260,7 +265,11 @@ class LocalPlaybackTarget
       await _stopPlayer();
       if (!current()) return false;
       _attempt++;
-      _needsLoad(_appIndex(index) ?? index, position);
+      _needsLoad(
+        _appIndex(index) ?? index,
+        position,
+        code: error is PlayerException ? error.code : null,
+      );
       return false;
     } finally {
       if (current()) _inFlight = null;
@@ -280,12 +289,20 @@ class LocalPlaybackTarget
     }
   }
 
-  void _needsLoad(int index, Duration position) {
+  void _needsLoad(int index, Duration position, {int? code}) {
     _pending = (
       track: _sourceAt(index),
       index: index,
       position: position,
     );
+    final failed = _pending?.track;
+    if (failed is UriAudioSource && StreamProxyServer.serves(failed.uri)) {
+      _urlRound++;
+      debugPrint(
+        '[LocalTarget] loopback urls get a fresh round '
+        '(${StreamProxyServer.roundKey}=$_urlRound)',
+      );
+    }
     debugPrint(
       '[LocalTarget] keeping index $index (${position.inSeconds}s) pending; '
       'wantsPlay=$_wantsPlay online=${_isOnline?.call()} attempt=$_attempt',
@@ -296,6 +313,7 @@ class LocalPlaybackTarget
         itemId: tag is MediaItem ? tag.id : null,
         index: index,
         attempt: _attempt,
+        code: code,
       ));
     }
     _syncHold();
@@ -341,7 +359,7 @@ class LocalPlaybackTarget
     final position = _state.position;
     await _stopPlayer();
     if (_loading || _pending != null) return;
-    _needsLoad(index, position);
+    _needsLoad(index, position, code: error.code);
   }
 
   void _scheduleRetry() {
@@ -404,8 +422,14 @@ class LocalPlaybackTarget
       sources = _windowSources();
       index = _playerIndexOf(pending.index) ?? 0;
     } else {
-      sources = [..._player.sequence];
+      final fresh = [for (final source in _player.sequence) _refreshed(source)];
+      sources = fresh;
       index = _indexOf(pending);
+      _pending = (
+        track: fresh.elementAtOrNull(index),
+        index: pending.index,
+        position: pending.position,
+      );
     }
     if (sources.isEmpty) {
       _pending = null;
@@ -478,13 +502,40 @@ class LocalPlaybackTarget
       artUri: track.artUri,
     );
 
+    final uri = _fresh(track.uri);
     return track.isHls
-        ? HlsAudioSource(track.uri, tag: tag)
+        ? HlsAudioSource(uri, tag: tag)
         : playerAudioSource(
-            track.uri,
+            uri,
             tag: tag,
             precise: !streamsImprecisely(track),
           );
+  }
+
+  Uri _fresh(Uri uri) => _urlRound == 0 || !StreamProxyServer.serves(uri)
+      ? uri
+      : StreamProxyServer.withRound(uri, '$_urlRound');
+
+  IndexedAudioSource _refreshed(IndexedAudioSource source) {
+    if (source is! UriAudioSource) return source;
+    final uri = _fresh(source.uri);
+    if (uri == source.uri) return source;
+    return switch (source) {
+      HlsAudioSource() => HlsAudioSource(
+        uri,
+        headers: source.headers,
+        tag: source.tag,
+        duration: source.duration,
+      ),
+      ProgressiveAudioSource() => ProgressiveAudioSource(
+        uri,
+        headers: source.headers,
+        tag: source.tag,
+        duration: source.duration,
+        options: source.options,
+      ),
+      _ => source,
+    };
   }
 
   @override
@@ -628,7 +679,13 @@ class LocalPlaybackTarget
 
   @override
   Future<void> play() async {
-    unawaited(_beforePlay?.call());
+    final check = _beforePlay;
+    if (check != null) {
+      final request = _playRequest = Object();
+      await check().timeout(beforePlayTimeout).catchError((Object _) {});
+      if (!identical(_playRequest, request)) return;
+      _playRequest = null;
+    }
     _wantsPlay = true;
     _exhausted = false;
     debugPrint(
@@ -660,6 +717,7 @@ class LocalPlaybackTarget
   @override
   Future<void> pause() async {
     debugPrint('[LocalTarget] pause (pending=${_pending != null})');
+    _playRequest = null;
     _wantsPlay = false;
     _cancelRetry();
     _syncHold();
@@ -674,6 +732,7 @@ class LocalPlaybackTarget
   @override
   Future<void> stop() async {
     debugPrint('[LocalTarget] stop (pending=${_pending != null})');
+    _playRequest = null;
     _wantsPlay = false;
     _cancelRetry();
     _cancelSeek();

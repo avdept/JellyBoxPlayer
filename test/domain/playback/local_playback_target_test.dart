@@ -607,6 +607,155 @@ void main() {
         expect(reported.single.index, 0);
       });
 
+      group('through the loopback proxy', () {
+        late List<List<Uri>> loads;
+        late List<IndexedAudioSource> sequence;
+
+        TargetTrack trackAt(String id, String uri) => TargetTrack(
+          itemId: id,
+          uri: Uri.parse(uri),
+          mimeType: 'audio/flac',
+          isHls: false,
+          title: id,
+          duration: const Duration(minutes: 4),
+        );
+
+        final queue = [
+          trackAt('a', 'http://127.0.0.1:52915/secret/stream?l=YQ'),
+          trackAt('b', 'http://127.0.0.1:52915/secret/stream?l=Yg'),
+          trackAt('c', 'https://music.example.com/rest/stream?id=c'),
+        ];
+
+        setUp(() {
+          loads = [];
+          sequence = [];
+          when(() => player.sequence).thenAnswer((_) => sequence);
+          when(() => player.effectiveIndices).thenAnswer(
+            (_) => [for (var i = 0; i < sequence.length; i++) i],
+          );
+          when(
+            () => player.setAudioSources(
+              any(),
+              initialIndex: any(named: 'initialIndex'),
+              initialPosition: any(named: 'initialPosition'),
+              preload: any(named: 'preload'),
+              shuffleOrder: any(named: 'shuffleOrder'),
+            ),
+          ).thenAnswer((invocation) async {
+            final sources = (invocation.positionalArguments.first as List)
+                .cast<IndexedAudioSource>();
+            sequence = sources;
+            loads.add([
+              for (final source in sources) (source as UriAudioSource).uri,
+            ]);
+            attempts++;
+            if (attempts <= failures) {
+              throw PlayerException(
+                -1004,
+                'Could not connect to the server.',
+                0,
+              );
+            }
+            return null;
+          });
+        });
+
+        test('- retries a refused queue under urls iOS has not seen', () async {
+          final retrying = targetThatRetries();
+
+          await retrying.load(
+            queue,
+            initialIndex: 0,
+            initialPosition: Duration.zero,
+            autoPlay: true,
+          );
+          await Future<void>.delayed(later);
+
+          expect(loads, hasLength(2));
+          final [first, retry] = loads;
+          expect(first, [for (final track in queue) track.uri]);
+          expect(retry[0], isNot(first[0]));
+          expect(retry[1], isNot(first[1]));
+          expect(retry[0].queryParameters['l'], 'YQ');
+          expect(retry[0].queryParameters['r'], isNotNull);
+          expect(retry[2], first[2]);
+          expect(retrying.retryPending, isFalse);
+        });
+
+        test('- each failed round gets its own urls', () async {
+          failures = 2;
+          final retrying = targetThatRetries();
+
+          await retrying.load(
+            queue,
+            initialIndex: 0,
+            initialPosition: Duration.zero,
+            autoPlay: true,
+          );
+          await Future<void>.delayed(later);
+
+          expect(loads, hasLength(3));
+          expect({for (final load in loads) load[0]}, hasLength(3));
+        });
+
+        test(
+          '- a later load of the same songs avoids the refused urls',
+          () async {
+            final retrying = targetThatRetries();
+            await retrying.load(
+              queue,
+              initialIndex: 0,
+              initialPosition: Duration.zero,
+              autoPlay: true,
+            );
+            await Future<void>.delayed(later);
+
+            await retrying.load(
+              queue,
+              initialIndex: 1,
+              initialPosition: Duration.zero,
+              autoPlay: true,
+            );
+
+            expect(loads.last[1], isNot(queue[1].uri));
+            expect(loads.last[2], queue[2].uri);
+          },
+        );
+
+        test('- keeps the urls of a queue that loads first time', () async {
+          failures = 0;
+          final retrying = targetThatRetries();
+
+          await retrying.load(
+            queue,
+            initialIndex: 0,
+            initialPosition: Duration.zero,
+            autoPlay: true,
+          );
+
+          expect(loads.single, [for (final track in queue) track.uri]);
+        });
+
+        test('- reports the player error code', () async {
+          failures = 100;
+          final retrying = targetThatRetries(
+            retryDelay: const Duration(seconds: 5),
+          );
+          final reported = <TrackLoadFailure>[];
+          retrying.loadFailures.listen(reported.add);
+
+          await retrying.load(
+            queue,
+            initialIndex: 0,
+            initialPosition: Duration.zero,
+            autoPlay: true,
+          );
+          await Future<void>.delayed(soon);
+
+          expect(reported.single.code, -1004);
+        });
+      });
+
       test('- never skips while offline', () async {
         failures = 100;
         final retrying = targetThatRetries(
@@ -1114,6 +1263,57 @@ void main() {
 
       verifyNever(player.pause);
       verify(player.play).called(1);
+    });
+
+    test('- waits for the proxy check before playing', () async {
+      final check = Completer<void>();
+      final checked = LocalPlaybackTarget(
+        player,
+        beforePlay: () => check.future,
+        cubicVolume: false,
+      );
+      addTearDown(checked.dispose);
+      reportPlayer(playing: false, processingState: ProcessingState.ready);
+
+      final playing = checked.play();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      verifyNever(player.play);
+
+      check.complete();
+      await playing;
+      verify(player.play).called(1);
+    });
+
+    test('- plays anyway when the proxy check hangs', () async {
+      final checked = LocalPlaybackTarget(
+        player,
+        beforePlay: () => Completer<void>().future,
+        cubicVolume: false,
+      );
+      addTearDown(checked.dispose);
+      reportPlayer(playing: false, processingState: ProcessingState.ready);
+
+      await checked.play();
+
+      verify(player.play).called(1);
+    });
+
+    test('- a pause during the proxy check wins', () async {
+      final check = Completer<void>();
+      final checked = LocalPlaybackTarget(
+        player,
+        beforePlay: () => check.future,
+        cubicVolume: false,
+      );
+      addTearDown(checked.dispose);
+      reportPlayer(playing: false, processingState: ProcessingState.ready);
+
+      final playing = checked.play();
+      await checked.pause();
+      check.complete();
+      await playing;
+
+      verifyNever(player.play);
     });
 
     test('- a refused audio session leaves the player paused', () async {
