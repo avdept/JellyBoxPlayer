@@ -207,7 +207,7 @@ void main() {
           .play(songs.first, songs, album);
       expect(target.loaded.single.every((track) => track.isHls), isTrue);
 
-      target.failures.add((itemId: 'b', index: 1, attempt: 1));
+      target.failures.add((itemId: 'b', index: 1, attempt: 1, code: null));
       await pumpUntil(() => target.replaced.isNotEmpty);
 
       final (index, replacement) = target.replaced.single;
@@ -221,7 +221,7 @@ void main() {
     final playback = container.read(playbackProvider.notifier);
     await playback.play(songs.first, songs, album);
 
-    target.failures.add((itemId: 'b', index: 1, attempt: 1));
+    target.failures.add((itemId: 'b', index: 1, attempt: 1, code: null));
     await pumpUntil(() => target.replaced.isNotEmpty);
     resolves.clear();
 
@@ -241,11 +241,22 @@ void main() {
         .read(playbackProvider.notifier)
         .play(songs.first, songs, album);
 
-    target.failures.add((itemId: 'b', index: 1, attempt: 1));
+    target.failures.add((itemId: 'b', index: 1, attempt: 1, code: null));
     await pumpUntil(() => target.replaced.isNotEmpty);
-    target.failures.add((itemId: 'b', index: 1, attempt: 2));
+    target.failures.add((itemId: 'b', index: 1, attempt: 2, code: null));
     await Future<void>.delayed(const Duration(milliseconds: 100));
 
     expect(target.replaced, hasLength(1));
+  });
+
+  test('- keeps HLS when the loopback proxy refused the connection', () async {
+    await container
+        .read(playbackProvider.notifier)
+        .play(songs.first, songs, album);
+
+    target.failures.add((itemId: 'b', index: 1, attempt: 1, code: -1004));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(target.replaced, isEmpty);
   });
 }

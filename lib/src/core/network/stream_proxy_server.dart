@@ -46,24 +46,78 @@ class StreamProxyServer {
   final Duration _connectTimeout;
   final String _secret;
 
+  static const closeTimeout = Duration(seconds: 5);
+  static const samePortAttempts = 3;
+  static const samePortRetryDelay = Duration(milliseconds: 200);
+  static const roundKey = 'r';
+
+  static bool serves(Uri uri) =>
+      uri.scheme == 'http' && uri.host == InternetAddress.loopbackIPv4.address;
+
+  static Uri withRound(Uri uri, String round) => uri.replace(
+    queryParameters: {...uri.queryParameters, roundKey: round},
+  );
+
   HttpClient? _client;
   HttpServer? _server;
   Future<HttpServer>? _starting;
+  int _lastPort = 0;
 
-  int? get port => _server?.port;
+  int? get port => _server == null ? null : _lastPort;
 
   Future<Uri> resolve(Uri uri) async {
     if (!_shouldProxy(uri)) return uri;
-    final server = await _start();
-    return _loopback(server.port, uri, 'u');
+    await _start();
+    return _loopback(_lastPort, uri, 'u');
   }
 
   Future<Uri> forLocation(Uri location) async {
-    final server = await _start();
-    return _loopback(server.port, location, 'l');
+    await _start();
+    return _loopback(_lastPort, location, 'l');
   }
 
-  Future<int> start() async => (await _start()).port;
+  Future<int> start() async {
+    await _start();
+    return _lastPort;
+  }
+
+  Future<({int port, bool rebound})> ensureListening() async {
+    final server = _server;
+    if (server == null) {
+      final rebound = _lastPort != 0 && _starting == null;
+      return (port: await start(), rebound: rebound);
+    }
+    if (await _accepts(_lastPort)) return (port: _lastPort, rebound: false);
+    if (identical(_server, server)) {
+      _server = null;
+      _starting = null;
+      _client?.close(force: true);
+      _client = null;
+      await server
+          .close(force: true)
+          .timeout(closeTimeout)
+          .catchError((Object _) => null);
+    }
+    return (port: await start(), rebound: true);
+  }
+
+  Future<void> debugDropListener() async {
+    await _server?.close(force: true);
+  }
+
+  static Future<bool> _accepts(int port) async {
+    try {
+      final socket = await Socket.connect(
+        InternetAddress.loopbackIPv4,
+        port,
+        timeout: const Duration(seconds: 1),
+      );
+      socket.destroy();
+      return true;
+    } on Object {
+      return false;
+    }
+  }
 
   Future<void> close() async {
     _client?.close(force: true);
@@ -81,13 +135,39 @@ class StreamProxyServer {
   }
 
   Future<HttpServer> _bind() async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final HttpServer server;
+    try {
+      server = await bindLoopback(_lastPort);
+    } on Object {
+      _starting = null;
+      rethrow;
+    }
     server.listen(
       (request) => unawaited(_handle(request)),
       onError: (Object _) {},
+      onDone: () {
+        if (!identical(_server, server)) return;
+        _server = null;
+        _starting = null;
+      },
     );
+    _lastPort = server.port;
     _server = server;
     return server;
+  }
+
+  static Future<HttpServer> bindLoopback(int port) async {
+    if (port != 0) {
+      for (var attempt = 1; ; attempt++) {
+        try {
+          return await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+        } on SocketException {
+          if (attempt >= samePortAttempts) break;
+          await Future<void>.delayed(samePortRetryDelay);
+        }
+      }
+    }
+    return HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   }
 
   Uri _loopback(int port, Uri target, String key) =>
@@ -217,7 +297,14 @@ class StreamProxyServer {
     String? base,
   ) async {
     final body = await upstream.transform(utf8.decoder).join();
-    final bytes = utf8.encode(_rewritePlaylist(body, target, base));
+    final bytes = utf8.encode(
+      _rewritePlaylist(
+        body,
+        target,
+        base,
+        request.uri.queryParameters[roundKey],
+      ),
+    );
 
     request.response.statusCode = upstream.statusCode;
     _copyResponseHeaders(upstream, request.response);
@@ -230,16 +317,24 @@ class StreamProxyServer {
     await request.response.close();
   }
 
-  String _rewritePlaylist(String body, Uri target, String? base) {
-    final port = _server?.port;
+  String _rewritePlaylist(
+    String body,
+    Uri target,
+    String? base,
+    String? round,
+  ) {
+    final port = this.port;
     if (port == null) return body;
+
+    String tagged(Uri uri) =>
+        (round == null ? uri : withRound(uri, round)).toString();
 
     String proxify(String reference) {
       final resolved = target.resolve(reference);
       final location = base == null ? null : serverLocationOf(resolved, base);
-      if (location != null) return _loopback(port, location, 'l').toString();
+      if (location != null) return tagged(_loopback(port, location, 'l'));
       if (!_shouldProxy(resolved)) return reference;
-      return _loopback(port, resolved, 'u').toString();
+      return tagged(_loopback(port, resolved, 'u'));
     }
 
     final out = StringBuffer();
