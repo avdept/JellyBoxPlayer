@@ -59,22 +59,25 @@ class _QuickConnectDialogState extends ConsumerState<QuickConnectDialog> {
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 20),
-          GestureDetector(
-            onTap: _copyCode,
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 10,
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  widget.code,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontFamily: 'Courier',
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 6,
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: _copyCode,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    widget.code,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontFamily: 'Courier',
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 6,
+                    ),
                   ),
                 ),
               ),

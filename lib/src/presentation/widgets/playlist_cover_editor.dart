@@ -456,6 +456,7 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
     Widget option(String? key, IconData icon) {
       final selected = _design.icon == key;
       return InkWell(
+        mouseCursor: WidgetStateMouseCursor.clickable,
         borderRadius: BorderRadius.circular(8),
         onTap: () => _update(_design.copyWith(icon: () => key)),
         child: Container(

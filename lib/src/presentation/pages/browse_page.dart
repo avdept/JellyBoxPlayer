@@ -729,6 +729,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         alignment: DropAlignment.anchorCenter,
         menuBuilder: (context) => _artistScopeMenu(supported, scope),
         child: InputChip(
+          mouseCursor: WidgetStateMouseCursor.clickable,
           label: Text(_artistScopeLabel(scope)),
           labelStyle: AppChip.labelStyle(context, selected: isSelected),
           deleteIconColor: AppChip.labelColor(context, selected: isSelected),
@@ -762,6 +763,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                 for (final scope in ArtistScope.values)
                   if (supported.contains(scope))
                     InkWell(
+                      mouseCursor: WidgetStateMouseCursor.clickable,
                       onTap: () {
                         ref
                             .read(appSettingsProvider.notifier)

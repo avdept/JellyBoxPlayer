@@ -505,17 +505,21 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
               ),
             ),
             if (overflows)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () =>
-                    setState(() => descriptionExpanded = !descriptionExpanded),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text(
-                    descriptionExpanded ? 'Show less' : 'Read more',
-                    style: style.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onPrimary,
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(
+                    () => descriptionExpanded = !descriptionExpanded,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Text(
+                      descriptionExpanded ? 'Show less' : 'Read more',
+                      style: style.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.onPrimary,
+                      ),
                     ),
                   ),
                 ),

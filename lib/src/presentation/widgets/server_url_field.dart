@@ -93,6 +93,7 @@ class _ServerUrlFieldState extends State<ServerUrlField> {
           children: [
             Expanded(
               child: InkWell(
+                mouseCursor: WidgetStateMouseCursor.clickable,
                 onTap: expandable ? () => _openDropdown(fieldContext) : null,
                 borderRadius: _surfaceRadius,
                 child: Padding(

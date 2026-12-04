@@ -21,6 +21,7 @@ class PlayButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final fill = color ?? AppColors.from(context).accent;
     return MaterialButton(
+      mouseCursor: WidgetStateMouseCursor.clickable,
       onPressed: isLoading ? null : onPressed,
       color: fill,
       disabledColor: fill,

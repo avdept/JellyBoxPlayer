@@ -88,6 +88,7 @@ class _BannerLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
+    mouseCursor: WidgetStateMouseCursor.clickable,
     onTap: onTap,
     borderRadius: BorderRadius.circular(4),
     child: Padding(

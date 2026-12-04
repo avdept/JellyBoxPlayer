@@ -689,13 +689,16 @@ class _FadeOutImageDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Image(
-        image: image,
-        height: max(maxExtent - shrinkOffset, 0),
-        opacity: AlwaysStoppedAnimation(
-          max((maxExtent - shrinkOffset * 1.5) / maxExtent, 0),
+    return MouseRegion(
+      cursor: onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Image(
+          image: image,
+          height: max(maxExtent - shrinkOffset, 0),
+          opacity: AlwaysStoppedAnimation(
+            max((maxExtent - shrinkOffset * 1.5) / maxExtent, 0),
+          ),
         ),
       ),
     );

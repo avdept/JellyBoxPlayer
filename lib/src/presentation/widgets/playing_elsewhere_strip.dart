@@ -37,6 +37,7 @@ class PlayingElsewhereStrip extends ConsumerWidget {
                     : null,
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
+                  mouseCursor: WidgetStateMouseCursor.clickable,
                   onTap: open,
                   child: SizedBox(
                     height: 26,

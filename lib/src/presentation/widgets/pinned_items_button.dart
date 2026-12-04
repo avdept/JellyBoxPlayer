@@ -287,69 +287,72 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
     final theme = Theme.of(context);
     final showPlay = _isLoading || _isSourcePlaying;
 
-    return GestureDetector(
-      onTap: _open,
-      onLongPress: _showMenu,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: _cardTextGap,
-        children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image(
-                    image: pinnedItemCover(ref, _pin, size: 256),
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) =>
-                        Image.asset(Images.album, fit: BoxFit.cover),
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: _open,
+        onLongPress: _showMenu,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: _cardTextGap,
+          children: [
+            AspectRatio(
+              aspectRatio: 1,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image(
+                      image: pinnedItemCover(ref, _pin, size: 256),
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          Image.asset(Images.album, fit: BoxFit.cover),
+                    ),
                   ),
-                ),
-                Positioned(
-                  right: 6,
-                  bottom: 6,
-                  child: IgnorePointer(
-                    ignoring: !showPlay,
-                    child: AnimatedOpacity(
-                      opacity: showPlay ? 1 : 0,
-                      duration: const Duration(milliseconds: 150),
-                      child: CirclePlayButton(
-                        size: 32,
-                        isLoading: _isLoading,
-                        isPlaying: _isSourcePlaying,
-                        onPressed: _play,
+                  Positioned(
+                    right: 6,
+                    bottom: 6,
+                    child: IgnorePointer(
+                      ignoring: !showPlay,
+                      child: AnimatedOpacity(
+                        opacity: showPlay ? 1 : 0,
+                        duration: const Duration(milliseconds: 150),
+                        child: CirclePlayButton(
+                          size: 32,
+                          isLoading: _isLoading,
+                          isPlaying: _isSourcePlaying,
+                          onPressed: _play,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Text(
-            _pin.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: _cardNameSize,
-              fontWeight: FontWeight.w500,
-              height: 1.2,
-              color: theme.colorScheme.onPrimary,
+            Text(
+              _pin.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: _cardNameSize,
+                fontWeight: FontWeight.w500,
+                height: 1.2,
+                color: theme.colorScheme.onPrimary,
+              ),
             ),
-          ),
-          Text(
-            pinnedItemKindLabel(_pin.kind),
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: _cardKindSize,
-              height: 1.2,
-              color: theme.colorScheme.onPrimary.withValues(alpha: 0.6),
+            Text(
+              pinnedItemKindLabel(_pin.kind),
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: _cardKindSize,
+                height: 1.2,
+                color: theme.colorScheme.onPrimary.withValues(alpha: 0.6),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

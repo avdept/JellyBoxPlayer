@@ -195,6 +195,7 @@ class _SettingRow<T> extends StatelessWidget {
             ),
           ),
           DropdownButton<T>(
+            mouseCursor: WidgetStateMouseCursor.clickable,
             value: current,
             isDense: true,
             underline: const SizedBox.shrink(),

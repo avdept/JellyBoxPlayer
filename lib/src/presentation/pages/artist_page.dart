@@ -422,16 +422,19 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
     ),
   );
 
-  Widget _bioToggle(String label) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTap: () => setState(() => _showFullBio = !_showFullBio),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Text(
-        label,
-        style: _bioStyle?.copyWith(
-          fontWeight: FontWeight.bold,
-          color: _theme.colorScheme.onPrimary,
+  Widget _bioToggle(String label) => MouseRegion(
+    cursor: SystemMouseCursors.click,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _showFullBio = !_showFullBio),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Text(
+          label,
+          style: _bioStyle?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: _theme.colorScheme.onPrimary,
+          ),
         ),
       ),
     ),

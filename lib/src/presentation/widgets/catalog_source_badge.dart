@@ -73,6 +73,7 @@ class CatalogAttribution extends ConsumerWidget {
     );
     if (url == null) return row;
     return InkWell(
+      mouseCursor: WidgetStateMouseCursor.clickable,
       borderRadius: BorderRadius.circular(12),
       onTap: () =>
           unawaited(launchUrl(url, mode: LaunchMode.externalApplication)),

@@ -315,6 +315,7 @@ class _ColorThemeSwatch extends StatelessWidget {
     child: Tooltip(
       message: label,
       child: InkResponse(
+        mouseCursor: WidgetStateMouseCursor.clickable,
         onTap: onTap,
         radius: 24,
         child: AnimatedContainer(

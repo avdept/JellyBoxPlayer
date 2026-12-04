@@ -54,6 +54,7 @@ class ServerApiSelector extends StatelessWidget {
       color: selected ? AppColors.from(context).field : Colors.transparent,
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
+        mouseCursor: WidgetStateMouseCursor.clickable,
         onTap: selected ? null : () => onSelect(choice),
         borderRadius: BorderRadius.circular(999),
         child: Container(
