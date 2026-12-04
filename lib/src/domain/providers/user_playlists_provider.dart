@@ -3,6 +3,7 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
 import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 
 final userPlaylistsProvider = Provider<List<LibraryItem>>((ref) {
   final userId = ref.watch(currentUserProvider)?.userId;
@@ -42,5 +43,5 @@ availableUserPlaylistsProvider = FutureProvider.autoDispose((ref) async {
     }
     if (available) items.add(playlist.itemFor(userId));
   }
-  return items;
+  return [...items, ...ref.watch(smartPlaylistItemsProvider)];
 });

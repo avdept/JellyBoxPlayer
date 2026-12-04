@@ -10,6 +10,7 @@ import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/network_type_provider.dart';
 
@@ -127,6 +128,9 @@ class DownloadSync {
   }
 
   Future<void> _syncOne(DownloadManager manager, LibraryItem playlist) async {
+    if (_ref.read(smartPlaylistProvider(playlist.id))?.downloadable == false) {
+      return;
+    }
     final parsed = EphemeralPlaylistId.parse(playlist.id);
     final userPlaylist = UserPlaylist.of(playlist.id);
     if (userPlaylist != null &&

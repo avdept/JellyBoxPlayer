@@ -9,6 +9,7 @@ import 'package:jplayer/src/data/storages/playlist_cover_database.dart';
 import 'package:jplayer/src/data/storages/playlist_cover_files.dart';
 import 'package:jplayer/src/data/storages/queue_cache_database.dart';
 import 'package:jplayer/src/data/storages/resume_point_database.dart';
+import 'package:jplayer/src/data/storages/smart_playlist_database.dart';
 
 typedef DownloadSummary = ({int songs, int bytes});
 
@@ -54,6 +55,7 @@ class ServerDataCleaner {
     await PinsDatabase(_database).deleteAll();
     await ResumePointDatabase(_database).deleteAll();
     await PlaylistCoverDatabase(_database).deleteAll();
+    await SmartPlaylistDatabase(_database).deleteAll();
     await PlaybackStorage().clear(_database.serverId);
     try {
       await _coverFiles.deleteServer(_database.serverId);

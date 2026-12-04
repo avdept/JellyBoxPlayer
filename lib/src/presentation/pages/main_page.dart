@@ -37,6 +37,8 @@ class MainPage extends ConsumerStatefulWidget {
 class _MainPageState extends ConsumerState<MainPage> {
   late ThemeData _theme;
   late DeviceType _device;
+  late final AppLifecycleListener _lifecycle;
+  bool _reviewRequesting = false;
 
   Set<(IconData, String)> get _menuItems => {
     (Icons.home_outlined, 'Home'),
@@ -133,9 +135,16 @@ class _MainPageState extends ConsumerState<MainPage> {
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _requestReviewIfDue);
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(_maybeShowUpdates()),
     );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   @override
@@ -161,14 +170,30 @@ class _MainPageState extends ConsumerState<MainPage> {
     );
   }
 
+  void _requestReviewIfDue() {
+    if (ref.read(reviewPromptProvider)) unawaited(_requestReview());
+  }
+
   Future<void> _requestReview() async {
+    if (_reviewRequesting) return;
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    _reviewRequesting = true;
     final review = InAppReview.instance;
     try {
       if (!await review.isAvailable()) return;
+      if (!mounted ||
+          WidgetsBinding.instance.lifecycleState !=
+              AppLifecycleState.resumed) {
+        return;
+      }
       await ref.read(reviewPromptProvider.notifier).markPrompted();
       await review.requestReview();
     } on PlatformException {
       return;
+    } finally {
+      _reviewRequesting = false;
     }
   }
 

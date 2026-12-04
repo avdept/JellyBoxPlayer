@@ -1,4 +1,5 @@
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/data/backend/library_query.dart';
 
 class MediaServerCapabilities {
   const MediaServerCapabilities({
@@ -11,6 +12,9 @@ class MediaServerCapabilities {
     this.albumRatingSort = false,
     this.likedTimestamp = false,
     this.artistScopes = const {ArtistScope.albumArtists},
+    this.songScanSorts = const {},
+    this.songArtistFilter = false,
+    this.songPlayedFilter = false,
   });
 
   final bool lyrics;
@@ -22,6 +26,9 @@ class MediaServerCapabilities {
   final bool albumRatingSort;
   final bool likedTimestamp;
   final Set<ArtistScope> artistScopes;
+  final Set<ItemSort> songScanSorts;
+  final bool songArtistFilter;
+  final bool songPlayedFilter;
 
   MediaServerCapabilities copyWith({
     bool? lyrics,
@@ -33,6 +40,9 @@ class MediaServerCapabilities {
     bool? albumRatingSort,
     bool? likedTimestamp,
     Set<ArtistScope>? artistScopes,
+    Set<ItemSort>? songScanSorts,
+    bool? songArtistFilter,
+    bool? songPlayedFilter,
   }) => MediaServerCapabilities(
     lyrics: lyrics ?? this.lyrics,
     similarAlbums: similarAlbums ?? this.similarAlbums,
@@ -43,5 +53,8 @@ class MediaServerCapabilities {
     albumRatingSort: albumRatingSort ?? this.albumRatingSort,
     likedTimestamp: likedTimestamp ?? this.likedTimestamp,
     artistScopes: artistScopes ?? this.artistScopes,
+    songScanSorts: songScanSorts ?? this.songScanSorts,
+    songArtistFilter: songArtistFilter ?? this.songArtistFilter,
+    songPlayedFilter: songPlayedFilter ?? this.songPlayedFilter,
   );
 }

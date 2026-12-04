@@ -5,6 +5,7 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
 
 ButtonStyle settingsButtonStyle() => TextButton.styleFrom(
   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -64,24 +65,16 @@ class SettingCheckbox extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled = ref.watch(settingProvider(setting));
-    return Padding(
-      padding: const EdgeInsets.only(left: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Checkbox(
-            value: enabled,
-            onChanged: (value) {
-              final enabled = value ?? false;
-              ref
-                  .read(appSettingsProvider.notifier)
-                  .setEnabled(setting, value: enabled);
-              if (enabled) onEnabled?.call();
-            },
-          ),
-          Flexible(child: Text(label)),
-        ],
-      ),
+    return AppCheckbox(
+      padding: const EdgeInsets.fromLTRB(9, 8, 12, 8),
+      value: enabled,
+      label: Text(label),
+      onChanged: (enabled) {
+        ref
+            .read(appSettingsProvider.notifier)
+            .setEnabled(setting, value: enabled);
+        if (enabled) onEnabled?.call();
+      },
     );
   }
 }

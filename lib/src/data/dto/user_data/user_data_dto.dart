@@ -13,6 +13,7 @@ abstract class UserData with _$UserData {
     @JsonKey(name: 'IsFavorite') @Default(false) bool isFavorite,
     @JsonKey(name: 'Played') @Default(false) bool played,
     @JsonKey(name: 'Rating') double? rating,
+    @JsonKey(name: 'LastPlayedDate') String? lastPlayedDate,
   }) = _UserData;
 
   factory UserData.fromJson(Map<String, dynamic> json) =>

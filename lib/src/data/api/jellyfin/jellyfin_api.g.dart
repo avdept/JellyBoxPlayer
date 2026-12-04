@@ -296,7 +296,13 @@ class _JellyfinApi implements JellyfinApi {
     required String userId,
     required String albumId,
     String includeType = 'music',
-    List<String> fields = const ['MediaSources', 'ArtistItems', 'ProviderIds'],
+    List<String> fields = const [
+      'MediaSources',
+      'ArtistItems',
+      'ProviderIds',
+      'Genres',
+      'DateCreated',
+    ],
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -332,7 +338,12 @@ class _JellyfinApi implements JellyfinApi {
   Future<HttpResponse<ItemsWrapper>> getItemsByIds({
     required String userId,
     required String ids,
-    List<String> fields = const ['MediaSources'],
+    List<String> fields = const [
+      'MediaSources',
+      'ArtistItems',
+      'Genres',
+      'DateCreated',
+    ],
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{r'Ids': ids, r'Fields': fields};
@@ -371,7 +382,13 @@ class _JellyfinApi implements JellyfinApi {
     String sortOrder = 'Ascending',
     List<String> filters = const [],
     bool recursive = true,
-    List<String> fields = const ['MediaSources', 'ArtistItems', 'ProviderIds'],
+    List<String> fields = const [
+      'MediaSources',
+      'ArtistItems',
+      'ProviderIds',
+      'Genres',
+      'DateCreated',
+    ],
     String? nameLessThan,
   }) async {
     final _extra = <String, dynamic>{};
@@ -425,7 +442,13 @@ class _JellyfinApi implements JellyfinApi {
     String startIndex = '0',
     String limit = '300',
     bool recursive = true,
-    List<String> fields = const ['MediaSources', 'ArtistItems', 'ProviderIds'],
+    List<String> fields = const [
+      'MediaSources',
+      'ArtistItems',
+      'ProviderIds',
+      'Genres',
+      'DateCreated',
+    ],
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -707,7 +730,13 @@ class _JellyfinApi implements JellyfinApi {
     String limit = '100',
     String sortOrder = 'Descending',
     bool recursive = true,
-    List<String> fields = const ['MediaSources', 'ArtistItems', 'ProviderIds'],
+    List<String> fields = const [
+      'MediaSources',
+      'ArtistItems',
+      'ProviderIds',
+      'Genres',
+      'DateCreated',
+    ],
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -895,7 +924,13 @@ class _JellyfinApi implements JellyfinApi {
     required String playlistId,
     required String userId,
     String includeType = 'music',
-    List<String> fields = const ['MediaSources', 'ArtistItems', 'ProviderIds'],
+    List<String> fields = const [
+      'MediaSources',
+      'ArtistItems',
+      'ProviderIds',
+      'Genres',
+      'DateCreated',
+    ],
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -992,18 +1027,50 @@ class _JellyfinApi implements JellyfinApi {
   }
 
   @override
-  Future<HttpResponse<void>> createPlaylist({
+  Future<HttpResponse<PlaylistCreatedDTO>> createPlaylist({
     required PlaylistData values,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     final _data = values;
-    final _options = _setStreamType<HttpResponse<void>>(
+    final _options = _setStreamType<HttpResponse<PlaylistCreatedDTO>>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
             '/Playlists',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late PlaylistCreatedDTO _value;
+    try {
+      _value = PlaylistCreatedDTO.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    final httpResponse = HttpResponse(_value, _result);
+    return httpResponse;
+  }
+
+  @override
+  Future<HttpResponse<void>> updatePlaylist({
+    required String playlistId,
+    required Map<String, dynamic> values,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(values);
+    final _options = _setStreamType<HttpResponse<void>>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/Playlists/${playlistId}',
             queryParameters: queryParameters,
             data: _data,
           )

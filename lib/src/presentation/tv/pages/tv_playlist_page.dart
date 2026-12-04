@@ -84,6 +84,9 @@ class _TvPlaylistPageState extends ConsumerState<TvPlaylistPage> {
   }
 
   Future<List<LibraryItem>> _loadPlaylistSongs() async {
+    if (EphemeralPlaylistId.isSmart(playlist.id)) {
+      return ref.read(playlistSongsSourceProvider).songsOf(playlist.id);
+    }
     final page = await ref
         .read(mediaServerClientProvider)
         .getPlaylistSongs(playlist.id);

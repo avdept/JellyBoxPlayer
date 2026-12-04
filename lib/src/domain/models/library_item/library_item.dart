@@ -24,6 +24,7 @@ abstract class LibraryItem with _$LibraryItem {
     String? overview,
     int? productionYear,
     DateTime? originalReleaseDate,
+    DateTime? dateAdded,
     @Default([]) List<String> releaseTypes,
     String? albumId,
     String? albumName,
@@ -38,6 +39,7 @@ abstract class LibraryItem with _$LibraryItem {
     @Default({}) Map<String, String> externalIds,
     double? gain,
     double? albumGain,
+    @Default(false) bool readOnly,
   }) = _LibraryItem;
 
   const LibraryItem._();
@@ -88,6 +90,9 @@ abstract class LibraryItem with _$LibraryItem {
     originalReleaseDate: json['originalReleaseDate'] != null
         ? DateTime.tryParse(json['originalReleaseDate'] as String)
         : null,
+    dateAdded: json['dateAdded'] != null
+        ? DateTime.tryParse(json['dateAdded'] as String)
+        : null,
     releaseTypes: (json['releaseTypes'] as List<dynamic>? ?? []).cast<String>(),
     albumId: json['albumId'] as String?,
     albumName: json['albumName'] as String?,
@@ -113,6 +118,7 @@ abstract class LibraryItem with _$LibraryItem {
         .cast<String, String>(),
     gain: (json['gain'] as num?)?.toDouble(),
     albumGain: (json['albumGain'] as num?)?.toDouble(),
+    readOnly: json['readOnly'] as bool? ?? false,
   );
 }
 
@@ -132,6 +138,7 @@ extension LibraryItemJson on LibraryItem {
     'overview': overview,
     'productionYear': productionYear,
     'originalReleaseDate': originalReleaseDate?.toIso8601String(),
+    'dateAdded': dateAdded?.toIso8601String(),
     'releaseTypes': releaseTypes,
     'albumId': albumId,
     'albumName': albumName,
@@ -146,5 +153,6 @@ extension LibraryItemJson on LibraryItem {
     'externalIds': externalIds,
     'gain': gain,
     'albumGain': albumGain,
+    'readOnly': readOnly,
   };
 }

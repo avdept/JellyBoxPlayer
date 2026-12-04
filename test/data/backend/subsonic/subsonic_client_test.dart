@@ -811,6 +811,48 @@ void main() {
   });
 
   group('playlists', () {
+    test('- replacing sends the first songs with createPlaylist and adds '
+        'the rest in batches', () async {
+      server.ok('createPlaylist', {});
+      server.ok('updatePlaylist', {});
+      final songs = [for (var i = 0; i < 450; i++) 's$i'];
+
+      await client.replacePlaylistItems(playlistId: 'pl1', itemIds: songs);
+
+      final create = server.calls('createPlaylist').single;
+      expect(create.queryParameters['playlistId'], 'pl1');
+      expect(create.queryParameters['name'], isNull);
+      final updates = server.calls('updatePlaylist');
+      expect([
+        ...create.queryParametersAll['songId']!,
+        for (final update in updates)
+          ...update.queryParametersAll['songIdToAdd']!,
+      ], songs);
+      expect(updates, hasLength(2));
+    });
+
+    test('- replacing with nothing removes every entry', () async {
+      server.ok('getPlaylist', {
+        'playlist': {
+          'id': 'pl1',
+          'name': 'Mix',
+          'entry': [childJson('s1'), childJson('s2'), childJson('s3')],
+        },
+      });
+      server.ok('updatePlaylist', {});
+
+      await client.replacePlaylistItems(playlistId: 'pl1', itemIds: const []);
+
+      expect(server.calls('createPlaylist'), isEmpty);
+      expect(
+        server
+            .calls('updatePlaylist')
+            .single
+            .queryParametersAll['songIndexToRemove'],
+        ['0', '1', '2'],
+      );
+    });
+
     test(
       '- entries carry a verifiable entry id and playlist position',
       () async {
@@ -894,10 +936,11 @@ void main() {
       });
       server.ok('updatePlaylist', {});
 
-      await client.createPlaylist(
+      final id = await client.createPlaylist(
         const PlaylistData(name: 'Shared', userId: 'joe', isPublic: true),
       );
 
+      expect(id, 'pl9');
       expect(
         server.calls('createPlaylist').single.queryParameters['name'],
         'Shared',

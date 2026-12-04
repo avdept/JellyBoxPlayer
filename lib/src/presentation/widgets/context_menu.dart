@@ -18,6 +18,9 @@ import 'package:jplayer/src/data/services/metadata_link_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
+import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart'
+    as smart_actions;
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
@@ -51,6 +54,9 @@ enum ContextMenuEntry {
   preview,
   pin,
   editCover,
+  editSmartRules,
+  saveSmartAsPlaylist,
+  deleteSmartPlaylist,
 }
 
 const contextMenuLayout =
@@ -145,7 +151,10 @@ const contextMenuLayout =
           ContextMenuEntry.like,
           ContextMenuEntry.pin,
           ContextMenuEntry.editCover,
+          ContextMenuEntry.editSmartRules,
+          ContextMenuEntry.saveSmartAsPlaylist,
           ContextMenuEntry.removeMix,
+          ContextMenuEntry.deleteSmartPlaylist,
         ],
       },
       ItemKind.genre: {
@@ -364,7 +373,13 @@ List<ContextMenuAction> contextMenuActions(
         ContextMenuEntry.instantMix => actions.instantMix(),
         ContextMenuEntry.genreMix => actions.genreMix(),
         ContextMenuEntry.download =>
-          item.isRadioStream ? null : actions.download(),
+          item.isRadioStream ||
+                  (ref.read(smartPlaylistProvider(item.id))?.downloadable ==
+                          false &&
+                      ref.read(downloadBadgeProvider((item.kind, item.id))) ==
+                          null)
+              ? null
+              : actions.download(),
         ContextMenuEntry.like =>
           onLike != null && !rowHasLike && canLike
               ? actions.like(onLike)
@@ -384,6 +399,18 @@ List<ContextMenuAction> contextMenuActions(
         ContextMenuEntry.editCover =>
           PlaylistCoversNotifier.canCustomize(item.id)
               ? actions.editCover()
+              : null,
+        ContextMenuEntry.editSmartRules =>
+          EphemeralPlaylistId.isSmart(item.id)
+              ? actions.editSmartRules()
+              : null,
+        ContextMenuEntry.saveSmartAsPlaylist =>
+          EphemeralPlaylistId.isSmart(item.id)
+              ? actions.saveSmartAsPlaylist()
+              : null,
+        ContextMenuEntry.deleteSmartPlaylist =>
+          EphemeralPlaylistId.isSmart(item.id)
+              ? actions.deleteSmartPlaylist()
               : null,
         ContextMenuEntry.removeFromQueue ||
         ContextMenuEntry.removeFromPlaylist ||
@@ -832,6 +859,36 @@ class _ContextMenuActions {
     run: () async {
       if (!_mounted) return;
       await showPlaylistCoverEditor(context, item);
+    },
+  );
+
+  ContextMenuAction editSmartRules() => ContextMenuAction(
+    entry: ContextMenuEntry.editSmartRules,
+    icon: const Icon(Icons.tune),
+    label: const Text('Edit rules'),
+    run: () async {
+      if (!_mounted) return;
+      await smart_actions.editSmartPlaylist(context, ref, item.id);
+    },
+  );
+
+  ContextMenuAction saveSmartAsPlaylist() => ContextMenuAction(
+    entry: ContextMenuEntry.saveSmartAsPlaylist,
+    icon: const Icon(Icons.playlist_add),
+    label: const Text('Save as playlist'),
+    run: () async {
+      if (!_mounted) return;
+      await smart_actions.saveSmartAsPlaylist(context, ref, item.id);
+    },
+  );
+
+  ContextMenuAction deleteSmartPlaylist() => ContextMenuAction(
+    entry: ContextMenuEntry.deleteSmartPlaylist,
+    icon: const Icon(Icons.delete_outline),
+    label: const Text('Delete smart playlist'),
+    run: () async {
+      if (!_mounted) return;
+      await smart_actions.deleteSmartPlaylist(context, ref, item);
     },
   );
 

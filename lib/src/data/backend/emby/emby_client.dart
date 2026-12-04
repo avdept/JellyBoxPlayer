@@ -46,6 +46,9 @@ class EmbyClient implements MediaServerClient {
   @override
   MediaServerCapabilities get capabilities => const MediaServerCapabilities(
     artistScopes: {ArtistScope.albumArtists, ArtistScope.allArtists},
+    songScanSorts: {ItemSort.dateCreated, ItemSort.datePlayed},
+    songArtistFilter: true,
+    songPlayedFilter: true,
   );
 
   @override
@@ -464,8 +467,9 @@ class EmbyClient implements MediaServerClient {
   Future<void> setRating(String itemId, int rating) async {}
 
   @override
-  Future<void> createPlaylist(PlaylistData values) async {
-    await _api.createPlaylist(values: values);
+  Future<String?> createPlaylist(PlaylistData values) async {
+    final response = await _api.createPlaylist(values: values);
+    return mediaBrowserCreatedId(response.data);
   }
 
   @override
@@ -491,6 +495,38 @@ class EmbyClient implements MediaServerClient {
     required String entryId,
   }) async {
     await _api.removePlaylistItem(playlistId: playlistId, entryIds: entryId);
+  }
+
+  @override
+  Future<void> replacePlaylistItems({
+    required String playlistId,
+    required List<String> itemIds,
+  }) async {
+    final entries = [
+      for (final song in (await getPlaylistSongs(playlistId)).items)
+        ?song.playlistItemId,
+    ];
+    for (final batch in _batches(entries)) {
+      await _api.removePlaylistItem(
+        playlistId: playlistId,
+        entryIds: batch.join(','),
+      );
+    }
+    for (final batch in _batches(itemIds)) {
+      await _api.addPlaylistItems(
+        playlistId: playlistId,
+        userId: userId,
+        entryIds: batch.join(','),
+      );
+    }
+  }
+
+  static const _playlistEditBatch = 200;
+
+  Iterable<List<String>> _batches(List<String> ids) sync* {
+    for (var start = 0; start < ids.length; start += _playlistEditBatch) {
+      yield ids.skip(start).take(_playlistEditBatch).toList();
+    }
   }
 
   @override

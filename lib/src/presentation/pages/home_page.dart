@@ -9,6 +9,7 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -302,6 +303,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               (list) => [
                 ?ref.watch(likedSongsPlaylistProvider),
                 ?ref.watch(onRepeatCardProvider).valueOrNull,
+                ...ref.watch(smartPlaylistItemsProvider),
                 ...list,
               ],
             );

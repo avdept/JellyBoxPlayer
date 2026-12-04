@@ -65,6 +65,7 @@ class PlaylistPickerSheet extends ConsumerWidget {
               ),
               onChanged: (_) {},
               items: data.value?.items
+                  .where((p) => !p.readOnly)
                   .map(
                     (p) => DropdownMenuItem(
                       value: p,

@@ -17,6 +17,7 @@ import 'package:jplayer/src/domain/providers/favourites_provider.dart';
 import 'package:jplayer/src/domain/providers/items_filter_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/todays_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/user_playlists_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
@@ -496,6 +497,10 @@ class CarContent {
   Future<LibraryItem?> _resolve(String type, String id) async {
     final cached = _items[id];
     if (cached != null) return cached;
+    if (EphemeralPlaylistId.isSmart(id)) {
+      await _ref.read(smartPlaylistsProvider.notifier).restored;
+      return _ref.read(smartPlaylistsProvider.notifier).byId(id)?.item;
+    }
     final userPlaylist = UserPlaylist.of(id);
     if (userPlaylist != null) {
       final userId = _ref.read(currentUserProvider)?.userId;

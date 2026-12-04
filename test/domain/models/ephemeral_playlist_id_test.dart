@@ -105,6 +105,18 @@ void main() {
     );
   });
 
+  test('- smart playlists keep their key and are not user playlists', () {
+    final id = SmartPlaylist.newId();
+    final parsed = EphemeralPlaylistId.parse(id)!;
+
+    expect(id, startsWith('jellybox:smart:'));
+    expect(parsed.kind, EphemeralPlaylistKind.smart);
+    expect(parsed.key, hasLength(32));
+    expect(EphemeralPlaylistId.isSmart(id), isTrue);
+    expect(UserPlaylist.of(id), isNull);
+    expect(EphemeralPlaylistId.parse('jellybox:smart:'), isNull);
+  });
+
   test('- server ids are not ephemeral', () {
     expect(EphemeralPlaylistId.parse('3f2a9c'), isNull);
     expect(EphemeralPlaylistId.isEphemeral('playlist-1'), isFalse);

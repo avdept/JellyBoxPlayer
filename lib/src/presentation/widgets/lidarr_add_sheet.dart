@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
+import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/lidarr_connect_form.dart';
 import 'package:optional_features/lidarr.dart';
@@ -287,19 +288,23 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
                 const SizedBox(height: 8),
                 ..._candidates(plan, theme),
                 if (_artistIsNew(plan))
-                  CheckboxListTile(
+                  AppCheckbox(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     value: _monitorArtist,
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    title: const Text('Monitor artist'),
-                    subtitle: const Text(
-                      'Lidarr will also monitor artist for new releases',
+                    expand: true,
+                    label: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Monitor artist'),
+                        Text(
+                          'Lidarr will also monitor artist for new releases',
+                          style: TextStyle(fontSize: 13, color: muted),
+                        ),
+                      ],
                     ),
                     onChanged: _submitting
                         ? null
-                        : (value) =>
-                              setState(() => _monitorArtist = value ?? true),
+                        : (value) => setState(() => _monitorArtist = value),
                   ),
                 const SizedBox(height: 12),
                 _placementSummary(placement, muted, plan),

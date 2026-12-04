@@ -14,6 +14,7 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/choice_chips.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
 import 'package:jplayer/src/providers/diagnostics_provider.dart';
@@ -325,6 +326,10 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
     ];
   }
 
+  Widget Function(List<Widget> chips)? get _chipLayout => widget.inSheet
+      ? (chips) => _Strip(height: 40, gap: 6, children: chips)
+      : null;
+
   List<Widget> _textSections({bool first = false}) => [
     _Label('Title', first: first),
     LabeledTextField(
@@ -333,8 +338,8 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
       onChanged: (value) => _update(_design.copyWith(title: value)),
     ),
     const _Label('Position'),
-    _Choices<CoverTitlePlacement>(
-      inline: widget.inSheet,
+    ChoiceChips<CoverTitlePlacement>(
+      layout: _chipLayout,
       values: CoverTitlePlacement.values,
       selected: _design.placement,
       label: (placement) => Text(switch (placement) {
@@ -349,8 +354,8 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
     const _Label('Font size'),
     _sizeSlider(),
     const _Label('Font'),
-    _Choices<AppFont>(
-      inline: widget.inSheet,
+    ChoiceChips<AppFont>(
+      layout: _chipLayout,
       values: AppFont.values,
       selected: _design.font,
       label: (font) => Text(
@@ -708,42 +713,4 @@ class _Swatch extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _Choices<T> extends StatelessWidget {
-  const _Choices({
-    required this.values,
-    required this.selected,
-    required this.label,
-    required this.onSelected,
-    this.inline = false,
-  });
-
-  final bool inline;
-
-  final List<T> values;
-  final T selected;
-  final Widget Function(T value) label;
-  final ValueChanged<T> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final onAccent = AppColors.from(context).onAccent;
-    final chips = [
-      for (final value in values)
-        ChoiceChip(
-          label: label(value),
-          labelStyle: TextStyle(
-            color: value == selected ? onAccent : theme.colorScheme.onPrimary,
-          ),
-          selected: value == selected,
-          showCheckmark: false,
-          visualDensity: VisualDensity.compact,
-          onSelected: (_) => onSelected(value),
-        ),
-    ];
-    if (inline) return _Strip(height: 40, gap: 6, children: chips);
-    return Wrap(spacing: 6, runSpacing: 6, children: chips);
-  }
 }

@@ -13,6 +13,7 @@ import 'package:jplayer/src/data/backend/mappers/item_dto_mapper.dart';
 import 'package:jplayer/src/data/backend/remote_access.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/dto/dto.dart';
+import 'package:jplayer/src/data/params/params.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -797,6 +798,8 @@ void main() {
         'MediaSources',
         'ArtistItems',
         'ProviderIds',
+        'Genres',
+        'DateCreated',
       ]);
     });
 
@@ -845,6 +848,30 @@ void main() {
         playlistClient.getPlaylistSongs('list-1'),
         throwsA(isA<DioException>()),
       );
+    });
+
+    test('- creating a playlist returns the id the server assigned', () async {
+      answer((_) => json({'Id': 'list-9'}));
+
+      final id = await playlistClient.createPlaylist(
+        const PlaylistData(name: 'Mix', userId: 'user-1', isPublic: false),
+      );
+
+      expect(id, 'list-9');
+    });
+
+    test('- replaces the whole contents in one request', () async {
+      answer((_) => ResponseBody.fromString('', 204));
+
+      await playlistClient.replacePlaylistItems(
+        playlistId: 'list-1',
+        itemIds: ids(450),
+      );
+
+      final request = requests.single;
+      expect(request.method, 'POST');
+      expect(request.uri.path, '/Playlists/list-1');
+      expect((request.data as Map<String, dynamic>)['Ids'], ids(450));
     });
   });
 
