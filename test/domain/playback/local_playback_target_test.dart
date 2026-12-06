@@ -1300,6 +1300,104 @@ void main() {
         verify(player.play).called(1);
       });
 
+      group('a stream that fails at the same spot after every reload', () {
+        late List<int> loadedAt;
+        late bool decodeFails;
+
+        setUp(() {
+          loadedAt = [];
+          decodeFails = true;
+          when(
+            () => player.setAudioSources(
+              any(),
+              initialIndex: any(named: 'initialIndex'),
+              initialPosition: any(named: 'initialPosition'),
+              preload: any(named: 'preload'),
+              shuffleOrder: any(named: 'shuffleOrder'),
+            ),
+          ).thenAnswer((invocation) async {
+            loadInto(invocation);
+            final index = invocation.namedArguments[#initialIndex] as int;
+            loadedAt.add(index);
+            reportPlayer(
+              playing: true,
+              processingState: ProcessingState.ready,
+              index: index,
+              position: invocation.namedArguments[#initialPosition] as Duration,
+            );
+            if (index == 0 && decodeFails) {
+              unawaited(
+                Future<void>.delayed(const Duration(milliseconds: 5), () {
+                  if (!errors.isClosed) {
+                    errors.add(PlayerException(0, 'Error decoding audio.', 0));
+                  }
+                }),
+              );
+            }
+            return null;
+          });
+        });
+
+        test('- backs off and skips the track instead of looping', () async {
+          final retrying = targetThatRetries(skipAfter: 3);
+
+          await retrying.load(
+            [trackWith(), trackWith()],
+            initialIndex: 0,
+            initialPosition: const Duration(seconds: 212),
+            autoPlay: true,
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+
+          expect(loadedAt.where((index) => index == 0), hasLength(5));
+          expect(loadedAt.last, 1);
+        });
+
+        test('- starts counting again once playback gets past it', () async {
+          final retrying = targetThatRetries(
+            retryDelay: const Duration(seconds: 5),
+          );
+
+          await retrying.load(
+            [trackWith(), trackWith()],
+            initialIndex: 0,
+            initialPosition: const Duration(seconds: 212),
+            autoPlay: true,
+          );
+          decodeFails = false;
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+          expect(loadedAt, hasLength(2));
+
+          when(() => player.position).thenReturn(const Duration(seconds: 230));
+          positions.add(const Duration(seconds: 230));
+          errors.add(PlayerException(0, 'Error decoding audio.', 0));
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+
+          expect(loadedAt, hasLength(3));
+        });
+
+        test('- an error before playback gets past it waits', () async {
+          final retrying = targetThatRetries(
+            retryDelay: const Duration(seconds: 5),
+          );
+
+          await retrying.load(
+            [trackWith(), trackWith()],
+            initialIndex: 0,
+            initialPosition: const Duration(seconds: 212),
+            autoPlay: true,
+          );
+          decodeFails = false;
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+
+          errors.add(PlayerException(0, 'Error decoding audio.', 0));
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+
+          expect(loadedAt, hasLength(2));
+          expect(retrying.retryPending, isTrue);
+        });
+      });
+
       test(
         '- a stream that drops while playing resumes where it was',
         () async {
@@ -2179,6 +2277,7 @@ void main() {
     late List<({List<String> ids, int index, Duration position})> loads;
     late bool Function(int attempt) fails;
     late bool Function(int attempt) hangs;
+    void Function()? afterLoad;
 
     Future<void> pumpUntil(bool Function() done) async {
       final until = DateTime.now().add(const Duration(seconds: 3));
@@ -2191,6 +2290,7 @@ void main() {
       loads = [];
       fails = (_) => false;
       hangs = (_) => false;
+      afterLoad = null;
       when(
         () => player.setAudioSources(
           any(),
@@ -2211,6 +2311,7 @@ void main() {
         if (hangs(attempt)) return Completer<Duration?>().future;
         await Future<void>.delayed(loadTime);
         if (fails(attempt)) throw PlayerException(0, 'Source error', 0);
+        afterLoad?.call();
         return null;
       });
     });
@@ -2411,6 +2512,28 @@ void main() {
 
       expect(loads.last.index, 1);
       expect(loads.last.position, const Duration(seconds: 42));
+    });
+
+    test('- a stream that stalls at the same spot again backs off', () async {
+      final target = recovering(stallTimeout: const Duration(milliseconds: 80));
+      afterLoad = () => reportPlayer(
+        playing: true,
+        processingState: ProcessingState.buffering,
+        index: 1,
+        position: const Duration(seconds: 42),
+        bufferedPosition: const Duration(seconds: 42),
+      );
+      await target.load(
+        songs(['a', 'b']),
+        initialIndex: 1,
+        initialPosition: Duration.zero,
+        autoPlay: true,
+      );
+      await pumpUntil(() => loads.length == 2);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+
+      expect(loads, hasLength(2));
+      expect(target.retryPending, isTrue);
     });
 
     test('- a stream that keeps buffering is left alone', () async {

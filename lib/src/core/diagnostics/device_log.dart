@@ -23,6 +23,9 @@ class DeviceLog {
     if (header != null) log.write('---- $header ----');
   }
 
+  static bool wraps(DebugPrintCallback callback) =>
+      _current?._wrappers.contains(callback) ?? false;
+
   static void install() {
     final log = _current;
     if (log == null) return;

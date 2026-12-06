@@ -55,10 +55,14 @@ class LocalPlaybackTarget
        _fade = VolumeFade.of(_player) {
     _subscriptions = [
       _player.currentIndexStream.distinct().listen((index) {
+        _confirmPlayback();
         _emit();
         _onIndexChanged(index);
       }),
-      _player.positionStream.listen((_) => _onPosition()),
+      _player.positionStream.listen((_) {
+        _confirmPlayback();
+        _onPosition();
+      }),
       _player.durationStream.listen((_) => _emit()),
       _player.playerStateStream.listen((playerState) {
         _scheduleIdleStop(playerState);
@@ -78,6 +82,7 @@ class LocalPlaybackTarget
   static const defaultEditTimeout = Duration(seconds: 5);
   static const defaultStallTimeout = Duration(seconds: 20);
   static const beforePlayTimeout = Duration(seconds: 1);
+  static const playbackProof = Duration(seconds: 10);
   static const queueWindowThreshold = 300;
   static const queueWindowBehind = 30;
   static const queueWindowAhead = 100;
@@ -124,6 +129,7 @@ class LocalPlaybackTarget
   var _exhausted = false;
   var _disposed = false;
   _Cursor? _pending;
+  _Cursor? _unproven;
   _Cursor? _gaveUpAt;
   _Cursor? _streak;
   var _lastChance = false;
@@ -207,6 +213,7 @@ class LocalPlaybackTarget
     _cancelSeek();
     _playRequest = null;
     _pending = null;
+    _unproven = null;
     _gaveUpAt = null;
     _streak = null;
     _lastChance = false;
@@ -262,10 +269,16 @@ class LocalPlaybackTarget
       debugPrint(
         '[LocalTarget] loaded index $index in ${clock.elapsedMilliseconds}ms',
       );
+      final pending = _pending;
       _pending = null;
-      _streak = null;
-      _attempt = 0;
       _inFlight = null;
+      if (pending == null) {
+        _streak = null;
+        _attempt = 0;
+        _unproven = null;
+      } else {
+        _unproven = (index: _appIndex(index) ?? index, position: position);
+      }
       if (_changedDuringLoad) {
         _changedDuringLoad = false;
         unawaited(_serial(_checkStep));
@@ -388,9 +401,11 @@ class LocalPlaybackTarget
 
   Future<void> _onPlayerError(PlayerException error) async {
     if (_loading) return;
+    final tag = _currentSource()?.tag;
     debugPrint(
       '[LocalTarget] player error: ${error.message} '
-      '(player ${_player.playerState}, pending=${_pending != null})',
+      '(player ${_player.playerState}, pending=${_pending != null}, '
+      'song=${tag is MediaItem ? '${tag.id} "${tag.title}"' : 'unknown'})',
     );
     if (_player.playing) _wantsPlay = true;
     if (_pending != null) {
@@ -404,7 +419,27 @@ class LocalPlaybackTarget
     _holdWhileRecovering();
     await _stopPlayer();
     if (_loading || _pending != null) return;
+    if (_unproven != null) {
+      debugPrint(
+        '[LocalTarget] the reload did not get past the failure; '
+        'counting it as a failed attempt',
+      );
+      _attempt++;
+    }
     _needsLoad(index, position, code: error.code);
+  }
+
+  void _confirmPlayback() {
+    final unproven = _unproven;
+    if (unproven == null || _pending != null || _loading) return;
+    final index = _appIndex(_player.currentIndex);
+    if (index == unproven.index &&
+        _player.position < unproven.position + playbackProof) {
+      return;
+    }
+    _unproven = null;
+    _streak = null;
+    _attempt = 0;
   }
 
   void _scheduleRetry() {
@@ -521,6 +556,16 @@ class LocalPlaybackTarget
     _pending = (index: index.clamp(0, _tracks.length - 1), position: position);
     _syncHold();
     _emit();
+    if (_unproven != null) {
+      debugPrint(
+        '[LocalTarget] the last reload did not get past the problem; '
+        'counting it as a failed attempt',
+      );
+      _attempt++;
+      _generation++;
+      _scheduleRetry();
+      return;
+    }
     if (_wantsPlay) _restart(interrupt: true);
   }
 
@@ -743,6 +788,7 @@ class LocalPlaybackTarget
     _cancelSeek();
     _syncHold();
     _pending = null;
+    _unproven = null;
     await _fade.stop();
   }
 
