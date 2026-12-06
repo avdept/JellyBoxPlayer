@@ -1368,4 +1368,52 @@ void main() {
       expect(items.map((item) => item.id), ['b', 'a']);
     });
   });
+
+  group('playlist songs', () {
+    test(
+      '- gives every song a playlist entry id the server can remove',
+      () async {
+        final adapter = MockHttpClientAdapter();
+        final playlistClient = JellyfinClient(
+          dio: Dio()..httpClientAdapter = adapter,
+          baseUrl: 'http://jelly.local:8096',
+          userId: 'user-1',
+          token: 'token-1',
+          deviceId: 'device-1',
+        );
+        ResponseBody json(Object body) => ResponseBody.fromString(
+          jsonEncode(body),
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+        when(() => adapter.fetch(any(), any(), any())).thenAnswer((
+          invocation,
+        ) async {
+          final options =
+              invocation.positionalArguments.first as RequestOptions;
+          if (options.uri.path == '/Playlists/pl-1') {
+            return json({
+              'ItemIds': ['song-a', 'song-b'],
+            });
+          }
+          return json({
+            'Items': [
+              {'Id': 'song-b', 'Name': 'B', 'Type': 'Audio'},
+              {'Id': 'song-a', 'Name': 'A', 'Type': 'Audio'},
+            ],
+            'TotalRecordCount': 2,
+          });
+        });
+
+        final page = await playlistClient.getPlaylistSongs('pl-1');
+
+        expect(page.items.map((song) => song.playlistItemId), [
+          'song-a',
+          'song-b',
+        ]);
+      },
+    );
+  });
 }
