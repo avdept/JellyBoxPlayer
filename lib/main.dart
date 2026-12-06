@@ -30,6 +30,7 @@ import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/core/smtc/smtc_handler.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/core/window/mac_title_bar.dart';
+import 'package:jplayer/src/core/window/window_fit.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/data/storages/window_placement_storage.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
@@ -153,15 +154,19 @@ Future<void> main() async {
   final lastWindowSize = await placement.getWindowSize();
   final lastWindowPosition = await placement.getWindowPosition();
 
-  // Window settings
-  final savedOrDefaultSize = lastWindowSize ?? const Size(1440, 1000);
-  final initialWindowSize = Size(
-    max(savedOrDefaultSize.width, minWindowSize.width),
-    max(savedOrDefaultSize.height, minWindowSize.height),
-  );
-
   if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
     await windowManager.ensureInitialized();
+
+    final displayAreas = await visibleDisplayAreas();
+    final minimumSize = fitWithin(minWindowSize, displayAreas);
+    final savedOrDefaultSize = lastWindowSize ?? const Size(1440, 1000);
+    final initialWindowSize = fitWithin(
+      Size(
+        max(savedOrDefaultSize.width, minimumSize.width),
+        max(savedOrDefaultSize.height, minimumSize.height),
+      ),
+      displayAreas,
+    );
 
     final isWayland =
         Platform.isLinux &&
@@ -174,7 +179,7 @@ Future<void> main() async {
 
     final windowOptions = WindowOptions(
       size: initialWindowSize,
-      minimumSize: minWindowSize,
+      minimumSize: minimumSize,
       center: restoredPosition == null,
       backgroundColor: Colors.transparent,
       skipTaskbar: false,

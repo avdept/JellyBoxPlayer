@@ -25,6 +25,7 @@ import 'package:jplayer/src/presentation/widgets/position_labels.dart';
 import 'package:jplayer/src/presentation/widgets/position_slider.dart';
 import 'package:jplayer/src/presentation/widgets/studio_clock.dart';
 import 'package:jplayer/src/core/shaders/shaders.dart';
+import 'package:jplayer/src/core/window/window_fit.dart';
 import 'package:jplayer/src/domain/providers/shader_config_provider.dart';
 import 'package:jplayer/src/presentation/widgets/fluid_background.dart';
 import 'package:jplayer/src/presentation/widgets/keep_screen_awake.dart';
@@ -736,7 +737,8 @@ class _StudioModeViewState extends ConsumerState<_StudioModeView> {
         windowManager
             .setFullScreen(false)
             .then(
-              (_) => windowManager.setMinimumSize(minWindowSize),
+              (_) async =>
+                  windowManager.setMinimumSize(await fittedMinWindowSize()),
             ),
       );
     }
