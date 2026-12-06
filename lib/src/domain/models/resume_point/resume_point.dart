@@ -21,7 +21,8 @@ const Set<ItemKind> resumableKinds = {
 bool canResume(LibraryItem set) =>
     resumableKinds.contains(set.kind) &&
     !EphemeralPlaylistId.isGenerated(set.id) &&
-    !EphemeralPlaylistId.isSmart(set.id);
+    !EphemeralPlaylistId.isSmart(set.id) &&
+    !EphemeralPlaylistId.isShuffleAll(set.id);
 
 const resumePointMaxAge = Duration(days: 60);
 

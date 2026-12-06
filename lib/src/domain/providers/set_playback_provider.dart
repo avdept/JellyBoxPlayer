@@ -14,6 +14,7 @@ import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
+import 'package:jplayer/src/domain/providers/shuffle_all.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 const _setSongsLimit = 300;
@@ -160,6 +161,19 @@ class SetPlaybackNotifier extends StateNotifier<String?> {
     fetchSongs: () async => [...await fetchSongs()]..shuffle(_random),
     shuffleModeOff: true,
   );
+
+  Future<SetPlaybackResult> shuffleAll() {
+    final libraryId = _ref.read(currentLibraryProvider).valueOrNull?.id;
+    return _play(
+      setItem: shuffleAllSet(libraryId),
+      fetchSongs: () => randomLibrarySongs(
+        _ref.read(mediaServerClientProvider),
+        libraryId: libraryId,
+        limit: shuffleAllLimit,
+      ),
+      shuffleModeOff: true,
+    );
+  }
 
   Future<SetPlaybackResult> playFavouriteSongs(LibraryItem placeholder) =>
       _play(setItem: placeholder, fetchSongs: favouriteSongs);

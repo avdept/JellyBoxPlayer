@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/main.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
+import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/playback_report.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
@@ -17,6 +18,7 @@ import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/domain/providers/shuffle_all.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' hide equals;
@@ -200,6 +202,7 @@ void main() {
       registerFallbackValue(
         const PlaybackReport(itemId: 'fallback', playSessionId: 'fallback'),
       );
+      registerFallbackValue(const LibraryQuery());
     });
 
     Future<void> build({List<Override> overrides = const []}) async {
@@ -320,6 +323,37 @@ void main() {
       expect(added, hasLength(infinitePlayTopUp));
       expect(ranks.where((rank) => rank > 5), isNotEmpty);
     });
+
+    test(
+      '- keeps a library shuffle random instead of following similar songs',
+      () async {
+        await build();
+        when(() => client.getAllSongs(any())).thenAnswer(
+          (_) async => LibraryPage(
+            items: [
+              songs[1],
+              for (var i = 0; i < infinitePlayTopUp + 5; i++) _song('r$i'),
+            ],
+          ),
+        );
+        final shuffle = shuffleAllSet(null);
+        final playback = container.read(playbackProvider.notifier);
+        await playback.play(songs.first, songs, shuffle, sourceId: shuffle.id);
+        target.moveTo(3);
+        await settle();
+
+        verifyNever(
+          () => client.getInstantMix(any(), limit: any(named: 'limit')),
+        );
+        final query =
+            verify(() => client.getAllSongs(captureAny())).captured.single
+                as LibraryQuery;
+        expect(query.sort, ItemSort.random);
+        final added = _ids(container.read(playbackProvider).songs).skip(5);
+        expect(added, hasLength(infinitePlayTopUp));
+        expect(added, everyElement(startsWith('r')));
+      },
+    );
 
     test('- stays quiet while far from the end', () async {
       await build();

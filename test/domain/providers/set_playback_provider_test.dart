@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -27,6 +30,12 @@ const _playlist = LibraryItem(
   kind: ItemKind.playlist,
 );
 
+class _Library extends CurrentLibraryNotifier {
+  @override
+  FutureOr<LibraryItem?> build() =>
+      const LibraryItem(id: 'music', name: 'Music', kind: ItemKind.library);
+}
+
 LibraryItem _song(String id) =>
     LibraryItem(id: id, name: 'Song $id', kind: ItemKind.song);
 
@@ -36,6 +45,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(_playlist);
     registerFallbackValue(<LibraryItem>[]);
+    registerFallbackValue(const LibraryQuery());
   });
 
   ProviderContainer containerWith({
@@ -224,5 +234,50 @@ void main() {
 
       expect(result, SetPlaybackResult.empty);
     });
+  });
+
+  group('shuffleAll', () {
+    test(
+      '- plays a random sample of the whole library as a fresh queue',
+      () async {
+        final client = _MockMediaServerClient();
+        when(() => client.getAllSongs(any())).thenAnswer(
+          (_) async => LibraryPage(items: songs),
+        );
+        final container = containerWith(
+          shuffleEnabled: true,
+          extra: [
+            mediaServerClientProvider.overrideWith((_) => client),
+            currentLibraryProvider.overrideWith(_Library.new),
+          ],
+        );
+
+        final result = await container
+            .read(setPlaybackProvider.notifier)
+            .shuffleAll();
+
+        expect(result, SetPlaybackResult.started);
+        final query =
+            verify(() => client.getAllSongs(captureAny())).captured.single
+                as LibraryQuery;
+        expect(query.sort, ItemSort.random);
+        expect(query.libraryId, 'music');
+        expect(query.startIndex, 0);
+        expect(query.limit, greaterThan(100));
+
+        final call = verify(
+          () => playback.play(
+            songs.first,
+            songs,
+            captureAny(),
+            sourceId: any(named: 'sourceId'),
+          ),
+        )..called(1);
+        final set = call.captured.single as LibraryItem;
+        expect(EphemeralPlaylistId.isShuffleAll(set.id), isTrue);
+        expect(canResume(set), isFalse);
+        verify(() => playback.adoptShuffle(enabled: false)).called(1);
+      },
+    );
   });
 }

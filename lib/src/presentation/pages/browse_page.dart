@@ -874,10 +874,42 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         child: child,
       ),
       child: currentView == ItemList.songs
-          ? const SizedBox.shrink()
+          ? _shuffleAllButton()
           : _layoutDropdown(),
     ),
   );
+
+  Widget _shuffleAllButton() => Consumer(
+    builder: (context, ref, child) {
+      final busy = ref.watch(setPlaybackProvider) != null;
+      return HoverIconButton(
+        onPressed: busy ? null : () => unawaited(_onShuffleAll()),
+        iconSize: _headerIconSize ?? 24,
+        color: Theme.of(context).colorScheme.onPrimary,
+        tooltip: 'Play shuffle',
+        icon: const Icon(JPlayer.mix),
+      );
+    },
+  );
+
+  Future<void> _onShuffleAll() async {
+    SetPlaybackResult? result;
+    try {
+      result = await ref.read(setPlaybackProvider.notifier).shuffleAll();
+    } on Object {
+      result = null;
+    }
+    if (!mounted) return;
+    final message = switch (result) {
+      SetPlaybackResult.started || SetPlaybackResult.busy => null,
+      SetPlaybackResult.empty => 'No songs to shuffle',
+      null => 'Could not shuffle your songs',
+    };
+    if (message == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
 
   Widget _layoutDropdown() => Consumer(
     builder: (context, ref, child) {
