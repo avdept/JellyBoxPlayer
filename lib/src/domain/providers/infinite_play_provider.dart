@@ -8,7 +8,9 @@ import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
+import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/domain/providers/shuffle_all.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 const infinitePlayLookahead = 2;
@@ -68,7 +70,6 @@ class InfinitePlayNotifier extends StateNotifier<Set<String>> {
       return;
     }
     if (_ref.read(playingElsewhereProvider)) return;
-    final notifier = _ref.read(playbackProvider.notifier);
     final repeat = _ref
         .read(appSettingsProvider.notifier)
         .valueOf(AppSetting.repeatMode);
@@ -78,6 +79,21 @@ class InfinitePlayNotifier extends StateNotifier<Set<String>> {
     );
     if (current == null || current.isRadioStream) return;
 
+    final set = playback.album;
+    if (set != null && EphemeralPlaylistId.isShuffleAll(set.id)) {
+      return _extendWith(
+        playback,
+        source: 'library shuffle',
+        fetch: () async => [
+          await randomLibrarySongs(
+            _ref.read(mediaServerClientProvider),
+            libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+            limit: infinitePlayTopUp * 2,
+          ),
+        ],
+      );
+    }
+
     final seeds = pickInfinitePlaySeeds(
       playback.songs,
       set: playback.album,
@@ -85,14 +101,33 @@ class InfinitePlayNotifier extends StateNotifier<Set<String>> {
     );
     if (seeds.isEmpty) return;
 
+    final client = _ref.read(mediaServerClientProvider);
+    return _extendWith(
+      playback,
+      source: [for (final seed in seeds) seed.name].join(', '),
+      fetch: () => Future.wait([
+        for (final seed in seeds) _mixFor(client, seed),
+      ]),
+    );
+  }
+
+  Future<void> _extendWith(
+    PlaybackState playback, {
+    required String source,
+    required Future<List<List<LibraryItem>>> Function() fetch,
+  }) async {
+    final notifier = _ref.read(playbackProvider.notifier);
     _extending = true;
     final anchor = playback.songs.last.id;
     final length = playback.songs.length;
     try {
-      final client = _ref.read(mediaServerClientProvider);
-      final mixes = await Future.wait([
-        for (final seed in seeds) _mixFor(client, seed),
-      ]);
+      final List<List<LibraryItem>> mixes;
+      try {
+        mixes = await fetch();
+      } on Object catch (error) {
+        debugPrint('[InfinitePlay] $source failed: $error');
+        return;
+      }
       if (!mounted) return;
       final now = _ref.read(playbackProvider);
       if (now.songs.isEmpty || now.songs.last.id != anchor) return;
@@ -105,16 +140,11 @@ class InfinitePlayNotifier extends StateNotifier<Set<String>> {
       );
       if (fresh.isEmpty) {
         _exhaustedAt = length;
-        debugPrint(
-          '[InfinitePlay] nothing new to add for ${seeds.length} seeds',
-        );
+        debugPrint('[InfinitePlay] nothing new to add from $source');
         return;
       }
       state = {...state, for (final song in fresh) song.id};
-      debugPrint(
-        '[InfinitePlay] adding ${fresh.length} songs seeded by '
-        '${[for (final seed in seeds) seed.name].join(', ')}',
-      );
+      debugPrint('[InfinitePlay] adding ${fresh.length} songs from $source');
       await notifier.addAllToQueue(fresh);
     } finally {
       _extending = false;
