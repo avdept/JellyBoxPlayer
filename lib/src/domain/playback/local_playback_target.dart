@@ -5,7 +5,6 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:jplayer/src/core/audio/audio_container_mime.dart';
 import 'package:jplayer/src/core/audio/normalization_gain.dart';
-import 'package:jplayer/src/core/audio/queue_shuffle_order.dart';
 import 'package:jplayer/src/core/audio/smart_previous.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
 import 'package:jplayer/src/core/audio/volume_fade.dart';
@@ -15,11 +14,7 @@ import 'package:jplayer/src/domain/playback/playback_target.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
-typedef _PendingLoad = ({
-  IndexedAudioSource? track,
-  int index,
-  Duration position,
-});
+typedef _Cursor = ({int index, Duration position});
 
 class LocalPlaybackTarget
     implements
@@ -39,6 +34,8 @@ class LocalPlaybackTarget
     int skipAfter = 3,
     Duration loadTimeout = defaultLoadTimeout,
     Duration stopTimeout = defaultStopTimeout,
+    Duration editTimeout = defaultEditTimeout,
+    Duration stallTimeout = defaultStallTimeout,
     bool? darwin,
     bool? cubicVolume,
   }) : _darwin = darwin ?? (Platform.isMacOS || Platform.isIOS),
@@ -53,6 +50,8 @@ class LocalPlaybackTarget
        _skipAfter = skipAfter,
        _loadTimeout = loadTimeout,
        _stopTimeout = stopTimeout,
+       _editTimeout = editTimeout,
+       _stallTimeout = stallTimeout,
        _fade = VolumeFade.of(_player) {
     _subscriptions = [
       _player.currentIndexStream.distinct().listen((index) {
@@ -63,9 +62,11 @@ class LocalPlaybackTarget
       _player.durationStream.listen((_) => _emit()),
       _player.playerStateStream.listen((playerState) {
         _scheduleIdleStop(playerState);
+        _watchForStall(playerState);
         _emit();
       }),
       _player.errorStream.listen(_onPlayerError),
+      _player.loopModeStream.distinct().listen(_onLoopMode),
     ];
   }
 
@@ -74,6 +75,8 @@ class LocalPlaybackTarget
   static const positionInterval = Duration(milliseconds: 200);
   static const defaultLoadTimeout = Duration(seconds: 15);
   static const defaultStopTimeout = Duration(seconds: 5);
+  static const defaultEditTimeout = Duration(seconds: 5);
+  static const defaultStallTimeout = Duration(seconds: 20);
   static const beforePlayTimeout = Duration(seconds: 1);
   static const queueWindowThreshold = 300;
   static const queueWindowBehind = 30;
@@ -103,9 +106,10 @@ class LocalPlaybackTarget
   final int _skipAfter;
   final Duration _loadTimeout;
   final Duration _stopTimeout;
+  final Duration _editTimeout;
+  final Duration _stallTimeout;
   final _controller = StreamController<TargetPlaybackState>.broadcast();
   final _failures = StreamController<TrackLoadFailure>.broadcast();
-  QueueShuffleOrder _shuffleOrder = QueueShuffleOrder();
 
   late final List<StreamSubscription<Object?>> _subscriptions;
   final _sincePositionEmit = Stopwatch();
@@ -119,11 +123,17 @@ class LocalPlaybackTarget
   Object? _playRequest;
   var _exhausted = false;
   var _disposed = false;
-  _PendingLoad? _pending;
+  _Cursor? _pending;
+  _Cursor? _gaveUpAt;
+  _Cursor? _streak;
+  var _lastChance = false;
+  var _changedDuringLoad = false;
   Timer? _retry;
   Timer? _idleStop;
+  Timer? _stallCheck;
+  ({Duration position, Duration buffered, DateTime since})? _stallMark;
   final _tracks = <TargetTrack>[];
-  List<int>? _window;
+  var _window = <int>[];
   Future<void> _windowOps = Future<void>.value();
   var _holdIndex = false;
   int? _lastSlot;
@@ -157,6 +167,8 @@ class LocalPlaybackTarget
   Stream<TrackLoadFailure> get loadFailures => _failures.stream;
 
   bool get _loading => _inFlight == _generation;
+
+  bool get _healthy => _pending == null && !_loading;
 
   @override
   bool get holdsCurrentTrack =>
@@ -195,6 +207,10 @@ class LocalPlaybackTarget
     _cancelSeek();
     _playRequest = null;
     _pending = null;
+    _gaveUpAt = null;
+    _streak = null;
+    _lastChance = false;
+    _changedDuringLoad = false;
     _attempt = 0;
     _exhausted = false;
     _wantsPlay = autoPlay;
@@ -207,12 +223,10 @@ class LocalPlaybackTarget
       ..clear()
       ..addAll(tracks);
     _lastSlot = null;
-    _window = tracks.length > queueWindowThreshold
-        ? _windowAround(initialIndex)
-        : null;
-    if (_window != null) {
+    _window = _windowAround(initialIndex);
+    if (_window.length < _tracks.length) {
       debugPrint(
-        '[LocalTarget] big queue: loading a window of ${_window!.length} '
+        '[LocalTarget] big queue: loading a window of ${_window.length} '
         'around index $initialIndex',
       );
     }
@@ -233,7 +247,6 @@ class LocalPlaybackTarget
     final generation = ++_generation;
     _inFlight = generation;
     bool current() => generation == _generation;
-    final shuffleOrder = _shuffleOrder = QueueShuffleOrder();
     final clock = Stopwatch()..start();
     try {
       await _player
@@ -242,7 +255,7 @@ class LocalPlaybackTarget
             initialIndex: index,
             initialPosition: position,
             preload: true,
-            shuffleOrder: shuffleOrder,
+            shuffleOrder: DefaultShuffleOrder(),
           )
           .timeout(_loadTimeout);
       if (!current()) return false;
@@ -250,7 +263,13 @@ class LocalPlaybackTarget
         '[LocalTarget] loaded index $index in ${clock.elapsedMilliseconds}ms',
       );
       _pending = null;
+      _streak = null;
       _attempt = 0;
+      _inFlight = null;
+      if (_changedDuringLoad) {
+        _changedDuringLoad = false;
+        unawaited(_serial(_checkStep));
+      }
       return true;
     } on Object catch (error) {
       if (!current()) return false;
@@ -262,6 +281,7 @@ class LocalPlaybackTarget
                   '${clock.elapsedMilliseconds}ms: $error',
       );
       if (_player.playing) _wantsPlay = true;
+      _holdWhileRecovering();
       await _stopPlayer();
       if (!current()) return false;
       _attempt++;
@@ -290,13 +310,10 @@ class LocalPlaybackTarget
   }
 
   void _needsLoad(int index, Duration position, {int? code}) {
-    _pending = (
-      track: _sourceAt(index),
-      index: index,
-      position: position,
-    );
-    final failed = _pending?.track;
-    if (failed is UriAudioSource && StreamProxyServer.serves(failed.uri)) {
+    _pending = (index: index, position: position);
+    _streak ??= _pending;
+    final failed = _tracks.elementAtOrNull(index);
+    if (failed != null && StreamProxyServer.serves(failed.uri)) {
       _urlRound++;
       debugPrint(
         '[LocalTarget] loopback urls get a fresh round '
@@ -308,21 +325,48 @@ class LocalPlaybackTarget
       'wantsPlay=$_wantsPlay online=${_isOnline?.call()} attempt=$_attempt',
     );
     if (!_failures.isClosed) {
-      final tag = _pending?.track?.tag;
       _failures.add((
-        itemId: tag is MediaItem ? tag.id : null,
+        itemId: failed?.itemId,
         index: index,
         attempt: _attempt,
         code: code,
       ));
     }
     _syncHold();
-    _onlineSubscription ??= _onlineChanges?.call().listen((online) {
-      if (online) _restart();
-    });
+    _listenForOnline();
     if (_wantsPlay) unawaited(_recheckConnection?.call());
     _emit();
     _scheduleRetry();
+  }
+
+  void _listenForOnline() {
+    _onlineSubscription ??= _onlineChanges?.call().listen((online) {
+      if (!online || _disposed) return;
+      if (_pending != null) {
+        _restart();
+        return;
+      }
+      final gaveUpAt = _gaveUpAt;
+      if (gaveUpAt == null) return;
+      _gaveUpAt = null;
+      debugPrint(
+        '[LocalTarget] back online after giving up; '
+        'trying index ${gaveUpAt.index} once more',
+      );
+      _exhausted = false;
+      _lastChance = true;
+      _wantsPlay = true;
+      _pending = gaveUpAt;
+      _syncHold();
+      _emit();
+      _restart();
+    });
+  }
+
+  void _holdWhileRecovering() {
+    if (_wantsPlay) {
+      JustAudioBackground.holdPlayback(onCancelled: _onHoldCancelled);
+    }
   }
 
   void _syncHold() {
@@ -357,6 +401,7 @@ class LocalPlaybackTarget
     }
     final index = _state.currentIndex ?? _appIndex(_player.currentIndex) ?? 0;
     final position = _state.position;
+    _holdWhileRecovering();
     await _stopPlayer();
     if (_loading || _pending != null) return;
     _needsLoad(index, position, code: error.code);
@@ -366,6 +411,10 @@ class LocalPlaybackTarget
     _cancelRetry();
     if (_disposed || _pending == null || !_wantsPlay) return;
     final online = _isOnline?.call() ?? true;
+    if (_lastChance && _attempt > 0) {
+      _giveUp();
+      return;
+    }
     if (online && _attempt > _skipAfter && !_skipTrack()) return;
     final delay = _attempt == 0
         ? Duration.zero
@@ -387,22 +436,26 @@ class LocalPlaybackTarget
     final next = _neighbour(pending, 1);
     _attempt = 0;
     if (next == null) {
-      debugPrint('[LocalTarget] giving up: no playable track left');
-      _wantsPlay = false;
-      _syncHold();
-      _pending = null;
-      _exhausted = true;
-      _emit();
+      _giveUp();
       return false;
     }
     debugPrint('[LocalTarget] skipping track ${pending.index}, trying $next');
-    _pending = (
-      track: _sourceAt(next),
-      index: next,
-      position: Duration.zero,
-    );
+    _pending = (index: next, position: Duration.zero);
     _emit();
     return true;
+  }
+
+  void _giveUp() {
+    debugPrint('[LocalTarget] giving up: no playable track left');
+    _gaveUpAt = _lastChance ? null : _streak ?? _pending;
+    _streak = null;
+    _lastChance = false;
+    _attempt = 0;
+    _wantsPlay = false;
+    _syncHold();
+    _pending = null;
+    _exhausted = true;
+    _emit();
   }
 
   void _restart({bool interrupt = false}) {
@@ -415,31 +468,19 @@ class LocalPlaybackTarget
     final pending = _pending;
     if (_disposed || pending == null || !_wantsPlay || _loading) return;
     _cancelRetry();
-    final List<AudioSource> sources;
-    final int index;
-    if (_window != null) {
-      _window = _windowAround(pending.index);
-      sources = _windowSources();
-      index = _playerIndexOf(pending.index) ?? 0;
-    } else {
-      final fresh = [for (final source in _player.sequence) _refreshed(source)];
-      sources = fresh;
-      index = _indexOf(pending);
-      _pending = (
-        track: fresh.elementAtOrNull(index),
-        index: pending.index,
-        position: pending.position,
-      );
-    }
-    if (sources.isEmpty) {
+    if (_tracks.isEmpty) {
       _pending = null;
       _emit();
       return;
     }
+    final index = pending.index.clamp(0, _tracks.length - 1);
+    _pending = (index: index, position: pending.position);
+    _window = _windowAround(index);
+    _lastSlot = null;
     debugPrint('[LocalTarget] retrying the queue after $_attempt failure(s)');
     final loaded = await _setSources(
-      sources,
-      index: index,
+      _windowSources(),
+      index: _playerIndexOf(index) ?? 0,
       position: pending.position,
     );
     if (!loaded) return;
@@ -452,29 +493,9 @@ class LocalPlaybackTarget
     _retry = null;
   }
 
-  int _indexOf(_PendingLoad pending) {
-    final sequence = _player.sequence;
-    final track = pending.track;
-    final at = track == null ? -1 : sequence.indexOf(track);
-    if (at >= 0) return at;
-    if (sequence.isEmpty) return 0;
-    final slot = _playerIndexOf(pending.index) ?? pending.index;
-    return slot.clamp(0, sequence.length - 1);
-  }
-
-  int _pendingAppIndex(_PendingLoad pending) =>
-      _window == null ? _indexOf(pending) : pending.index;
-
-  int? _neighbour(_PendingLoad pending, int offset) {
-    if (_window != null) {
-      final next = pending.index + offset;
-      return next >= 0 && next < _tracks.length ? next : null;
-    }
-    final order = _player.effectiveIndices;
-    final at = order.indexOf(_indexOf(pending));
-    final slot = at + offset;
-    if (at < 0 || slot < 0 || slot >= order.length) return null;
-    return order[slot];
+  int? _neighbour(_Cursor pending, int offset) {
+    final next = pending.index + offset;
+    return next >= 0 && next < _tracks.length ? next : null;
   }
 
   void _repoint(int index, Duration position, String reason) {
@@ -482,11 +503,23 @@ class LocalPlaybackTarget
       '[LocalTarget] $reason while a load is pending: '
       'now index $index at ${position.inSeconds}s',
     );
-    _pending = (
-      track: _sourceAt(index),
-      index: index,
-      position: position,
+    _pending = (index: index, position: position);
+    _emit();
+    if (_wantsPlay) _restart(interrupt: true);
+  }
+
+  void _reloadHere(String reason) {
+    if (_disposed || _pending != null || _tracks.isEmpty) return;
+    final index = _state.currentIndex ?? _appIndex(_player.currentIndex) ?? 0;
+    final position = _seekingTo ?? _player.position;
+    _cancelSeek();
+    debugPrint(
+      '[LocalTarget] $reason; reloading index $index '
+      'at ${position.inSeconds}s',
     );
+    if (_player.playing) _wantsPlay = true;
+    _pending = (index: index.clamp(0, _tracks.length - 1), position: position);
+    _syncHold();
     _emit();
     if (_wantsPlay) _restart(interrupt: true);
   }
@@ -515,28 +548,6 @@ class LocalPlaybackTarget
   Uri _fresh(Uri uri) => _urlRound == 0 || !StreamProxyServer.serves(uri)
       ? uri
       : StreamProxyServer.withRound(uri, '$_urlRound');
-
-  IndexedAudioSource _refreshed(IndexedAudioSource source) {
-    if (source is! UriAudioSource) return source;
-    final uri = _fresh(source.uri);
-    if (uri == source.uri) return source;
-    return switch (source) {
-      HlsAudioSource() => HlsAudioSource(
-        uri,
-        headers: source.headers,
-        tag: source.tag,
-        duration: source.duration,
-      ),
-      ProgressiveAudioSource() => ProgressiveAudioSource(
-        uri,
-        headers: source.headers,
-        tag: source.tag,
-        duration: source.duration,
-        options: source.options,
-      ),
-      _ => source,
-    };
-  }
 
   @override
   bool streamsImprecisely(TargetTrack track) =>
@@ -631,17 +642,15 @@ class LocalPlaybackTarget
             ? '[LocalTarget] seeking in the cached file'
             : '[LocalTarget] reloading the stream with precise timing',
       );
+      final index = _appIndex(slot);
+      if (track != null && index != null) _tracks[index] = track;
       await _replaceCurrent(
         slot,
         track != null ? _audioSource(track) : _preciseCopy(source),
         position,
       );
-      final index = _appIndex(slot);
-      if (track != null && _window != null && index != null) {
-        _tracks[index] = track;
-      }
       replaced = track != null;
-    });
+    }, holdIndex: true);
     if (!identical(_seekToken, token)) return replaced;
     final resume = _cancelSeek();
     _emit();
@@ -654,18 +663,9 @@ class LocalPlaybackTarget
     AudioSource next,
     Duration position,
   ) async {
-    _holdIndex = true;
-    try {
-      _shuffleOrder.nextInsertPosition =
-          (_shuffleOrder.positionOfIndex(slot) ??
-              _shuffleOrder.lastPosition - 1) +
-          1;
-      await _player.insertAudioSource(slot + 1, next);
-      await _player.seek(position, index: slot + 1);
-      await _player.removeAudioSourceAt(slot);
-    } finally {
-      _holdIndex = false;
-    }
+    await _player.insertAudioSource(slot + 1, next);
+    await _player.seek(position, index: slot + 1);
+    await _player.removeAudioSourceAt(slot);
     _lastSlot = _player.currentIndex;
   }
 
@@ -688,6 +688,7 @@ class LocalPlaybackTarget
     }
     _wantsPlay = true;
     _exhausted = false;
+    _gaveUpAt = null;
     debugPrint(
       '[LocalTarget] play (pending=${_pending != null}, '
       'player ${_player.playerState})',
@@ -719,6 +720,7 @@ class LocalPlaybackTarget
     debugPrint('[LocalTarget] pause (pending=${_pending != null})');
     _playRequest = null;
     _wantsPlay = false;
+    _gaveUpAt = null;
     _cancelRetry();
     _syncHold();
     if (_seekingTo != null) {
@@ -734,6 +736,9 @@ class LocalPlaybackTarget
     debugPrint('[LocalTarget] stop (pending=${_pending != null})');
     _playRequest = null;
     _wantsPlay = false;
+    _gaveUpAt = null;
+    _streak = null;
+    _generation++;
     _cancelRetry();
     _cancelSeek();
     _syncHold();
@@ -745,7 +750,7 @@ class LocalPlaybackTarget
   Future<void> seek(Duration position) async {
     final pending = _pending;
     if (pending != null) {
-      _repoint(_indexOf(pending), position, 'seek');
+      _repoint(pending.index, position, 'seek');
       return;
     }
     final source = _currentSource();
@@ -767,18 +772,14 @@ class LocalPlaybackTarget
       return;
     }
     if (_cancelSeek()) unawaited(_fade.play());
-    if (_window == null) {
-      await _player.seek(Duration.zero, index: index);
-      return;
-    }
     await _serial(() async {
       final slot = _playerIndexOf(index);
-      if (slot != null) {
-        await _player.seek(Duration.zero, index: slot);
+      if (slot == null) {
+        await _rewindowNow(index, Duration.zero);
         return;
       }
-      await _rewindowNow(index, Duration.zero);
-    });
+      await _player.seek(Duration.zero, index: slot).timeout(_editTimeout);
+    }, bounded: false);
   }
 
   @override
@@ -790,14 +791,10 @@ class LocalPlaybackTarget
       return;
     }
     if (_cancelSeek()) unawaited(_fade.play());
-    if (_window == null) {
-      await _player.seekToNext();
-      return;
-    }
     await _serial(() async {
       await _slide();
       await _player.seekToNext();
-    });
+    }, holdIndex: true);
   }
 
   @override
@@ -808,261 +805,252 @@ class LocalPlaybackTarget
       final restart =
           previous == null || pending.position > const Duration(seconds: 3);
       _repoint(
-        restart ? _pendingAppIndex(pending) : previous,
+        restart ? pending.index : previous,
         Duration.zero,
         'previous',
       );
       return;
     }
     if (_cancelSeek()) unawaited(_fade.play());
-    if (_window == null) {
-      await _player.smartSeekToPrevious();
-      return;
-    }
-    await _serial(() async {
-      await _slide();
-      await _player.smartSeekToPrevious();
-    });
-  }
-
-  @override
-  Future<void> move(int from, int to) async {
-    final window = _window;
-    if (window == null) return _player.moveAudioSource(from, to);
-    await _serial(() async {
-      if (from < 0 ||
-          from >= _tracks.length ||
-          to < 0 ||
-          to >= _tracks.length) {
-        debugPrint('[LocalTarget] queue is out of step; leaving it alone');
-        return;
-      }
-      final fromSlot = window.indexOf(from);
-      final toSlot = window.indexOf(to);
-      _tracks.insert(to, _tracks.removeAt(from));
-      for (var slot = 0; slot < window.length; slot++) {
-        final index = window[slot];
-        if (index == from) {
-          window[slot] = to;
-        } else if (from < index && index <= to) {
-          window[slot] = index - 1;
-        } else if (to <= index && index < from) {
-          window[slot] = index + 1;
+    await _serial(
+      () async {
+        if (_wrapped &&
+            _player.currentIndex == 0 &&
+            _player.position <= const Duration(seconds: 3)) {
+          await _rewindowNow(_tracks.length - 2, Duration.zero);
+          if (!_player.playing) await _fade.play();
+          return;
         }
-      }
-      if (fromSlot >= 0 && toSlot >= 0) {
-        await _player.moveAudioSource(fromSlot, toSlot);
-        window.sort();
-      } else if (fromSlot >= 0 || toSlot >= 0) {
-        await _rebuildAroundCurrent();
-      }
-    });
-    _emitRemapped();
+        await _slide().timeout(_editTimeout);
+        await _player.smartSeekToPrevious().timeout(_editTimeout);
+      },
+      holdIndex: true,
+      bounded: false,
+    );
   }
 
   @override
-  Future<void> remove(int index) async {
-    final window = _window;
-    if (window == null) return _player.removeAudioSourceAt(index);
-    await _serial(() async {
-      if (index < 0 || index >= _tracks.length) return;
-      _tracks.removeAt(index);
-      final slot = window.indexOf(index);
-      if (slot >= 0) {
-        await _player.removeAudioSourceAt(slot);
-        window.removeAt(slot);
-      }
-      for (var i = 0; i < window.length; i++) {
-        if (window[i] > index) window[i] = window[i] - 1;
-      }
-      final pending = _pending;
-      if (pending != null && pending.index > index) {
-        _pending = (
-          track: pending.track,
-          index: pending.index - 1,
-          position: pending.position,
-        );
-      }
-    });
-    _emitRemapped();
-  }
-
-  @override
-  Future<void> insertAll(
-    int index,
-    List<TargetTrack> tracks, {
-    bool playNext = false,
-  }) async {
-    if (tracks.isEmpty) return;
-    if (_window == null) {
-      _placeShuffled(playNext: playNext);
-      await _player.insertAudioSources(index, [
-        for (final track in tracks) _audioSource(track),
-      ]);
+  Future<void> move(int from, int to) => _serial(() async {
+    if (from < 0 || from >= _tracks.length || to < 0 || to >= _tracks.length) {
+      debugPrint('[LocalTarget] move $from → $to is outside the queue');
       return;
     }
-    for (var offset = 0; offset < tracks.length; offset++) {
-      await insert(index + offset, tracks[offset], playNext: playNext);
+    if (from == to) return;
+    final wrapped = _wrapped;
+    final window = _window;
+    final fromSlot = window.indexOf(from);
+    final toSlot = window.indexOf(to);
+    _tracks.insert(to, _tracks.removeAt(from));
+    for (var slot = 0; slot < window.length; slot++) {
+      final index = window[slot];
+      if (index == from) {
+        window[slot] = to;
+      } else if (from < index && index <= to) {
+        window[slot] = index - 1;
+      } else if (to <= index && index < from) {
+        window[slot] = index + 1;
+      }
     }
-  }
+    if (!wrapped) window.sort();
+    _shiftCursor((index) {
+      if (index == from) return to;
+      if (from < index && index <= to) return index - 1;
+      if (to <= index && index < from) return index + 1;
+      return index;
+    });
+    if (!_editsPlayer(wrapped: wrapped)) return;
+    if (fromSlot >= 0 && toSlot >= 0) {
+      await _player.moveAudioSource(fromSlot, toSlot);
+    } else if (fromSlot >= 0 || toSlot >= 0) {
+      await _rebuildAroundCurrent();
+      return;
+    }
+    await _checkStep();
+  }, holdIndex: true);
 
-  void _placeShuffled({required bool playNext}) {
-    if (!_player.shuffleModeEnabled) return;
-    final current = _player.currentIndex;
-    _shuffleOrder.nextInsertPosition = playNext && current != null
-        ? _shuffleOrder.positionAfterIndex(current)
-        : _shuffleOrder.lastPosition;
-  }
+  @override
+  Future<void> remove(int index) => _serial(() async {
+    if (index < 0 || index >= _tracks.length) {
+      debugPrint('[LocalTarget] remove $index is outside the queue');
+      return;
+    }
+    _tracks.removeAt(index);
+    final window = _window;
+    final slot = window.indexOf(index);
+    if (slot >= 0) window.removeAt(slot);
+    for (var i = 0; i < window.length; i++) {
+      if (window[i] > index) window[i] = window[i] - 1;
+    }
+    if (_tracks.isEmpty) {
+      _pending = null;
+      _streak = null;
+    } else {
+      _shiftCursor(
+        (pending) => (pending > index ? pending - 1 : pending).clamp(
+          0,
+          _tracks.length - 1,
+        ),
+      );
+    }
+    if (!_editsPlayer()) return;
+    if (slot >= 0) await _player.removeAudioSourceAt(slot);
+    await _checkStep();
+  }, holdIndex: true);
 
   @override
   Future<void> insert(
     int index,
     TargetTrack track, {
     bool playNext = false,
-  }) async {
-    final window = _window;
-    if (window == null) {
-      _placeShuffled(playNext: playNext);
-      await _player.insertAudioSource(index, _audioSource(track));
-      return;
-    }
-    await _serial(() async {
-      if (index < 0 || index > _tracks.length) return;
-      final first = window.first;
-      final last = window.last;
-      _tracks.insert(index, track);
-      for (var i = 0; i < window.length; i++) {
-        if (window[i] >= index) window[i] = window[i] + 1;
-      }
-      final pending = _pending;
-      if (pending != null && pending.index >= index) {
-        _pending = (
-          track: pending.track,
-          index: pending.index + 1,
-          position: pending.position,
-        );
-      }
-      if (index < first || index > last + 1) return;
-      final slot = index - first;
-      await _player.insertAudioSource(slot, _audioSource(track));
-      window.insert(slot, index);
-    });
-    _emitRemapped();
-  }
+  }) => insertAll(index, [track], playNext: playNext);
 
-  void _emitRemapped() {
-    if (!_disposed) _emit();
+  @override
+  Future<void> insertAll(
+    int index,
+    List<TargetTrack> tracks, {
+    bool playNext = false,
+  }) {
+    if (tracks.isEmpty) return Future<void>.value();
+    return _serial(() async {
+      if (index < 0 || index > _tracks.length) {
+        debugPrint('[LocalTarget] insert at $index is outside the queue');
+        return;
+      }
+      final count = tracks.length;
+      final wrapped = _wrapped;
+      final window = _window;
+      final inside =
+          window.isNotEmpty &&
+          index >= window.first &&
+          index <= window.last + 1;
+      _tracks.insertAll(index, tracks);
+      for (var i = 0; i < window.length; i++) {
+        if (window[i] >= index) window[i] = window[i] + count;
+      }
+      _shiftCursor((pending) => pending >= index ? pending + count : pending);
+      if (wrapped) {
+        _editsPlayer(wrapped: true);
+        return;
+      }
+      if (!inside) return;
+      final slot = index - window.first;
+      window.insertAll(slot, [for (var i = 0; i < count; i++) index + i]);
+      if (!_editsPlayer()) return;
+      await _player.insertAudioSources(slot, [
+        for (final track in tracks) _audioSource(track),
+      ]);
+      await _checkStep();
+    }, holdIndex: true);
   }
 
   @override
   Future<void> replaceAroundCurrent(
     int currentIndex,
     List<TargetTrack> upcoming,
-  ) async {
-    if (_window != null) {
-      await _serial(() async {
-        final current = _tracks.elementAtOrNull(currentIndex);
-        if (current == null) {
-          debugPrint('[LocalTarget] queue is out of step; leaving it alone');
-          return;
-        }
-        _tracks
-          ..clear()
-          ..add(current)
-          ..addAll(upcoming);
-        await _rebuildAroundCurrent(appIndex: 0);
-      });
+  ) => _serial(() async {
+    final current = _tracks.elementAtOrNull(currentIndex);
+    if (current == null) {
+      debugPrint(
+        '[LocalTarget] replacing around $currentIndex, which the queue '
+        'does not have',
+      );
       return;
     }
-    final length = _player.sequence.length;
-    if (currentIndex < 0 || currentIndex >= length) {
-      debugPrint('[LocalTarget] queue is out of step; leaving it alone');
+    _tracks
+      ..clear()
+      ..add(current)
+      ..addAll(upcoming);
+    _shiftCursor((_) => 0);
+    if (!_editsPlayer()) {
+      _window = _windowAround(0);
       return;
     }
-
-    if (currentIndex + 1 < length) {
-      await _player.removeAudioSourceRange(currentIndex + 1, length);
-    }
-    await _removeHead(currentIndex, current: currentIndex);
-    if (upcoming.isEmpty) return;
-    _shuffleOrder.nextInsertPosition = _shuffleOrder.lastPosition;
-    await _player.addAudioSources([
-      for (final track in upcoming) _audioSource(track),
-    ]);
-  }
+    await _rebuildAroundCurrent(appIndex: 0);
+  }, holdIndex: true);
 
   @override
   Future<void> reorder(
     List<TargetTrack> tracks, {
     required List<int> order,
     required int currentIndex,
-  }) async {
-    if (_window != null) {
-      await _serial(() async {
-        if (order.length != _tracks.length) {
-          debugPrint(
-            '[LocalTarget] queue is out of step; leaving its order alone',
-          );
-          return;
-        }
-        _tracks
-          ..clear()
-          ..addAll(tracks);
-        await _rebuildAroundCurrent(appIndex: currentIndex);
-      });
+  }) => _serial(() async {
+    if (order.length != _tracks.length) {
+      debugPrint(
+        '[LocalTarget] reorder of ${order.length} for a queue of '
+        '${_tracks.length}; taking the new order as given',
+      );
+    }
+    _tracks
+      ..clear()
+      ..addAll(tracks);
+    _shiftCursor((_) => currentIndex.clamp(0, max(0, tracks.length - 1)));
+    if (!_editsPlayer()) {
+      _window = _windowAround(currentIndex);
       return;
     }
-    if (order.length != _player.sequence.length) {
-      debugPrint('[LocalTarget] queue is out of step; leaving its order alone');
-      return;
-    }
-
-    final positions = [...order];
-    for (var slot = 0; slot < positions.length; slot++) {
-      final from = positions[slot];
-      if (from == slot) continue;
-      await _player.moveAudioSource(from, slot);
-      for (var rest = slot + 1; rest < positions.length; rest++) {
-        final position = positions[rest];
-        if (position >= slot && position < from) positions[rest] = position + 1;
-      }
-      positions[slot] = slot;
-    }
-  }
+    await _rebuildAroundCurrent(appIndex: currentIndex);
+  }, holdIndex: true);
 
   @override
-  Future<void> replace(int index, TargetTrack track) async {
-    if (_window != null) {
-      await _serial(() async {
-        if (index >= 0 && index < _tracks.length) _tracks[index] = track;
-        await _replaceSlot(index, track);
-      });
+  Future<void> replace(int index, TargetTrack track) => _serial(() async {
+    if (index < 0 || index >= _tracks.length) {
+      debugPrint('[LocalTarget] replace $index is outside the queue');
       return;
     }
-    await _replaceSlot(index, track);
-  }
-
-  Future<void> _replaceSlot(int index, TargetTrack track) async {
+    _tracks[index] = track;
+    final pending = _pending;
+    if (pending != null) {
+      if (pending.index == index) _restart(interrupt: true);
+      return;
+    }
+    if (!_editsPlayer()) return;
     final slot = _playerIndexOf(index);
     if (slot == null) return;
-    if (slot < 0 || slot >= _player.sequence.length) {
-      debugPrint('[LocalTarget] queue is out of step; skipping a replacement');
-      return;
-    }
-
-    final position = _shuffleOrder.positionOfIndex(slot);
-    final pending = _pending;
-    final replacesPending = pending != null && slot == _indexOf(pending);
     await _player.removeAudioSourceAt(slot);
-    _shuffleOrder.nextInsertPosition = position;
     await _player.insertAudioSource(slot, _audioSource(track));
-    if (!replacesPending) return;
-    _pending = (
-      track: _player.sequence.elementAtOrNull(slot),
-      index: index,
-      position: pending.position,
-    );
-    _restart();
+    await _checkStep();
+  });
+
+  bool _editsPlayer({bool wrapped = false}) {
+    if (_pending != null) return false;
+    if (_loading) {
+      _changedDuringLoad = true;
+      return false;
+    }
+    if (wrapped) {
+      _reloadHere('the queue changed while it wrapped around');
+      return false;
+    }
+    return true;
+  }
+
+  void _shiftCursor(int Function(int index) shift) {
+    final pending = _pending;
+    if (pending != null) {
+      _pending = (index: shift(pending.index), position: pending.position);
+    }
+    final current = _state.currentIndex;
+    if (current != null && _tracks.isNotEmpty) {
+      _state = _state.copyWith(currentIndex: shift(current));
+    }
+  }
+
+  bool _inStep() {
+    final sequence = _player.sequence;
+    if (sequence.length != _window.length) return false;
+    for (var slot = 0; slot < sequence.length; slot++) {
+      final tag = sequence[slot].tag;
+      final index = _window[slot];
+      if (index >= _tracks.length) return false;
+      if (tag is! MediaItem || tag.id != _tracks[index].itemId) return false;
+    }
+    return true;
+  }
+
+  Future<void> _checkStep() async {
+    if (_disposed || !_healthy || _window.isEmpty) return;
+    if (_inStep()) return;
+    _reloadHere('the player queue no longer matches the app queue');
   }
 
   @override
@@ -1075,6 +1063,7 @@ class LocalPlaybackTarget
   Future<void> dispose() async {
     _disposed = true;
     _idleStop?.cancel();
+    _stallCheck?.cancel();
     _cancelRetry();
     await _onlineSubscription?.cancel();
     for (final subscription in _subscriptions) {
@@ -1106,6 +1095,48 @@ class LocalPlaybackTarget
     });
   }
 
+  void _watchForStall(PlayerState playerState) {
+    final waiting =
+        playerState.playing &&
+        (playerState.processingState == ProcessingState.buffering ||
+            playerState.processingState == ProcessingState.loading);
+    if (!waiting) {
+      _stallCheck?.cancel();
+      _stallCheck = null;
+      _stallMark = null;
+      return;
+    }
+    _stallCheck ??= Timer.periodic(_stallTimeout ~/ 4, (_) => _checkStall());
+  }
+
+  void _checkStall() {
+    if (_disposed || !_healthy || _seekingTo != null) {
+      _stallMark = null;
+      return;
+    }
+    final position = _player.position;
+    final buffered = _player.bufferedPosition;
+    final mark = _stallMark;
+    if (mark == null ||
+        mark.position != position ||
+        mark.buffered != buffered) {
+      _stallMark = (
+        position: position,
+        buffered: buffered,
+        since: DateTime.now(),
+      );
+      return;
+    }
+    if (DateTime.now().difference(mark.since) < _stallTimeout) return;
+    _stallMark = null;
+    _stallCheck?.cancel();
+    _stallCheck = null;
+    _reloadHere(
+      'stalled for ${_stallTimeout.inSeconds}s at '
+      '${position.inSeconds}s with nothing buffered',
+    );
+  }
+
   String _originOf(TargetTrack? track) {
     final uri = track?.uri;
     if (uri == null) return 'nothing';
@@ -1124,6 +1155,10 @@ class LocalPlaybackTarget
     _emit();
   }
 
+  void _emitRemapped() {
+    if (!_disposed) _emit();
+  }
+
   void _emit() {
     if (_controller.isClosed) return;
     _sincePositionEmit
@@ -1137,7 +1172,7 @@ class LocalPlaybackTarget
                 ? PlaybackStatus.buffering
                 : PlaybackStatus.paused,
             position: pending.position,
-            currentIndex: _pendingAppIndex(pending),
+            currentIndex: pending.index,
           )
         : _seekingTo != null
         ? TargetPlaybackState(
@@ -1165,42 +1200,80 @@ class LocalPlaybackTarget
   int? _appIndex(int? slot) {
     if (slot == null) return null;
     final window = _window;
-    if (window == null) return slot;
-    return slot < window.length ? window[slot] : null;
+    return slot >= 0 && slot < window.length ? window[slot] : null;
   }
 
   int? _playerIndexOf(int index) {
-    final window = _window;
-    if (window == null) return index;
-    final slot = window.indexOf(index);
+    final slot = _window.indexOf(index);
     return slot < 0 ? null : slot;
   }
 
-  IndexedAudioSource? _sourceAt(int index) {
-    final slot = _playerIndexOf(index);
-    return slot == null ? null : _player.sequence.elementAtOrNull(slot);
+  bool get _wholeQueue => _tracks.length <= queueWindowThreshold;
+
+  bool get _wrapped => _window.length > 1 && _window.first > _window.last;
+
+  void _onLoopMode(LoopMode mode) {
+    if (_disposed || _wholeQueue || !_healthy || _window.isEmpty) return;
+    if (mode == LoopMode.all) {
+      if (!_wrapped) unawaited(_serial(_slide, holdIndex: true));
+      return;
+    }
+    if (_wrapped) unawaited(_serial(_unwrapTail, holdIndex: true));
+  }
+
+  Future<void> _unwrapTail() async {
+    final window = _window;
+    if (!_wrapped || !_healthy) return;
+    if (_player.currentIndex != 0) {
+      _reloadHere('repeat turned off while the queue wrapped around');
+      return;
+    }
+    final end = window.length;
+    window.removeRange(1, end);
+    await _player.removeAudioSourceRange(1, end);
+    await _checkStep();
   }
 
   List<int> _windowAround(int index) {
     final length = _tracks.length;
     if (length == 0) return [];
+    if (_wholeQueue) return [for (var i = 0; i < length; i++) i];
     final at = index.clamp(0, length - 1);
     final start = (at - queueWindowBehind).clamp(0, length);
     final end = (at + queueWindowAhead + 1).clamp(0, length);
     return [for (var i = start; i < end; i++) i];
   }
 
-  List<AudioSource> _windowSources() {
-    final window = _window;
-    if (window == null) {
-      return [for (final track in _tracks) _audioSource(track)];
-    }
-    return [for (final index in window) _audioSource(_tracks[index])];
-  }
+  List<AudioSource> _windowSources() => [
+    for (final index in _window) _audioSource(_tracks[index]),
+  ];
 
-  Future<void> _serial(Future<void> Function() action) {
-    final run = _windowOps.then((_) => action()).catchError((Object error) {
-      debugPrint('[LocalTarget] queue window update failed: $error');
+  Future<void> _serial(
+    Future<void> Function() action, {
+    bool holdIndex = false,
+    bool bounded = true,
+  }) {
+    final run = _windowOps.then((_) async {
+      if (_disposed) return;
+      if (holdIndex) _holdIndex = true;
+      try {
+        final work = action();
+        await (bounded ? work.timeout(_editTimeout) : work);
+      } on TimeoutException {
+        debugPrint(
+          '[LocalTarget] a queue update gave no answer in '
+          '${_editTimeout.inSeconds}s',
+        );
+        _reloadHere('a queue update hung');
+      } on Object catch (error) {
+        debugPrint('[LocalTarget] a queue update failed: $error');
+        _reloadHere('a queue update failed');
+      } finally {
+        if (holdIndex) {
+          _holdIndex = false;
+          _emitRemapped();
+        }
+      }
     });
     _windowOps = run;
     return run;
@@ -1210,23 +1283,22 @@ class LocalPlaybackTarget
     final window = _window;
     final previous = _lastSlot;
     _lastSlot = slot;
-    if (window == null || slot == null) return;
+    if (slot == null || window.isEmpty || !_healthy) return;
     if (slot == 0 &&
         previous == window.length - 1 &&
         window.first > 0 &&
         window.length < _tracks.length &&
         _player.loopMode == LoopMode.all) {
-      unawaited(_rewindow(0, Duration.zero));
+      unawaited(
+        _serial(() => _rewindowNow(0, Duration.zero), bounded: false),
+      );
       return;
     }
-    unawaited(_serial(_slide));
+    unawaited(_serial(_slide, holdIndex: true));
   }
 
-  Future<void> _rewindow(int index, Duration position) =>
-      _serial(() => _rewindowNow(index, position));
-
   Future<void> _rewindowNow(int index, Duration position) async {
-    if (_window == null || _tracks.isEmpty) return;
+    if (_tracks.isEmpty) return;
     final wantsPlay = _player.playing;
     _window = _windowAround(index);
     _lastSlot = null;
@@ -1241,10 +1313,61 @@ class LocalPlaybackTarget
 
   Future<void> _slide() async {
     final window = _window;
-    if (window == null || _disposed || _loading || _pending != null) return;
+    if (_disposed || !_healthy || window.isEmpty) return;
     var slot = _player.currentIndex;
     if (slot == null || slot >= window.length) return;
     final length = _tracks.length;
+
+    if (_wholeQueue) {
+      final tail = [for (var i = window.last + 1; i < length; i++) i];
+      if (tail.isNotEmpty) {
+        window.addAll(tail);
+        await _player.addAudioSources([
+          for (final index in tail) _audioSource(_tracks[index]),
+        ]);
+      }
+      final head = [for (var i = 0; i < window.first; i++) i];
+      if (head.isNotEmpty) {
+        window.insertAll(0, head);
+        await _player.insertAudioSources(0, [
+          for (final index in head) _audioSource(_tracks[index]),
+        ]);
+      }
+      await _checkStep();
+      return;
+    }
+
+    if (_wrapped) {
+      if (slot == 0) {
+        await _checkStep();
+        return;
+      }
+      window.removeAt(0);
+      await _removeHead(1, current: slot);
+      slot -= 1;
+    }
+
+    if (_player.loopMode == LoopMode.all &&
+        slot == window.length - 1 &&
+        window[slot] == length - 1 &&
+        window.first > 0) {
+      final head = [
+        for (var i = 0; i < min(queueWindowAhead, length - 1); i++) i,
+      ];
+      debugPrint(
+        '[LocalTarget] last track of the queue with repeat on; '
+        'queueing the first ${head.length} after it',
+      );
+      window
+        ..removeRange(0, slot)
+        ..addAll(head);
+      await _removeHead(slot, current: slot);
+      await _player.addAudioSources([
+        for (final index in head) _audioSource(_tracks[index]),
+      ]);
+      await _checkStep();
+      return;
+    }
 
     final ahead = window.length - 1 - slot;
     if (ahead < queueWindowMargin && window.last + 1 < length) {
@@ -1256,10 +1379,10 @@ class LocalPlaybackTarget
         )
           i,
       ];
+      window.addAll(next);
       await _player.addAudioSources([
         for (final index in next) _audioSource(_tracks[index]),
       ]);
-      window.addAll(next);
     }
 
     if (slot < queueWindowMargin && window.first > 0) {
@@ -1268,40 +1391,27 @@ class LocalPlaybackTarget
         window.first,
       );
       final previous = [for (var i = first; i < window.first; i++) i];
-      _holdIndex = true;
-      try {
-        await _player.insertAudioSources(0, [
-          for (final index in previous) _audioSource(_tracks[index]),
-        ]);
-        window.insertAll(0, previous);
-        slot += previous.length;
-      } finally {
-        _holdIndex = false;
-      }
-      _emit();
+      window.insertAll(0, previous);
+      await _player.insertAudioSources(0, [
+        for (final index in previous) _audioSource(_tracks[index]),
+      ]);
+      slot += previous.length;
     }
 
     final drop = slot - queueWindowBehind;
     if (drop > queueWindowMargin) {
-      _holdIndex = true;
-      try {
-        await _removeHead(drop, current: slot);
-        window.removeRange(0, drop);
-        slot -= drop;
-      } finally {
-        _holdIndex = false;
-      }
-      _emit();
+      window.removeRange(0, drop);
+      await _removeHead(drop, current: slot);
+      slot -= drop;
     }
 
     final excess = window.length - 1 - slot - queueWindowAhead;
     if (excess > queueWindowMargin) {
-      await _player.removeAudioSourceRange(
-        window.length - excess,
-        window.length,
-      );
-      window.removeRange(window.length - excess, window.length);
+      final end = window.length;
+      window.removeRange(end - excess, end);
+      await _player.removeAudioSourceRange(end - excess, end);
     }
+    await _checkStep();
   }
 
   Future<void> _removeHead(int count, {required int current}) async {
@@ -1319,16 +1429,17 @@ class LocalPlaybackTarget
 
   Future<void> _rebuildAroundCurrent({int? appIndex}) async {
     final window = _window;
-    if (window == null) return;
     final slot = _player.currentIndex;
     final length = _player.sequence.length;
     if (slot == null || slot >= length || slot >= window.length) {
       _window = _windowAround(appIndex ?? 0);
-      await _setSources(
-        _windowSources(),
-        index: _playerIndexOf(appIndex ?? 0) ?? 0,
-        position: Duration.zero,
-      );
+      _pending = (index: appIndex ?? 0, position: Duration.zero);
+      _syncHold();
+      _emit();
+      if (_wantsPlay || _player.playing) {
+        _wantsPlay = true;
+        _restart(interrupt: true);
+      }
       return;
     }
     final current = appIndex ?? window[slot];
@@ -1336,28 +1447,23 @@ class LocalPlaybackTarget
     final at = next.indexOf(current);
     final before = next.sublist(0, at);
     final after = next.sublist(at + 1);
-    _holdIndex = true;
-    try {
-      if (slot + 1 < length) {
-        await _player.removeAudioSourceRange(slot + 1, length);
-      }
-      await _removeHead(slot, current: slot);
-      if (before.isNotEmpty) {
-        await _player.insertAudioSources(0, [
-          for (final index in before) _audioSource(_tracks[index]),
-        ]);
-      }
-      if (after.isNotEmpty) {
-        await _player.addAudioSources([
-          for (final index in after) _audioSource(_tracks[index]),
-        ]);
-      }
-      _window = next;
-      _lastSlot = _player.currentIndex;
-    } finally {
-      _holdIndex = false;
+    _window = next;
+    _lastSlot = before.length;
+    if (slot + 1 < length) {
+      await _player.removeAudioSourceRange(slot + 1, length);
     }
-    _emit();
+    await _removeHead(slot, current: slot);
+    if (before.isNotEmpty) {
+      await _player.insertAudioSources(0, [
+        for (final index in before) _audioSource(_tracks[index]),
+      ]);
+    }
+    if (after.isNotEmpty) {
+      await _player.addAudioSources([
+        for (final index in after) _audioSource(_tracks[index]),
+      ]);
+    }
+    await _checkStep();
   }
 
   PlaybackStatus _statusOf(PlayerState playerState) {

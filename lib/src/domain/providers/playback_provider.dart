@@ -306,9 +306,10 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     if (itemId == null || _localSongIds.contains(itemId)) return;
 
     var index = failure.index;
-    if (_tracks.elementAtOrNull(index)?.itemId != itemId) {
+    if (index < 0 || _tracks.elementAtOrNull(index)?.itemId != itemId) {
       index = _tracks.indexWhere((track) => track.itemId == itemId);
     }
+    if (index < 0) return;
     final track = _tracks.elementAtOrNull(index);
     if (track == null || track.isLocalFile || !track.isHls) return;
 
