@@ -134,7 +134,7 @@ class CarContent {
   }) async {
     if (!isSignedIn) return const [];
     final client = _ref.read(mediaServerClientProvider);
-    final libraryId = _ref.read(currentLibraryProvider).valueOrNull?.id;
+    final libraryId = _ref.read(currentLibraryProvider).valueOrNull.queryId;
     final recent = await _fetch(
       () => client.getLatestAlbums(libraryId: libraryId, limit: limit),
     );
@@ -150,7 +150,7 @@ class CarContent {
       return const [];
     }
     final client = _ref.read(mediaServerClientProvider);
-    final libraryId = _ref.read(currentLibraryProvider).valueOrNull?.id;
+    final libraryId = _ref.read(currentLibraryProvider).valueOrNull.queryId;
     final albums = await _fetch(
       () => client.getRecentlyPlayedAlbums(libraryId: libraryId, limit: limit),
     );
@@ -234,7 +234,7 @@ class CarContent {
     }
 
     final client = _ref.read(mediaServerClientProvider);
-    final libraryId = _ref.read(currentLibraryProvider).valueOrNull?.id;
+    final libraryId = _ref.read(currentLibraryProvider).valueOrNull.queryId;
     final itemSort = filter.orderBy.itemSort;
     final direction = sortDirectionOf(descending: filter.desc);
     final term = query.trim();
@@ -349,7 +349,7 @@ class CarContent {
     if (term.isEmpty || !isSignedIn) return const CarSearchResults();
 
     final client = _ref.read(mediaServerClientProvider);
-    final libraryId = _ref.read(currentLibraryProvider).valueOrNull?.id;
+    final libraryId = _ref.read(currentLibraryProvider).valueOrNull.queryId;
     final results = await Future.wait([
       _fetch(() async {
         final resp = await client.searchAlbums(

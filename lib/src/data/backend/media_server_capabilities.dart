@@ -15,6 +15,7 @@ class MediaServerCapabilities {
     this.songScanSorts = const {},
     this.songArtistFilter = false,
     this.songPlayedFilter = false,
+    this.multiLibrarySelection = false,
   });
 
   final bool lyrics;
@@ -29,6 +30,7 @@ class MediaServerCapabilities {
   final Set<ItemSort> songScanSorts;
   final bool songArtistFilter;
   final bool songPlayedFilter;
+  final bool multiLibrarySelection;
 
   MediaServerCapabilities copyWith({
     bool? lyrics,
@@ -43,6 +45,7 @@ class MediaServerCapabilities {
     Set<ItemSort>? songScanSorts,
     bool? songArtistFilter,
     bool? songPlayedFilter,
+    bool? multiLibrarySelection,
   }) => MediaServerCapabilities(
     lyrics: lyrics ?? this.lyrics,
     similarAlbums: similarAlbums ?? this.similarAlbums,
@@ -56,5 +59,6 @@ class MediaServerCapabilities {
     songScanSorts: songScanSorts ?? this.songScanSorts,
     songArtistFilter: songArtistFilter ?? this.songArtistFilter,
     songPlayedFilter: songPlayedFilter ?? this.songPlayedFilter,
+    multiLibrarySelection: multiLibrarySelection ?? this.multiLibrarySelection,
   );
 }

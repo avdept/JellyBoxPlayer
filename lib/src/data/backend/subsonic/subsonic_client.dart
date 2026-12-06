@@ -46,6 +46,7 @@ class SubsonicClient implements MediaServerClient {
     SubsonicEnvelopeInterceptor.install(dio);
   }
 
+  static const navidromeServerType = 'navidrome';
   static const songLyricsExtension = 'songLyrics';
   static const topSongsByArtistIdExtension = 'topSongsByArtistId';
   static const playbackReportExtension = 'playbackReport';
@@ -80,6 +81,7 @@ class SubsonicClient implements MediaServerClient {
 
   Set<String>? _extensionNamesCache;
   Future<Set<String>>? _extensionsInFlight;
+  String? _serverType;
   DateTime? _extensionsFailedAt;
   MediaServerCapabilities? _resolved;
   final _artistIndex =
@@ -97,6 +99,7 @@ class SubsonicClient implements MediaServerClient {
     if (extensions == null) return capabilities;
     return _resolved = _baseCapabilities.copyWith(
       lyrics: extensions.contains(songLyricsExtension),
+      multiLibrarySelection: _serverType == navidromeServerType,
     );
   }
 
@@ -110,9 +113,12 @@ class SubsonicClient implements MediaServerClient {
     }
     final inFlight = _extensionsInFlight ??= _api
         .getOpenSubsonicExtensions()
-        .then(
-          (extensions) => {for (final extension in extensions) extension.name},
-        );
+        .then((response) {
+          _serverType = response.serverType?.toLowerCase();
+          return {
+            for (final extension in response.extensions) extension.name,
+          };
+        });
     try {
       return _extensionNamesCache = await inFlight;
     } on Object {

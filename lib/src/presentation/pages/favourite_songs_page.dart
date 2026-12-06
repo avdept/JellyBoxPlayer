@@ -124,7 +124,7 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
             item: liked,
             songs: () => fetchAllFavouriteSongs(
               ref.read(mediaServerClientProvider),
-              libraryId: ref.read(currentLibraryProvider).valueOrNull?.id,
+              libraryId: ref.read(currentLibraryProvider).valueOrNull.queryId,
               sort: filter.orderBy.itemSort,
               direction: sortDirectionOf(descending: filter.desc),
             ),

@@ -1902,7 +1902,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   }
 
   String? get _currentLibraryId =>
-      _ref.read(currentLibraryProvider).valueOrNull?.id;
+      _ref.read(currentLibraryProvider).valueOrNull.queryId;
 
   Future<void> _clearResumePoint(String? sourceId) async {
     if (sourceId == null) return;

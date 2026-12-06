@@ -26,7 +26,10 @@ class TvLibrarySelector extends ConsumerWidget {
     final chosen = await showDialog<LibraryItem>(
       context: context,
       builder: (context) => _LibraryDialog(
-        libraries: libraries,
+        libraries: LibrarySelection.choices(
+          libraries,
+          includeAll: ref.read(settingProvider(AppSetting.allLibrariesChoice)),
+        ),
         currentId: currentId,
       ),
     );

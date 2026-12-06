@@ -104,7 +104,7 @@ class SetPlaybackNotifier extends StateNotifier<String?> {
           .read(mediaServerClientProvider)
           .getSongsOfSet(
             LibraryQuery(
-              libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+              libraryId: _ref.read(currentLibraryProvider).valueOrNull.queryId,
               genreIds: [genre.id],
               sort: ItemSort.random,
               limit: _setSongsLimit,
@@ -171,7 +171,10 @@ class SetPlaybackNotifier extends StateNotifier<String?> {
             .read(mediaServerClientProvider)
             .getAllSongs(
               LibraryQuery(
-                libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+                libraryId: _ref
+                    .read(currentLibraryProvider)
+                    .valueOrNull
+                    .queryId,
                 sort: likedSongsSortField(
                   _ref.read(serverCapabilitiesProvider),
                 ).itemSort,

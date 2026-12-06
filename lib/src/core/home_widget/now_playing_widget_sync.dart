@@ -127,7 +127,10 @@ class NowPlayingWidgetSync {
           .timeout(const Duration(seconds: 10), onTimeout: () => null);
       return await ref
           .read(mediaServerClientProvider)
-          .getRecentlyPlayedAlbums(libraryId: current?.id, limit: recentCount);
+          .getRecentlyPlayedAlbums(
+            libraryId: current.queryId,
+            limit: recentCount,
+          );
     } finally {
       library.close();
     }

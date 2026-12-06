@@ -15,6 +15,7 @@ import 'package:jplayer/src/domain/providers/item_list_providers.dart';
 import 'package:jplayer/src/domain/providers/items_filter_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:jplayer/src/providers/base_url_provider.dart';
 
 import '../../provider_container.dart';
 
@@ -32,14 +33,18 @@ void main() {
     registerFallbackValue(ItemKind.album);
   });
 
-  ProviderContainer containerWith({required bool isOffline}) {
+  ProviderContainer containerWith({
+    required bool isOffline,
+    bool signedIn = true,
+  }) {
     final library = MockCurrentLibraryNotifier();
     when(library.build).thenReturn(null);
     final container = createProviderContainer(
       overrides: [
         mediaServerClientProvider.overrideWithValue(mockApi),
+        baseUrlProvider.overrideWith((_) => 'http://jellyfin.local'),
         currentUserProvider.overrideWith(
-          (_) => const User(userId: 'user-1', token: 'token'),
+          (_) => signedIn ? const User(userId: 'user-1', token: 'token') : null,
         ),
         isOfflineProvider.overrideWithValue(isOffline),
         currentLibraryProvider.overrideWith(() => library),
@@ -108,6 +113,19 @@ void main() {
       verifyZeroInteractions(mockApi);
     });
 
+    test('- asks the server nothing while signed out', () async {
+      serveAlbums(total: 250);
+      final container = containerWith(isOffline: false, signedIn: false);
+
+      final page = await container.read(
+        itemListProvider(ItemList.albums).future,
+      );
+
+      expect(page.isEmpty, isTrue);
+      expect(page.nextPage, isNull);
+      verifyZeroInteractions(mockApi);
+    });
+
     test('- the first page sizes the list from the server total', () async {
       serveAlbums(total: 250);
       final container = containerWith(isOffline: false);
@@ -133,6 +151,7 @@ void main() {
       final container = createProviderContainer(
         overrides: [
           mediaServerClientProvider.overrideWithValue(mockApi),
+          baseUrlProvider.overrideWith((_) => 'http://jellyfin.local'),
           currentUserProvider.overrideWith(
             (_) => const User(userId: 'user-1', token: 'token'),
           ),

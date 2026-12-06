@@ -87,7 +87,7 @@ class InstantMixesNotifier extends StateNotifier<List<InstantMix>> {
     }
     final page = await client.getSongsOfSet(
       LibraryQuery(
-        libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+        libraryId: _ref.read(currentLibraryProvider).valueOrNull.queryId,
         genreIds: [genre.id],
         sort: ItemSort.random,
         limit: genreMixLimit,
@@ -107,7 +107,7 @@ class InstantMixesNotifier extends StateNotifier<List<InstantMix>> {
       seed: seed,
       songs: songs,
       createdAt: _now(),
-      libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+      libraryId: _ref.read(currentLibraryProvider).valueOrNull.queryId,
     );
     _fresh.add(mix.item.id);
     _remember(mix);
@@ -185,7 +185,7 @@ final instantMixesProvider =
 
 final AutoDisposeProvider<List<InstantMix>> libraryInstantMixesProvider =
     Provider.autoDispose((ref) {
-      final libraryId = ref.watch(currentLibraryProvider).valueOrNull?.id;
+      final libraryId = ref.watch(currentLibraryProvider).valueOrNull.queryId;
       return [
         for (final mix in ref.watch(instantMixesProvider))
           if (mix.libraryId == libraryId) mix,

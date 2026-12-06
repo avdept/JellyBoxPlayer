@@ -51,6 +51,8 @@ enum AppSetting {
     defaultValue: true,
   ),
   letterRuler('letter_ruler', defaultValue: true, syncs: true),
+  allLibrariesChoice('all_libraries_choice', defaultValue: true),
+  multiLibrarySelection('multi_library_selection', defaultValue: true),
   artistBrowseScope(
     'artist_browse_scope',
     defaultValue: 'allArtists',

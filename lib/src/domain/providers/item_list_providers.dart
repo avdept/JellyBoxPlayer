@@ -11,6 +11,7 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/artist_scope_provider.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
+import 'package:jplayer/src/domain/providers/has_session_provider.dart';
 import 'package:jplayer/src/domain/providers/items_filter_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
@@ -56,7 +57,10 @@ class ItemListNotifier
     _api = ref.watch(mediaServerClientProvider);
     _filterState = ref.watch(filterProvider);
     _artistScope = ref.watch(effectiveArtistScopeProvider);
-    _libraryId = ref.watch(currentLibraryProvider).valueOrNull?.id;
+    _libraryId = ref.watch(currentLibraryProvider).valueOrNull.queryId;
+    if (!ref.watch(hasSessionProvider)) {
+      return const PagedItems(pageSize: pageSize, totalCount: 0);
+    }
     final first = await _fetch(_queryAt(0));
     return _applyPage(
       const PagedItems(pageSize: pageSize),

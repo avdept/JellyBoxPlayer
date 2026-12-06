@@ -226,7 +226,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
 
   RefSearch _searchFor(SmartField field) {
     final client = ref.read(mediaServerClientProvider);
-    final libraryId = ref.read(currentLibraryProvider).valueOrNull?.id;
+    final libraryId = ref.read(currentLibraryProvider).valueOrNull.queryId;
     bool matches(String name, String query) =>
         query.isEmpty || name.toLowerCase().contains(query.toLowerCase());
     List<RuleRef> refs(Iterable<LibraryItem> items) => [

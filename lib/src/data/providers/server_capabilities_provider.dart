@@ -13,6 +13,14 @@ final serverCapabilitiesProvider = Provider<MediaServerCapabilities>(
       ref.watch(mediaServerClientProvider).capabilities,
 );
 
+final multiLibrarySelectionProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(
+        serverCapabilitiesProvider.select((c) => c.multiLibrarySelection),
+      ) &&
+      ref.watch(settingProvider(AppSetting.multiLibrarySelection)),
+);
+
 final ratingsEnabledProvider = Provider<bool>(
   (ref) =>
       ref.watch(serverCapabilitiesProvider.select((c) => c.ratings)) &&
