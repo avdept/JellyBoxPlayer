@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class CurrentLibraryNotifier extends AutoDisposeAsyncNotifier<LibraryItem?> {
@@ -45,3 +46,10 @@ final currentLibraryProvider =
     AutoDisposeAsyncNotifierProvider<CurrentLibraryNotifier, LibraryItem?>(
       CurrentLibraryNotifier.new,
     );
+
+final libraryScopeProvider = Provider<String?>((ref) {
+  final serverId = ref.watch(currentServerIdProvider);
+  final libraryId = ref.watch(currentLibraryProvider).valueOrNull?.id;
+  if (serverId == null || serverId.isEmpty || libraryId == null) return null;
+  return '$serverId/$libraryId';
+});

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -140,14 +141,28 @@ class LibrarySelectorButton extends ConsumerWidget {
     ThemeData theme,
     String serverId,
     List<LibraryItem> libraries,
-  ) => [
-    for (final lib in libraries)
-      AppDropdownEntry(
-        value: _Library(serverId, lib),
-        label: lib.name,
-        leadingBuilder: (color) => _avatar(ref, theme, lib, 28),
-      ),
-  ];
+  ) {
+    final multi =
+        libraries.length > 1 && ref.watch(multiLibrarySelectionProvider);
+    return [
+      for (final lib in LibrarySelection.choices(
+        libraries,
+        includeAll: ref.watch(settingProvider(AppSetting.allLibrariesChoice)),
+      ))
+        AppDropdownEntry(
+          value: _Library(serverId, lib),
+          label: lib.name,
+          leadingBuilder: (color) => _avatar(ref, theme, lib, 28),
+          trailingBuilder: multi && lib.id != LibrarySelection.allLibrariesId
+              ? (color) => _LibraryCheckbox(
+                  library: lib,
+                  libraries: libraries,
+                  color: color,
+                )
+              : null,
+        ),
+    ];
+  }
 
   List<AppDropdownEntry<_Choice>> _otherEntries(
     WidgetRef ref,
@@ -270,7 +285,10 @@ class LibrarySelectorButton extends ConsumerWidget {
 
     // The library restored from prefs carries no imageTags, so resolve the
     // full DTO from librariesProvider (by id) to show the real cover image.
-    final selected = libraries.firstWhereOrNull((l) => l.id == current?.id);
+    final selected = LibrarySelection.choices(
+      libraries,
+      includeAll: true,
+    ).firstWhereOrNull((l) => l.id == current?.id);
 
     final entries = <AppDropdownEntry<_Choice>>[
       if (accounts.length < 2)
@@ -304,6 +322,44 @@ class LibrarySelectorButton extends ConsumerWidget {
           _customButton(ref, theme, selected ?? current),
       onChanged: (choice) => _onChanged(context, ref, choice, activeId),
       entries: entries,
+    );
+  }
+}
+
+class _LibraryCheckbox extends ConsumerWidget {
+  const _LibraryCheckbox({
+    required this.library,
+    required this.libraries,
+    required this.color,
+  });
+
+  final LibraryItem library;
+  final List<LibraryItem> libraries;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(currentLibraryProvider).valueOrNull;
+    final chosen = LibrarySelection.chosenIds(current, libraries);
+    final checked = chosen.contains(library.id);
+    return Checkbox(
+      value: checked,
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      side: BorderSide(color: color, width: 1.5),
+      onChanged: checked && chosen.length == 1
+          ? null
+          : (_) {
+              final next = LibrarySelection.toggled(
+                current,
+                library.id,
+                libraries,
+              );
+              if (next == null) return;
+              unawaited(
+                ref.read(currentLibraryProvider.notifier).setLibrary(next),
+              );
+            },
     );
   }
 }

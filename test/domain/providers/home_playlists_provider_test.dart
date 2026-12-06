@@ -8,6 +8,7 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:jplayer/src/providers/base_url_provider.dart';
 
 import '../../provider_container.dart';
 
@@ -30,6 +31,7 @@ void main() {
       overrides: [
         mediaServerClientProvider.overrideWithValue(client),
         appSettingsProvider.overrideWith((_) => settings),
+        baseUrlProvider.overrideWith((_) => 'http://jellyfin.local'),
         currentUserProvider.overrideWith(
           (_) => const User(userId: 'user-1', token: 't'),
         ),

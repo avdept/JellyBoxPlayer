@@ -10,6 +10,7 @@ import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
+import 'package:jplayer/src/domain/providers/has_session_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 const favouritesLimit = 100;
@@ -97,11 +98,11 @@ final AutoDisposeFutureProvider<List<LibraryItem>> favouriteAlbumsProvider =
       if (ref.watch(isOfflineProvider)) throw const OfflineException();
       final api = ref.watch(mediaServerClientProvider);
       final userId = ref.watch(currentUserProvider)?.userId;
-      if (userId == null) return const [];
+      if (userId == null || !ref.watch(hasSessionProvider)) return const [];
 
       final page = await api.getAlbums(
         LibraryQuery(
-          libraryId: ref.watch(currentLibraryProvider).valueOrNull?.id,
+          libraryId: ref.watch(currentLibraryProvider).valueOrNull.queryId,
           filters: _favouriteFilter,
           limit: favouritesLimit,
         ),
@@ -114,7 +115,7 @@ final AutoDisposeFutureProvider<List<LibraryItem>> favouriteArtistsProvider =
       if (ref.watch(isOfflineProvider)) throw const OfflineException();
       final api = ref.watch(mediaServerClientProvider);
       final userId = ref.watch(currentUserProvider)?.userId;
-      if (userId == null) return const [];
+      if (userId == null || !ref.watch(hasSessionProvider)) return const [];
 
       final page = await api.getArtists(
         const LibraryQuery(filters: _favouriteFilter, limit: favouritesLimit),
@@ -127,7 +128,7 @@ final AutoDisposeFutureProvider<List<LibraryItem>> favouritePlaylistsProvider =
       if (ref.watch(isOfflineProvider)) throw const OfflineException();
       final api = ref.watch(mediaServerClientProvider);
       final userId = ref.watch(currentUserProvider)?.userId;
-      if (userId == null) return const [];
+      if (userId == null || !ref.watch(hasSessionProvider)) return const [];
 
       if (!ref.watch(serverCapabilitiesProvider).playlistFavourites) {
         return const [];
@@ -159,11 +160,12 @@ final AutoDisposeFutureProvider<LibraryPage> favouriteSongsProvider =
       if (ref.watch(isOfflineProvider)) throw const OfflineException();
       final api = ref.watch(mediaServerClientProvider);
       final userId = ref.watch(currentUserProvider)?.userId;
-      if (userId == null) return const LibraryPage();
+      if (userId == null || !ref.watch(hasSessionProvider))
+        return const LibraryPage();
 
       return api.getAllSongs(
         LibraryQuery(
-          libraryId: ref.watch(currentLibraryProvider).valueOrNull?.id,
+          libraryId: ref.watch(currentLibraryProvider).valueOrNull.queryId,
           filters: _favouriteFilter,
           limit: favouritesLimit,
         ),
@@ -180,8 +182,10 @@ class FavouriteSongsNotifier
   FutureOr<ItemsPage> build(Filter arg) async {
     if (ref.watch(isOfflineProvider)) throw const OfflineException();
     _api = ref.watch(mediaServerClientProvider);
-    _libraryId = ref.watch(currentLibraryProvider).valueOrNull?.id;
-    _userId = ref.watch(currentUserProvider)?.userId;
+    _libraryId = ref.watch(currentLibraryProvider).valueOrNull.queryId;
+    _userId = ref.watch(hasSessionProvider)
+        ? ref.watch(currentUserProvider)?.userId
+        : null;
     return _fetch(startPage: const ItemsPage());
   }
 
@@ -190,7 +194,7 @@ class FavouriteSongsNotifier
     ItemsPage startPage = const ItemsPage(),
   }) async {
     final userId = _userId;
-    if (userId == null) return startPage;
+    if (userId == null || !ref.watch(hasSessionProvider)) return startPage;
 
     final page = await _api.getAllSongs(
       LibraryQuery(

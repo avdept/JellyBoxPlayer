@@ -122,8 +122,11 @@ void main() {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
         final libraryFinder = find.byType(LibraryView);
-        expect(libraryFinder, findsNWidgets(mockLibraries.length));
-        for (final library in mockLibraries) {
+        expect(libraryFinder, findsNWidgets(mockLibraries.length + 1));
+        for (final library in [
+          LibrarySelection.allLibraries,
+          ...mockLibraries,
+        ]) {
           expect(
             find.descendant(
               of: libraryFinder,

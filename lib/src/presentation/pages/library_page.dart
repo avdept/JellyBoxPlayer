@@ -70,6 +70,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           _autoSelectSingleLibrary(libraries.first);
           return _loadingScaffold();
         }
+        final choices = LibrarySelection.choices(
+          libraries,
+          includeAll: ref.watch(settingProvider(AppSetting.allLibrariesChoice)),
+        );
         return KeyboardListener(
           onKeyEvent: (value) {
             if (value.logicalKey == LogicalKeyboardKey.enter &&
@@ -117,10 +121,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                   sliver: SliverGrid.builder(
                     gridDelegate: _gridDelegate,
                     itemBuilder: (context, index) => LibraryView(
-                      library: libraries[index],
-                      onTap: () => _onLibraryTap(libraries[index]),
+                      library: choices[index],
+                      onTap: () => _onLibraryTap(choices[index]),
                     ),
-                    itemCount: libraries.length,
+                    itemCount: choices.length,
                   ),
                 ),
             ],

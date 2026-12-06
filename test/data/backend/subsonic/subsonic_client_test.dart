@@ -300,6 +300,24 @@ void main() {
       expect(uri.queryParameters['musicFolderId'], '1');
     });
 
+    test('- a combined library id asks for every folder in it', () async {
+      server.ok('getAlbumList2', {
+        'albumList2': {
+          'album': [albumJson('a1')],
+        },
+      });
+
+      await client.getAlbums(
+        LibraryQuery(
+          libraryId: LibraryScope.combine(['3', '1']),
+          sort: ItemSort.dateCreated,
+        ),
+      );
+
+      final uri = server.calls('getAlbumList2').single;
+      expect(uri.queryParametersAll['musicFolderId'], ['1', '3']);
+    });
+
     test('- recent releases walk byYear down from the current year', () async {
       server.ok('getAlbumList2', {
         'albumList2': {
@@ -1156,6 +1174,33 @@ void main() {
       server.ok('getSong', {'song': childJson('s1')});
       final item = await client.getItem('s1', kind: ItemKind.song);
       expect(item.hasLyrics, isFalse);
+    });
+
+    test('- allow several libraries at once on Navidrome', () async {
+      extensions(['formPost']);
+
+      final resolved = await client.resolveCapabilities();
+
+      expect(resolved.multiLibrarySelection, isTrue);
+    });
+
+    test('- keep one library at a time on other Subsonic servers', () async {
+      server.on(
+        'getOpenSubsonicExtensions',
+        (_) => {
+          'subsonic-response': {
+            'status': 'ok',
+            'version': '1.16.1',
+            'type': 'gonic',
+            'openSubsonic': true,
+            'openSubsonicExtensions': <Object?>[],
+          },
+        },
+      );
+
+      final resolved = await client.resolveCapabilities();
+
+      expect(resolved.multiLibrarySelection, isFalse);
     });
 
     test(

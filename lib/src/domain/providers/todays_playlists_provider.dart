@@ -22,7 +22,7 @@ Future<List<LibraryItem>> loadGeneratedPlaylistSongs(
   final userId = ref.read(currentUserProvider)?.userId;
   if (userId == null) return const [];
 
-  final libraryId = (await ref.read(currentLibraryProvider.future))?.id;
+  final libraryId = (await ref.read(currentLibraryProvider.future)).queryId;
   final dayKey = ref.read(currentDayProvider);
   final database = ref.read(generatedPlaylistDatabaseProvider);
 
@@ -71,7 +71,7 @@ class TodaysPlaylistsNotifier
     final userId = ref.watch(currentUserProvider)?.userId;
     if (userId == null) return const [];
 
-    final libraryId = (await ref.watch(currentLibraryProvider.future))?.id;
+    final libraryId = (await ref.watch(currentLibraryProvider.future)).queryId;
     final dayKey = ref.watch(currentDayProvider);
     final isOffline = ref.watch(isOfflineProvider);
 
@@ -112,7 +112,7 @@ class TodaysPlaylistsNotifier
     final userId = ref.read(currentUserProvider)?.userId;
     if (userId == null) return;
 
-    final libraryId = (await ref.read(currentLibraryProvider.future))?.id;
+    final libraryId = (await ref.read(currentLibraryProvider.future)).queryId;
     await ref
         .read(generatedPlaylistDatabaseProvider)
         .deletePlaylists(
@@ -130,7 +130,7 @@ class TodaysPlaylistsNotifier
     final userId = ref.read(currentUserProvider)?.userId;
     if (userId == null) return;
 
-    final libraryId = (await ref.read(currentLibraryProvider.future))?.id;
+    final libraryId = (await ref.read(currentLibraryProvider.future)).queryId;
     final dayKey = ref.read(currentDayProvider);
 
     state = const AsyncLoading<List<GeneratedPlaylist>>();
@@ -244,7 +244,7 @@ class TodaysPlaylistSongsNotifier
           .updateSong(
             updated,
             userId: userId,
-            libraryId: ref.read(currentLibraryProvider).valueOrNull?.id,
+            libraryId: ref.read(currentLibraryProvider).valueOrNull.queryId,
             dayKey: ref.read(currentDayProvider),
           ),
     );

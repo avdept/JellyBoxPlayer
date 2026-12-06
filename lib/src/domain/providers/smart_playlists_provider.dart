@@ -71,7 +71,7 @@ final smartPlaylistRefresherProvider = Provider<SmartPlaylistRefresher>((ref) {
     ),
     otherPlaylistSongs: (id) =>
         ref.read(playlistSongsSourceProvider).songsOf(id),
-    libraryId: () => ref.read(currentLibraryProvider).valueOrNull?.id,
+    libraryId: () => ref.read(currentLibraryProvider).valueOrNull.queryId,
     isOffline: () => ref.read(isOfflineProvider),
   );
 });
@@ -98,7 +98,7 @@ final smartPlaylistPrefetchProvider = Provider<SmartPlaylistPrefetch>((ref) {
       if (previous != next && !next) run();
     })
     ..listen<String?>(
-      currentLibraryProvider.select((library) => library.valueOrNull?.id),
+      currentLibraryProvider.select((library) => library.valueOrNull.queryId),
       (previous, next) {
         if (previous != next && next != null) run();
       },

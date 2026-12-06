@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
+import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
@@ -21,6 +23,18 @@ class ServersSettings extends ConsumerWidget {
         const ServerAccountList(),
         const SettingsGroupHeader('Addresses'),
         const ServerAddressSettings(),
+        const SettingsGroupHeader('Libraries'),
+        const SettingCheckbox(
+          setting: AppSetting.allLibrariesChoice,
+          label: 'Show "All libraries" in library selector',
+        ),
+        if (ref.watch(
+          serverCapabilitiesProvider.select((c) => c.multiLibrarySelection),
+        ))
+          const SettingCheckbox(
+            setting: AppSetting.multiLibrarySelection,
+            label: 'Allow multi-library selection',
+          ),
         if (!device.isDesktop) ...[
           const SizedBox(height: 16),
           TextButton.icon(

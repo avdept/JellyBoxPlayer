@@ -14,6 +14,7 @@ export 'library_item/item_kind.dart';
 export 'pinned_item/pinned_item.dart';
 export 'library_item/library_item.dart';
 export 'library_item/library_page.dart';
+export 'library_item/library_selection.dart';
 export 'library_item/metadata_link.dart';
 export 'library_item/playback_user_data.dart';
 export 'lyrics/lyrics.dart';

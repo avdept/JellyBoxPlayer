@@ -26,7 +26,7 @@ class PlaylistSongsSource {
       case EphemeralPlaylistKind.likedSongs:
         return fetchAllFavouriteSongs(
           _ref.read(mediaServerClientProvider),
-          libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+          libraryId: _ref.read(currentLibraryProvider).valueOrNull.queryId,
         );
       case EphemeralPlaylistKind.onRepeat:
         return onRepeatSongsOf(_ref);
@@ -66,7 +66,7 @@ class PlaylistSongsSource {
           .getSongs(
             playlistId: playlistId,
             userId: userId,
-            libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+            libraryId: _ref.read(currentLibraryProvider).valueOrNull.queryId,
             dayKey: _ref.read(currentDayProvider),
           );
       if (stored.isNotEmpty) return stored;
