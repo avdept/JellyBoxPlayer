@@ -359,7 +359,9 @@ class JellyfinClient implements MediaServerClient {
     );
     final byId = {
       for (final item in response.data.items)
-        item.id: item.toJellyfinLibraryItem(),
+        item.id: item.toJellyfinLibraryItem().copyWith(
+          playlistItemId: item.id,
+        ),
     };
     return [
       for (final id in ids)
