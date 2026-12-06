@@ -57,6 +57,7 @@ class Telemetry {
 
   static void _keepConsoleLogging() {
     final sentryPrint = debugPrint;
+    if (DeviceLog.wraps(sentryPrint)) return;
     if (!identical(sentryPrint, debugPrintThrottled)) {
       debugPrint = (String? message, {int? wrapWidth}) {
         sentryPrint(message, wrapWidth: wrapWidth);
