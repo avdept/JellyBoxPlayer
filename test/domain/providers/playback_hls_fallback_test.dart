@@ -249,6 +249,18 @@ void main() {
     expect(target.replaced, hasLength(1));
   });
 
+  test('- ignores a failure for a song no longer in the queue', () async {
+    await container
+        .read(playbackProvider.notifier)
+        .play(songs.first, songs, album);
+
+    target.failures.add((itemId: 'gone', index: 7, attempt: 3, code: null));
+    target.failures.add((itemId: 'gone', index: -1, attempt: 4, code: null));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(target.replaced, isEmpty);
+  });
+
   test('- keeps HLS when the loopback proxy refused the connection', () async {
     await container
         .read(playbackProvider.notifier)
