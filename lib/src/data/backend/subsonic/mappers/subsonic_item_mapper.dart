@@ -192,6 +192,7 @@ extension SubsonicAlbumMapping on SubsonicAlbumDTO {
       name: name,
       kind: ItemKind.album,
       duration: Duration(seconds: duration ?? 0),
+      songCount: songCount > 0 ? songCount : null,
       productionYear: year,
       originalReleaseDate: originalReleaseDate,
       releaseTypes: releaseTypes,

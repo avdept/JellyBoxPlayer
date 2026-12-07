@@ -236,6 +236,7 @@ void main() {
     expect(album.artistLabel, 'Insomnium');
     expect(album.genres, ['Metal']);
     expect(album.duration, const Duration(seconds: 375));
+    expect(album.songCount, 1);
     expect(album.images.primary, 'al-7v5oTkdcIEWmzlnS3TnrmZ');
     expect(album.userData.isFavorite, isTrue);
     expect(album.userData.playCount, 2);

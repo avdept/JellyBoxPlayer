@@ -44,6 +44,12 @@ enum AppSetting {
   defaultBrowseTab('default_browse_tab', defaultValue: 'albums', syncs: true),
   defaultStartPage('default_start_page', defaultValue: 'home', syncs: true),
   browseLayout('browse_layout', defaultValue: 'cards', syncs: true),
+  artistPopularHidden('hide_artist_popular', syncs: true),
+  artistAlbumLayout(
+    'artist_album_layout',
+    defaultValue: 'cards',
+    syncs: true,
+  ),
   browseSort('browse_sort', defaultValue: <String, Object>{}),
   homePlaylistSort('home_playlist_sort', defaultValue: 'dateLastContentAdded'),
   homePlaylistSortDescending(
@@ -170,6 +176,15 @@ final browseLayoutProvider = Provider<BrowseLayout>(
       BrowseLayout.values.asNameMap()[_asString(
         ref.watch(appSettingsProvider)[AppSetting.browseLayout],
         AppSetting.browseLayout,
+      )] ??
+      BrowseLayout.cards,
+);
+
+final artistAlbumLayoutProvider = Provider<BrowseLayout>(
+  (ref) =>
+      BrowseLayout.values.asNameMap()[_asString(
+        ref.watch(appSettingsProvider)[AppSetting.artistAlbumLayout],
+        AppSetting.artistAlbumLayout,
       )] ??
       BrowseLayout.cards,
 );

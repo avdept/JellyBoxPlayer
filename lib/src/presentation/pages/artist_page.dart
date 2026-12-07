@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -46,6 +47,8 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
   List<LibraryItem> _topSongs = const [];
   var _showAllTopSongs = false;
   var _showFullBio = false;
+  final GlobalKey _bioExcerptKey = GlobalKey(debugLabel: 'bio-excerpt');
+  var _bioExcerptHeight = 0.0;
   late LibraryItem _artist = widget.artist;
 
   late Size _screenSize;
@@ -62,6 +65,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
   }
 
   Future<void> _getTopSongs() async {
+    if (ref.read(settingProvider(AppSetting.artistPopularHidden))) return;
     final List<LibraryItem> songs;
     try {
       songs = await ref
@@ -231,7 +235,9 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
         ?header.sliver,
         ArtistHeaderBody(
           image: _mainImage(),
-          headerHeight: _headerHeight,
+          headerHeight: _showFullBio && !_device.isMobile
+              ? _headerHeight - _bioExcerptHeight
+              : _headerHeight,
           horizontalPadding: _horizontalPadding,
           isMobile: _device.isMobile,
           panel: Column(
@@ -257,15 +263,21 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
                   _playButton(),
                 ],
               ),
-              if (!_showFullBio)
-                if (_artist.overview case final overview?)
-                  _bioExcerpt(overview),
+              if (_artist.overview case final overview?)
+                if (!_showFullBio)
+                  KeyedSubtree(
+                    key: _bioExcerptKey,
+                    child: _bioExcerpt(overview),
+                  )
+                else if (_device.isMobile)
+                  SizedBox(height: _bioExcerptHeight),
             ],
           ),
         ),
         if (_showFullBio)
           if (_artist.overview case final overview?) _fullBio(overview),
-        if (_device.isMobile) ..._topSongsWidgets() else _popularAndNewest(),
+        if (!ref.watch(settingProvider(AppSetting.artistPopularHidden)))
+          if (_device.isMobile) ..._topSongsWidgets() else _popularAndNewest(),
         ..._albumsWidgets(),
       ],
     );
@@ -422,11 +434,21 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
     ),
   );
 
+  void _onBioToggled() {
+    if (!_showFullBio) {
+      final excerpt = _bioExcerptKey.currentContext?.findRenderObject();
+      _bioExcerptHeight = excerpt is RenderBox && excerpt.hasSize
+          ? excerpt.size.height
+          : 0;
+    }
+    setState(() => _showFullBio = !_showFullBio);
+  }
+
   Widget _bioToggle(String label) => MouseRegion(
     cursor: SystemMouseCursors.click,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => setState(() => _showFullBio = !_showFullBio),
+      onTap: _onBioToggled,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Text(
@@ -630,7 +652,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
         _albumGrid(section.albums),
       ],
       if (_appearsOn.isNotEmpty) _sectionHeading('Appears On'),
-      _albumGrid(_appearsOn),
+      _albumGrid(_appearsOn, showType: true),
       ..._missingAlbumsWidgets(),
       SliverToBoxAdapter(
         child: SimilarArtistsRow(
@@ -650,13 +672,76 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
 
   bool get _discoveryEnabled => ref.watch(catalogSourcesProvider).isNotEmpty;
 
-  Widget _albumGrid(List<LibraryItem> albums) => SliverPadding(
-    padding: _gridPadding,
-    sliver: SliverGrid.builder(
-      gridDelegate: _albumGridDelegate,
-      itemCount: albums.length,
-      itemBuilder: (context, index) => _albumCard(albums[index]),
-    ),
+  bool get _albumsAsRows =>
+      ref.watch(artistAlbumLayoutProvider) == BrowseLayout.rows;
+
+  Widget _albumGrid(List<LibraryItem> albums, {bool showType = false}) =>
+      _albumsAsRows
+      ? _albumList(albums, showType: showType)
+      : SliverPadding(
+          padding: _gridPadding,
+          sliver: SliverGrid.builder(
+            gridDelegate: _albumGridDelegate,
+            itemCount: albums.length,
+            itemBuilder: (context, index) => _albumCard(albums[index]),
+          ),
+        );
+
+  Widget _albumList(List<LibraryItem> albums, {required bool showType}) =>
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        sliver: SliverFixedExtentList.builder(
+          itemExtent: ItemRowView.extentOf(_device),
+          itemCount: albums.length,
+          itemBuilder: (context, index) =>
+              _albumRow(albums[index], showType: showType),
+        ),
+      );
+
+  Widget _albumRow(LibraryItem album, {required bool showType}) {
+    return ItemRowView(
+      item: album,
+      subtitle: [
+        if (showType) ?releaseTypeLabel(album),
+        ?album.productionYear?.toString(),
+        ?_songCount(album.songCount),
+        ?_albumLength(album.duration),
+      ].join(' · '),
+      edgePadding: _device.isMobile ? 16 : _horizontalPadding,
+      optionsBuilder: (context) => _albumOptions(context, album),
+      onTap: _onAlbumTap,
+      onPlayPressed: _onAlbumPlayPressed,
+    );
+  }
+
+  String? _albumLength(Duration duration) {
+    final minutes = (duration.inSeconds / 60).round();
+    if (minutes == 0) return null;
+    if (minutes < 60) return '$minutes min';
+    final rest = minutes % 60;
+    return rest == 0 ? '${minutes ~/ 60} h' : '${minutes ~/ 60} h $rest min';
+  }
+
+  String? _songCount(int? count) => switch (count) {
+    null || 0 => null,
+    1 => '1 song',
+    _ => '$count songs',
+  };
+
+  List<ContextMenuAction> _albumOptions(
+    BuildContext context,
+    LibraryItem album,
+  ) => contextMenuActions(
+    context,
+    ref,
+    album,
+    scope: ContextMenuScope.browse,
+    onLike: _onAlbumLikePressed,
+  );
+
+  void _onAlbumTap(LibraryItem album) => context.pushNamed(
+    branchAwareName(context, Routes.album),
+    extra: {'album': album, 'artist': widget.artist},
   );
 
   Widget _albumCard(LibraryItem album) => AlbumView(
@@ -664,17 +749,8 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
     album: album,
     subtitle: album.productionYear?.toString(),
     alignTextStart: true,
-    optionsBuilder: (context) => contextMenuActions(
-      context,
-      ref,
-      album,
-      scope: ContextMenuScope.browse,
-      onLike: _onAlbumLikePressed,
-    ),
-    onTap: (album) => context.pushNamed(
-      branchAwareName(context, Routes.album),
-      extra: {'album': album, 'artist': widget.artist},
-    ),
+    optionsBuilder: (context) => _albumOptions(context, album),
+    onTap: _onAlbumTap,
     onPlayPressed: _onAlbumPlayPressed,
     mainTextStyle: TextStyle(fontSize: _device.isMobile ? 16 : 14),
     subTextStyle: const TextStyle(fontSize: 14),
@@ -714,35 +790,57 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
             ),
           ),
         ),
-        SliverPadding(
-          padding: _gridPadding,
-          sliver: AlbumCardsGridShimmer(
-            device: _device,
-            count: 4,
-            gridDelegate: _albumGridDelegate,
+        if (_albumsAsRows)
+          SliverToBoxAdapter(
+            child: SongRowsShimmer(device: _device, count: 4),
+          )
+        else
+          SliverPadding(
+            padding: _gridPadding,
+            sliver: AlbumCardsGridShimmer(
+              device: _device,
+              count: 4,
+              gridDelegate: _albumGridDelegate,
+            ),
           ),
-        ),
       ];
     }
     final albums = missing.valueOrNull ?? const <CatalogAlbum>[];
     if (albums.isEmpty) return const [];
+    void open(CatalogAlbum album) => context.pushNamed(
+      branchAwareName(context, Routes.catalogAlbum),
+      extra: {'album': album},
+    );
     return [
       _sectionHeading('Not in your library'),
-      SliverPadding(
-        padding: _gridPadding,
-        sliver: SliverGrid.builder(
-          gridDelegate: _albumGridDelegate,
-          itemCount: albums.length,
-          itemBuilder: (context, index) => CatalogAlbumCard(
-            album: albums[index],
-            muted: true,
-            onTap: () => context.pushNamed(
-              branchAwareName(context, Routes.catalogAlbum),
-              extra: {'album': albums[index]},
+      if (_albumsAsRows)
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          sliver: SliverFixedExtentList.builder(
+            itemExtent: ItemRowView.extentOf(_device),
+            itemCount: albums.length,
+            itemBuilder: (context, index) => catalogAlbumRow(
+              ref,
+              albums[index],
+              muted: true,
+              edgePadding: _device.isMobile ? 16 : _horizontalPadding,
+              onTap: () => open(albums[index]),
+            ),
+          ),
+        )
+      else
+        SliverPadding(
+          padding: _gridPadding,
+          sliver: SliverGrid.builder(
+            gridDelegate: _albumGridDelegate,
+            itemCount: albums.length,
+            itemBuilder: (context, index) => CatalogAlbumCard(
+              album: albums[index],
+              muted: true,
+              onTap: () => open(albums[index]),
             ),
           ),
         ),
-      ),
     ];
   }
 }

@@ -10,6 +10,7 @@ extension ItemDTOMapping on ItemDTO {
       indexNumber: indexNumber,
       discNumber: parentIndexNumber,
       duration: duration,
+      songCount: _kindFromType(type) == ItemKind.album ? childCount : null,
       path: path,
       collectionType: collectionType,
       playlistItemId: playlistItemId,
