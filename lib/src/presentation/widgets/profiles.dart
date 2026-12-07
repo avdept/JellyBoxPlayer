@@ -9,7 +9,9 @@ import 'package:jplayer/src/data/backend/server_session.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
 import 'package:jplayer/src/domain/providers/profiles_provider.dart';
 import 'package:jplayer/src/presentation/tv/widgets/tv_button.dart';
-import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
+import 'package:jplayer/src/presentation/widgets/form_modal.dart';
+import 'package:jplayer/src/presentation/widgets/hover_zoom.dart';
+import 'package:jplayer/src/presentation/widgets/server_accounts.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 
@@ -194,32 +196,124 @@ Future<void> confirmRemoveProfile(
   Profile profile,
 ) async {
   final auth = ref.read(authProvider.notifier);
-  final confirmed = await showAdaptiveDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog.adaptive(
-      title: Text(
-        'Remove ${profile.name}?',
-        textAlign: TextAlign.center,
-      ),
-      content: const Text(
-        'Their servers are signed out on this device and their downloads '
-        'are deleted.',
-        textAlign: TextAlign.center,
-      ),
-      actions: [
-        AdaptiveDialogAction(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
-        ),
-        AdaptiveDialogAction(
-          onPressed: () => Navigator.of(context).pop(true),
-          isDestructiveAction: true,
-          child: const Text('Remove'),
-        ),
-      ],
-    ),
+  final confirmed = await showFormModal<bool>(
+    context,
+    builder: (context) => _RemoveProfileForm(profile: profile),
   );
   if (confirmed ?? false) await auth.removeProfile(profile.id);
+}
+
+class _RemoveProfileForm extends StatelessWidget {
+  const _RemoveProfileForm({required this.profile});
+
+  final Profile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(
+      context,
+    ).colorScheme.onPrimary.withValues(alpha: 0.7);
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ModalFormHeader('Remove ${profile.name}?'),
+          const SizedBox(height: 8),
+          Text(
+            'Their servers are signed out on this device and their '
+            'downloads are deleted.',
+            style: TextStyle(fontSize: 14, color: muted),
+          ),
+          const SizedBox(height: 24),
+          ModalFormActions(
+            submitLabel: 'Remove',
+            onSubmit: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ProfileTile extends StatefulWidget {
+  const ProfileTile({
+    required this.label,
+    required this.avatar,
+    required this.muted,
+    required this.onTap,
+    this.detail,
+    this.onLongPress,
+    super.key,
+  });
+
+  final String label;
+  final String? detail;
+  final Widget avatar;
+  final Color muted;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  @override
+  State<ProfileTile> createState() => ProfileTileState();
+}
+
+class ProfileTileState extends State<ProfileTile> {
+  var _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return HoverZoom(
+      scale: 1.06,
+      builder: (context, hovered) => InkWell(
+        onTap: widget.onTap,
+        onLongPress: widget.onLongPress,
+        onSecondaryTap: widget.onLongPress,
+        onFocusChange: (focused) => setState(() => _focused = focused),
+        mouseCursor: SystemMouseCursors.click,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: SizedBox(
+            width: 104,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: widget.avatar,
+                ),
+                const SizedBox(height: 10),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 150),
+                  style: DefaultTextStyle.of(context).style.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: hovered || _focused ? primary : null,
+                  ),
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                if (widget.detail case final detail?)
+                  Text(
+                    detail,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: widget.muted),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class AddProfileDialog extends ConsumerStatefulWidget {
@@ -231,6 +325,7 @@ class AddProfileDialog extends ConsumerStatefulWidget {
 
 class _AddProfileDialogState extends ConsumerState<AddProfileDialog> {
   ServerAccount? _server;
+  var _leaving = false;
 
   @override
   Widget build(BuildContext context) {
@@ -255,7 +350,12 @@ class _AddProfileDialogState extends ConsumerState<AddProfileDialog> {
               ),
               const SizedBox(height: 12),
               Flexible(
-                child: server == null ? _servers(servers) : _users(server),
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOut,
+                  alignment: Alignment.topCenter,
+                  child: server == null ? _servers(servers) : _users(server),
+                ),
               ),
               const SizedBox(height: 12),
               Align(
@@ -267,6 +367,7 @@ class _AddProfileDialogState extends ConsumerState<AddProfileDialog> {
                       )
                     : TextButton(
                         onPressed: () => Navigator.of(context).pop(),
+                        style: ModalFormActions.buttonStyle(context),
                         child: const Text('Cancel'),
                       ),
               ),
@@ -277,38 +378,130 @@ class _AddProfileDialogState extends ConsumerState<AddProfileDialog> {
     );
   }
 
-  Widget _servers(List<ServerAccount> servers) => ListView(
-    shrinkWrap: true,
-    children: [
-      for (final (index, server) in servers.indexed)
-        _Choice(
-          label: server.displayName,
-          icon: Icons.dns_outlined,
-          autofocus: index == 0,
-          onSelect: () => setState(() => _server = server),
-        ),
-      _Choice(
-        label: 'Another server',
-        icon: Icons.add,
-        onSelect: () => Navigator.of(context).pop(),
-        onSelectRoute: Routes.addServer.path,
+  Widget _servers(List<ServerAccount> servers) {
+    if (TvMode.isTv) {
+      return ListView(
+        shrinkWrap: true,
+        children: [
+          for (final (index, server) in servers.indexed)
+            _Choice(
+              label: server.displayName,
+              icon: Icons.dns_outlined,
+              autofocus: index == 0,
+              onSelect: () => setState(() => _server = server),
+            ),
+          _Choice(
+            label: 'Another server',
+            icon: Icons.add,
+            onSelect: () => Navigator.of(context).pop(),
+            onSelectRoute: Routes.addServer.path,
+          ),
+        ],
+      );
+    }
+    final muted = Theme.of(
+      context,
+    ).colorScheme.onPrimary.withValues(alpha: 0.7);
+    final router = GoRouter.of(context);
+    return SingleChildScrollView(
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final server in servers)
+            ProfileTile(
+              label: server.displayName,
+              muted: muted,
+              avatar: SizedBox.square(
+                dimension: 88,
+                child: Center(child: ServerLogo(account: server, size: 64)),
+              ),
+              onTap: () => setState(() => _server = server),
+            ),
+          ProfileTile(
+            label: 'Add new',
+            muted: muted,
+            avatar: _ServerAvatar(
+              muted: muted,
+              child: Icon(Icons.add, size: 36, color: muted),
+            ),
+            onTap: () {
+              Navigator.of(context).pop();
+              unawaited(router.push(Routes.addServer.path));
+            },
+          ),
+        ],
       ),
-    ],
-  );
-
-  Widget _users(ServerAccount server) {
-    final users = ref.watch(publicUsersProvider(server.serverId));
-    return users.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
-      ),
-      error: (_, _) => _userList(server, const []),
-      data: (users) => _userList(server, users),
     );
   }
 
-  Widget _userList(ServerAccount server, List<PublicUser> users) => ListView(
+  Widget _users(ServerAccount server) {
+    const loading = SizedBox(
+      height: 146,
+      child: Center(child: CircularProgressIndicator()),
+    );
+    final users = ref.watch(publicUsersProvider(server.serverId));
+    final listed = users.valueOrNull ?? (users.hasError ? const [] : null);
+    if (listed == null) return loading;
+    if (listed.isEmpty) {
+      _signInDirectly(server);
+      return loading;
+    }
+    return _userList(server, listed);
+  }
+
+  void _signInDirectly(ServerAccount server) {
+    if (_leaving) return;
+    _leaving = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(
+        context,
+      ).pop<NewProfile>((serverUrl: server.url, userName: null));
+    });
+  }
+
+  Widget _userList(ServerAccount server, List<PublicUser> users) {
+    if (TvMode.isTv) return _tvUserList(server, users);
+    final muted = Theme.of(
+      context,
+    ).colorScheme.onPrimary.withValues(alpha: 0.7);
+    void pick(String? userName) => Navigator.of(
+      context,
+    ).pop<NewProfile>((serverUrl: server.url, userName: userName));
+    return SingleChildScrollView(
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final user in users)
+            ProfileTile(
+              label: user.name,
+              muted: muted,
+              avatar: ProfileAvatar(
+                name: user.name,
+                seed: user.id,
+                imageUrl: user.imageUrl,
+              ),
+              onTap: () => pick(user.name),
+            ),
+          ProfileTile(
+            label: 'Someone else',
+            muted: muted,
+            avatar: _ServerAvatar(
+              muted: muted,
+              child: Icon(Icons.add, size: 36, color: muted),
+            ),
+            onTap: () => pick(null),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tvUserList(ServerAccount server, List<PublicUser> users) => ListView(
     shrinkWrap: true,
     children: [
       for (final (index, user) in users.indexed)
@@ -326,9 +519,8 @@ class _AddProfileDialogState extends ConsumerState<AddProfileDialog> {
           ).pop<NewProfile>((serverUrl: server.url, userName: user.name)),
         ),
       _Choice(
-        label: users.isEmpty ? 'Sign in' : 'Someone else',
+        label: 'Someone else',
         icon: Icons.person_add_alt,
-        autofocus: users.isEmpty,
         onSelect: () => Navigator.of(
           context,
         ).pop<NewProfile>((serverUrl: server.url, userName: null)),
@@ -381,4 +573,18 @@ class _Choice extends StatelessWidget {
       onTap: () => _select(context),
     );
   }
+}
+
+class _ServerAvatar extends StatelessWidget {
+  const _ServerAvatar({required this.muted, required this.child});
+
+  final Color muted;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CircleAvatar(
+    radius: 44,
+    backgroundColor: muted.withValues(alpha: 0.15),
+    child: child,
+  );
 }

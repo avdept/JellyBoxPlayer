@@ -73,6 +73,7 @@ export 'plugin_notice_banner.dart';
 export 'hover_icon_button.dart';
 export 'hover_text_button.dart';
 export 'hover_zoom.dart';
+export 'underline_text_button.dart';
 export 'pinned_items_button.dart';
 export 'pinned_items_rail_box.dart';
 export 'play_button.dart';

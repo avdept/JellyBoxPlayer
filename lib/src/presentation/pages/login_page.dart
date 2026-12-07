@@ -410,9 +410,9 @@ class LoginPageState extends ConsumerState<LoginPage> {
                       _signInButton(),
                       if (widget.addingServer) ...[
                         const SizedBox(height: 12),
-                        TextButton(
+                        UnderlineTextButton(
+                          label: 'Cancel',
                           onPressed: context.pop,
-                          child: const Text('Cancel'),
                         ),
                       ] else ...[
                         ?_savedServers(),

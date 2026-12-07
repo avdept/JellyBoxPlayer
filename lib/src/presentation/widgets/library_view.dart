@@ -26,7 +26,7 @@ class LibraryView extends ConsumerWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          mainAxisSize: MainAxisSize.min,
           children: [
             AspectRatio(
               aspectRatio: 16 / 9,
@@ -37,10 +37,12 @@ class LibraryView extends ConsumerWidget {
                     Image.asset(Images.librarySample, fit: BoxFit.fitWidth),
               ),
             ),
+            const SizedBox(height: 8),
             Text(
               library.name,
               style: const TextStyle(
                 fontSize: 16,
+                fontWeight: FontWeight.w600,
                 height: 1.2,
                 overflow: TextOverflow.ellipsis,
               ),

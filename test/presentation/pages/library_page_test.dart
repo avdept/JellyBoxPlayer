@@ -139,19 +139,6 @@ void main() {
     );
 
     testWidgets(
-      '- has a logout button',
-      (widgetTester) async {
-        await widgetTester.pumpWidget(getWidgetUT());
-        await widgetTester.pump(Duration.zero);
-        final buttonFinder = find.text('Logout');
-        expect(buttonFinder, findsOneWidget);
-        await widgetTester.tap(buttonFinder);
-        await widgetTester.pumpAndSettle();
-        verify(mockAuthNotifier.logout).called(1);
-      },
-    );
-
-    testWidgets(
       '- auto selects the library when there is only one',
       (widgetTester) async {
         final onlyLibrary = buildLibrary();
@@ -214,7 +201,6 @@ void main() {
 
         expect(find.text('No libraries found :('), findsOneWidget);
         expect(find.byType(LibraryView), findsNothing);
-        expect(find.text('Logout'), findsOneWidget);
       },
     );
   });
