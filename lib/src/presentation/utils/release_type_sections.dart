@@ -55,6 +55,14 @@ List<ReleaseTypeSection> releaseTypeSections(List<LibraryItem> albums) {
   ];
 }
 
+String? releaseTypeLabel(LibraryItem album) {
+  final types = [
+    for (final type in album.releaseTypes)
+      if (type.trim().isNotEmpty) _display(type.trim().toLowerCase()),
+  ];
+  return types.isEmpty ? null : types.toSet().join(' · ');
+}
+
 class _Group {
   _Group({required this.primary, required this.secondaries});
 

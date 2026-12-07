@@ -63,4 +63,13 @@ void main() {
 
     expect(sections.single.albums.map((a) => a.id), ['newer', 'older']);
   });
+
+  test('releaseTypeLabel names every type once', () {
+    expect(releaseTypeLabel(album('a', releaseTypes: ['EP'])), 'EP');
+    expect(
+      releaseTypeLabel(album('b', releaseTypes: ['album', 'Live', 'live'])),
+      'Album · Live',
+    );
+    expect(releaseTypeLabel(album('c')), isNull);
+  });
 }

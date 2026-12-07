@@ -1,5 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
+import 'package:jplayer/src/presentation/widgets/item_row_view.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/widgets/album_view.dart';
@@ -26,20 +30,6 @@ class CatalogAlbumCard extends StatefulWidget {
 }
 
 class _CatalogAlbumCardState extends State<CatalogAlbumCard> {
-  static const _identity = <double>[
-    1, 0, 0, 0, 0, //
-    0, 1, 0, 0, 0, //
-    0, 0, 1, 0, 0, //
-    0, 0, 0, 1, 0, //
-  ];
-
-  static const _greyscale = <double>[
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0, 0, 0, 1, 0, //
-  ];
-
   var _hovered = false;
 
   @override
@@ -64,7 +54,11 @@ class _CatalogAlbumCardState extends State<CatalogAlbumCard> {
               Flexible(
                 child: AspectRatio(
                   aspectRatio: 1,
-                  child: widget.muted ? _mutedCover() : _cover(),
+                  child: CatalogAlbumCover(
+                    album: widget.album,
+                    muted: widget.muted,
+                    hovered: _hovered,
+                  ),
                 ),
               ),
               Column(
@@ -99,11 +93,47 @@ class _CatalogAlbumCardState extends State<CatalogAlbumCard> {
       ),
     );
   }
+}
+
+class CatalogAlbumCover extends StatelessWidget {
+  const CatalogAlbumCover({
+    required this.album,
+    this.muted = false,
+    this.hovered = false,
+    this.radius = 12,
+    this.badgeSize = 24,
+    this.badgeInset = 8,
+    super.key,
+  });
+
+  final CatalogAlbum album;
+  final bool muted;
+  final bool hovered;
+  final double radius;
+  final double badgeSize;
+  final double badgeInset;
+
+  static const _identity = <double>[
+    1, 0, 0, 0, 0, //
+    0, 1, 0, 0, 0, //
+    0, 0, 1, 0, 0, //
+    0, 0, 0, 1, 0, //
+  ];
+
+  static const _greyscale = <double>[
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0, 0, 0, 1, 0, //
+  ];
+
+  @override
+  Widget build(BuildContext context) => muted ? _mutedCover() : _cover();
 
   Widget _cover() {
-    final cover = widget.album.coverUrl;
+    final cover = album.coverUrl;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(radius),
       child: cover == null
           ? Image.asset(Images.album, fit: BoxFit.cover)
           : Image(
@@ -119,7 +149,7 @@ class _CatalogAlbumCardState extends State<CatalogAlbumCard> {
     fit: StackFit.expand,
     children: [
       TweenAnimationBuilder<double>(
-        tween: Tween(end: _hovered ? 1 : 0),
+        tween: Tween(end: hovered ? 1 : 0),
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeOut,
         child: _cover(),
@@ -132,10 +162,49 @@ class _CatalogAlbumCardState extends State<CatalogAlbumCard> {
         ),
       ),
       Positioned(
-        top: 8,
-        right: 8,
-        child: CatalogSourceBadge(source: widget.album.source, size: 24),
+        top: badgeInset,
+        right: badgeInset,
+        child: CatalogSourceBadge(source: album.source, size: badgeSize),
       ),
     ],
   );
 }
+
+const Map<CatalogReleaseType, String> _releaseTypeLabels = {
+  CatalogReleaseType.album: 'Album',
+  CatalogReleaseType.ep: 'EP',
+  CatalogReleaseType.single: 'Single',
+  CatalogReleaseType.compilation: 'Compilation',
+};
+
+ItemRowView catalogAlbumRow(
+  WidgetRef ref,
+  CatalogAlbum album, {
+  required double edgePadding,
+  required VoidCallback onTap,
+  bool muted = false,
+}) => ItemRowView(
+  key: ValueKey('${album.source}:${album.id}'),
+  item: LibraryItem(
+    id: '${album.source}:${album.id}',
+    name: album.title,
+    kind: ItemKind.album,
+  ),
+  subtitle: [
+    _releaseTypeLabels[album.releaseType]!,
+    ?album.releaseDate?.year.toString(),
+  ].join(' · '),
+  edgePadding: edgePadding,
+  onTap: (_) => onTap(),
+  optionsBuilder: ref.watch(lidarrAddVisibleProvider)
+      ? (context) => catalogItemActions(context, LidarrAlbumTarget(album))
+      : null,
+  coverBuilder: (hovered) => CatalogAlbumCover(
+    album: album,
+    muted: muted,
+    hovered: hovered,
+    radius: 6,
+    badgeSize: 14,
+    badgeInset: 3,
+  ),
+);

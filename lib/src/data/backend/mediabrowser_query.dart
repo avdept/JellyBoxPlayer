@@ -30,7 +30,11 @@ List<String> mediaBrowserFilters(Set<ItemFilterFlag> filters) => [
     },
 ];
 
-const albumListFields = {ItemField.externalIds, ItemField.genres};
+const albumListFields = {
+  ItemField.externalIds,
+  ItemField.genres,
+  ItemField.childCount,
+};
 
 List<String> mediaBrowserFields(Set<ItemField> fields) => [
   for (final field in fields)
@@ -39,6 +43,7 @@ List<String> mediaBrowserFields(Set<ItemField> fields) => [
       ItemField.genres => 'Genres',
       ItemField.externalIds => 'ProviderIds',
       ItemField.dateAdded => 'DateCreated',
+      ItemField.childCount => 'ChildCount',
     },
 ];
 

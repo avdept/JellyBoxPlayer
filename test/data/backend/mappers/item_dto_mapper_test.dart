@@ -126,6 +126,41 @@ void main() {
     });
   });
 
+  group('song count', () {
+    test('- albums take it from ChildCount', () {
+      final album = ItemDTO.fromJson({
+        'Id': 'album-1',
+        'Name': 'Dummy',
+        'Type': 'MusicAlbum',
+        'ChildCount': 11,
+      }).toLibraryItem();
+
+      expect(album.songCount, 11);
+    });
+
+    test('- other items ignore ChildCount', () {
+      final playlist = ItemDTO.fromJson({
+        'Id': 'playlist-1',
+        'Name': 'Mix',
+        'Type': 'Playlist',
+        'ChildCount': 40,
+      }).toLibraryItem();
+
+      expect(playlist.songCount, isNull);
+    });
+
+    test('- survives the JSON round-trip', () {
+      const album = LibraryItem(
+        id: 'album-1',
+        name: 'Dummy',
+        kind: ItemKind.album,
+        songCount: 11,
+      );
+
+      expect(LibraryItem.fromJson(album.toJson()).songCount, 11);
+    });
+  });
+
   group('ItemsWrapperMapping', () {
     test('- maps items and preserves totalRecordCount', () {
       final wrapper = ItemsWrapper.fromJson({

@@ -14,6 +14,7 @@ abstract class ItemDTO with _$ItemDTO {
     @JsonKey(name: 'IndexNumber') @Default(0) int indexNumber,
     @JsonKey(name: 'ParentIndexNumber') int? parentIndexNumber,
     @JsonKey(name: 'RunTimeTicks') @Default(0) int runTimeTicks,
+    @JsonKey(name: 'ChildCount') int? childCount,
     @JsonKey(name: 'Path') String? path,
     @JsonKey(name: 'CollectionType') String? collectionType,
     @JsonKey(name: 'PlaylistItemId') String? playlistItemId,

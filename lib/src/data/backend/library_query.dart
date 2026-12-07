@@ -30,7 +30,7 @@ enum SortDirection { ascending, descending }
 
 enum ItemFilterFlag { favorite, played, unplayed }
 
-enum ItemField { audioSources, genres, externalIds, dateAdded }
+enum ItemField { audioSources, genres, externalIds, dateAdded, childCount }
 
 class LibraryQuery {
   const LibraryQuery({
