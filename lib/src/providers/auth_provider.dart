@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:developer';
+import 'dart:math' show Random;
 
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
@@ -23,6 +24,7 @@ import 'package:jplayer/src/data/services/server_data_cleaner.dart';
 import 'package:jplayer/src/data/services/server_probe_service.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
 import 'package:jplayer/src/data/storages/keychain_access.dart';
+import 'package:jplayer/src/data/storages/profile_secrets.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
@@ -32,9 +34,11 @@ import 'package:jplayer/src/domain/providers/libraries_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
+import 'package:jplayer/src/providers/current_account_user_id_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/current_server_type_provider.dart';
 import 'package:jplayer/src/providers/download_service_provider.dart';
+import 'package:jplayer/src/providers/profile_gate_provider.dart';
 import 'package:jplayer/src/providers/server_addresses_provider.dart';
 import 'package:jplayer/src/providers/session_providers.dart';
 
@@ -65,6 +69,9 @@ class AuthNotifier extends AsyncNotifier<bool?> {
   late FlutterSecureStorage _storage;
   late KeychainAccess _keychain;
   late AccountStore _accounts;
+  late ProfileStore _profiles;
+
+  bool addsProfile = false;
 
   bool _authenticating = false;
   bool _loggingOut = false;
@@ -103,6 +110,7 @@ class AuthNotifier extends AsyncNotifier<bool?> {
     _storage = ref.watch(secureStorageProvider);
     _keychain = KeychainAccess(_storage);
     _accounts = AccountStore(_storage);
+    _profiles = ProfileStore(_storage);
     if (!_client.interceptors.contains(_noAuthNetworkInterceptor)) {
       _client.interceptors.add(_noAuthNetworkInterceptor);
     }
@@ -114,6 +122,8 @@ class AuthNotifier extends AsyncNotifier<bool?> {
 
     final serverUrl = await _keychain.readSessionKey(_serverUrlKey);
     await _loadAccounts();
+    await _claimUnownedDownloads();
+    await _adoptAppWideSecrets();
     return _restoreSession(serverUrl);
   }
 
@@ -136,6 +146,7 @@ class AuthNotifier extends AsyncNotifier<bool?> {
 
     final userId = await _storage.read(key: _userIdKey) ?? '';
     final serverId = await _resolveServerId(serverUrl);
+    ref.read(currentAccountUserIdProvider.notifier).state = userId;
     ref.read(currentServerIdProvider.notifier).state = serverId;
     await _pruneAbandonedDownloads();
     final token = await _migrateAuthToken();
@@ -232,8 +243,8 @@ class AuthNotifier extends AsyncNotifier<bool?> {
     return _detachedClient(_authHeadersOf(serverType).build());
   }
 
-  bool isAdded(String? serverId) {
-    final account = _accountFor(serverId);
+  bool isAdded(String? serverId, String? userId) {
+    final account = _accountFor(serverId, userId);
     return account != null && !account.needsReauth;
   }
 
@@ -243,10 +254,16 @@ class AuthNotifier extends AsyncNotifier<bool?> {
     ServerSession session, {
     String? userName,
   }) async {
-    if (_hasActiveSession && isAdded(session.serverId)) {
+    if (_hasActiveSession && isAdded(session.serverId, session.userId)) {
       return alreadyAddedError;
     }
-    final existing = _accountFor(session.serverId);
+    ref.read(profileChosenProvider.notifier).state = true;
+    final existing = _accountFor(session.serverId, session.userId);
+    final sibling =
+        existing ??
+        ref
+            .read(accountsProvider)
+            .firstWhereOrNull((other) => other.serverId == session.serverId);
     final identity = await _identify(serverUrl);
     final account = ServerAccount(
       serverId: session.serverId,
@@ -255,18 +272,21 @@ class AuthNotifier extends AsyncNotifier<bool?> {
       userId: session.userId,
       token: session.token,
       userName: userName ?? existing?.userName,
-      serverName: identity?.name ?? existing?.serverName,
-      productName: identity?.productName ?? existing?.productName,
-      remoteUrl: existing?.remoteUrl,
-      relayUrl: existing?.relayUrl,
+      serverName: identity?.name ?? sibling?.serverName,
+      productName: identity?.productName ?? sibling?.productName,
+      remoteUrl: sibling?.remoteUrl,
+      relayUrl: sibling?.relayUrl,
       libraryId: existing?.libraryId,
       libraryPath: existing?.libraryPath,
       libraryName: existing?.libraryName,
       libraries: existing?.libraries ?? const [],
+      profileId: existing != null && existing.profileId.isNotEmpty
+          ? existing.profileId
+          : await _profileIdForNewAccount(userName ?? serverUrl),
     );
     await _upsertAccount(account);
     if (_hasActiveSession) {
-      await switchTo(account.serverId);
+      await switchTo(account.key);
     } else {
       await _establishSession(account);
     }
@@ -279,7 +299,9 @@ class AuthNotifier extends AsyncNotifier<bool?> {
     final token = account.token;
     final userId = account.userId;
     await _writeActiveKeys(account);
+    await _adoptAppWideSecrets();
 
+    ref.read(currentAccountUserIdProvider.notifier).state = account.userId;
     ref.read(currentServerIdProvider.notifier).state = account.serverId;
     await _pruneAbandonedDownloads();
     ref.read(serverAddressesProvider.notifier).state = ServerAddresses(
@@ -415,10 +437,11 @@ class AuthNotifier extends AsyncNotifier<bool?> {
       await _purgeQueueCache();
       PaintingBinding.instance.imageCache.clear();
       final lastServerUrl = await _storage.read(key: _lastServerUrlKey);
-      final activeId = ref.read(currentServerIdProvider);
+      final activeServerId = ref.read(currentServerIdProvider);
+      final activeUserId = ref.read(currentAccountUserIdProvider);
       final others = [
         for (final account in ref.read(accountsProvider))
-          if (account.serverId != activeId) account,
+          if (!account.isFor(activeServerId, activeUserId)) account,
       ];
       await Future.wait([
         _signOutQuietly(),
@@ -470,9 +493,10 @@ class AuthNotifier extends AsyncNotifier<bool?> {
     );
   }
 
-  Future<void> switchTo(String serverId, {LibraryItem? library}) async {
-    final account = _accountFor(serverId);
+  Future<void> switchTo(AccountKey key, {LibraryItem? library}) async {
+    final account = _accountFor(key.serverId, key.userId);
     if (account == null || _switching || _loggingOut) return;
+    ref.read(profileChosenProvider.notifier).state = true;
     final target = library == null
         ? account
         : account.copyWith(
@@ -480,7 +504,11 @@ class AuthNotifier extends AsyncNotifier<bool?> {
             libraryPath: () => library.path,
             libraryName: () => library.name,
           );
-    if (serverId == ref.read(currentServerIdProvider) && _hasActiveSession) {
+    if (account.isFor(
+          ref.read(currentServerIdProvider),
+          ref.read(currentAccountUserIdProvider),
+        ) &&
+        _hasActiveSession) {
       return;
     }
     _switching = true;
@@ -515,19 +543,19 @@ class AuthNotifier extends AsyncNotifier<bool?> {
       () => _restoreSession(account.url),
     );
     if (restored.valueOrNull == true && account.libraryId == null) {
-      await _selectFirstLibrary(account.serverId);
+      await _selectFirstLibrary(account.key);
     }
     return restored;
   }
 
-  Future<void> _selectFirstLibrary(String serverId) async {
+  Future<void> _selectFirstLibrary(AccountKey key) async {
     try {
       final page = await ref
           .read(mediaServerClientProvider)
           .getLibraries()
           .timeout(_sessionValidationTimeout);
       final first = musicLibraries(page.items).firstOrNull;
-      final account = _accountFor(serverId);
+      final account = _accountFor(key.serverId, key.userId);
       if (first == null || account == null) return;
       final selected = account.copyWith(
         libraryId: () => first.id,
@@ -541,17 +569,22 @@ class AuthNotifier extends AsyncNotifier<bool?> {
     }
   }
 
-  Future<void> removeAccount(String serverId) async {
-    final account = _accountFor(serverId);
+  Future<void> removeAccount(AccountKey key) async {
+    final account = _accountFor(key.serverId, key.userId);
     if (account == null || _switching || _loggingOut) return;
     final remaining = [
       for (final other in ref.read(accountsProvider))
-        if (other.serverId != serverId) other,
+        if (!other.isFor(key.serverId, key.userId)) other,
     ];
-    if (await _storage.read(key: _serverIdKey) != serverId) {
+    final active = account.isFor(
+      await _storage.read(key: _serverIdKey),
+      await _storage.read(key: _userIdKey),
+    );
+    if (!active) {
       await _signOutAccount(account);
-      await _deleteServerData(serverId);
+      await _deleteAccountData(account, remaining: remaining);
       await _saveAccounts(remaining);
+      await _forgetEmptyProfiles();
       return;
     }
 
@@ -561,10 +594,16 @@ class AuthNotifier extends AsyncNotifier<bool?> {
       await _signOutQuietly();
       await _cancelDownloads();
       await _tearDownActive();
-      await _deleteServerData(serverId);
+      await _deleteAccountData(account, remaining: remaining);
       await _deleteActiveKeys();
       await _saveAccounts(remaining);
+      await _forgetEmptyProfiles();
+      final sameProfile = [
+        for (final other in remaining)
+          if (other.profileId == account.profileId) other,
+      ];
       final next =
+          sameProfile.firstWhereOrNull((other) => !other.needsReauth) ??
           remaining.firstWhereOrNull((other) => !other.needsReauth) ??
           remaining.firstOrNull;
       if (next == null) {
@@ -639,40 +678,52 @@ class AuthNotifier extends AsyncNotifier<bool?> {
   }
 
   Future<void> _backfillIdentity(String serverId, String serverUrl) async {
-    final account = _accountFor(serverId);
-    if (account == null || account.productName != null) return;
+    bool missing(ServerAccount account) =>
+        account.serverId == serverId && account.productName == null;
+    if (!ref.read(accountsProvider).any(missing)) return;
     final identity = await _identify(serverUrl);
     if (identity == null) return;
-    final current = _accountFor(serverId);
-    if (current == null) return;
-    await _upsertAccount(
-      current.copyWith(
-        serverName: () => identity.name ?? current.serverName,
-        productName: () => identity.productName,
-      ),
-    );
+    for (final current in ref.read(accountsProvider).where(missing).toList()) {
+      await _upsertAccount(
+        current.copyWith(
+          serverName: () => identity.name ?? current.serverName,
+          productName: () => identity.productName,
+        ),
+      );
+    }
   }
 
   Future<void> rememberLibraries(
-    String serverId,
+    AccountKey key,
     List<SavedLibrary> libraries,
   ) async {
-    final account = _accountFor(serverId);
+    final account = _accountFor(key.serverId, key.userId);
     if (account == null) return;
     await _upsertAccount(account.copyWith(libraries: libraries));
   }
 
-  Future<void> _deleteServerData(String serverId) async {
+  Future<void> _deleteAccountData(
+    ServerAccount account, {
+    required List<ServerAccount> remaining,
+  }) async {
+    final cleaner = ref.read(serverDataCleanerProvider(account.key));
     try {
-      await ref.read(serverDataCleanerProvider(serverId)).deleteAll();
+      await cleaner.deleteUser(
+        generatedPlaylists: !remaining.any(
+          (other) => other.userId == account.userId,
+        ),
+      );
+      if (!remaining.any((other) => other.serverId == account.serverId)) {
+        await cleaner.deleteServer();
+      }
     } on Object catch (e) {
-      log('Deleting data of $serverId failed: $e', name: 'Auth');
+      log('Deleting data of ${account.serverId} failed: $e', name: 'Auth');
     }
     unawaited(
       ref.read(cloudTrackProvider)({
         'k': 'forget',
-        'server': serverId,
-        'user': _accountFor(serverId)?.userId,
+        'server': account.serverId,
+        'user': account.userId,
       }),
     );
   }
@@ -693,15 +744,112 @@ class AuthNotifier extends AsyncNotifier<bool?> {
     _removeAuthHeader();
   }
 
-  ServerAccount? _accountFor(String? serverId) => serverId == null
+  ServerAccount? _accountFor(String? serverId, String? userId) =>
+      serverId == null || userId == null
       ? null
       : ref
             .read(accountsProvider)
-            .firstWhereOrNull((account) => account.serverId == serverId);
+            .firstWhereOrNull((account) => account.isFor(serverId, userId));
 
   Future<void> _loadAccounts() async {
     ref.read(accountsProvider.notifier).state =
         await _accounts.load() ?? const [];
+    ref.read(profilesProvider.notifier).state = List.unmodifiable(
+      await _profiles.load(),
+    );
+    await _assignOrphanAccounts();
+  }
+
+  Future<void> _assignOrphanAccounts() async {
+    final accounts = ref.read(accountsProvider);
+    final known = {
+      for (final profile in ref.read(profilesProvider)) profile.id,
+    };
+    if (accounts.every((account) => known.contains(account.profileId))) {
+      return;
+    }
+    final active = _accountFor(
+      await _storage.read(key: _serverIdKey),
+      await _storage.read(key: _userIdKey),
+    );
+    final orphan = active != null && !known.contains(active.profileId)
+        ? active
+        : accounts.firstWhere((account) => !known.contains(account.profileId));
+    final owner =
+        ref.read(profilesProvider).firstOrNull ??
+        await _createProfile(orphan.userName ?? orphan.displayName);
+    await _saveAccounts([
+      for (final account in accounts)
+        known.contains(account.profileId)
+            ? account
+            : account.copyWith(profileId: owner.id),
+    ]);
+  }
+
+  Future<String> _profileIdForNewAccount(String name) async {
+    final profiles = ref.read(profilesProvider);
+    if (!addsProfile) {
+      final active = ref.read(activeProfileIdProvider);
+      if (active != null) return active;
+      if (profiles.firstOrNull case final first?) return first.id;
+    }
+    addsProfile = false;
+    return (await _createProfile(name)).id;
+  }
+
+  Future<Profile> _createProfile(String name) async {
+    final random = Random.secure();
+    final profile = Profile(
+      id: [
+        for (var i = 0; i < 8; i++)
+          random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+      ].join(),
+      name: name,
+    );
+    await _saveProfiles([...ref.read(profilesProvider), profile]);
+    return profile;
+  }
+
+  Future<void> _saveProfiles(List<Profile> profiles) async {
+    ref.read(profilesProvider.notifier).state = List.unmodifiable(profiles);
+    await _profiles.save(profiles);
+  }
+
+  Future<void> removeProfile(String profileId) async {
+    final accounts = [
+      for (final account in ref.read(accountsProvider))
+        if (account.profileId == profileId) account,
+    ];
+    final activeKey = ref.read(activeAccountKeyProvider);
+    accounts.sort(
+      (a, b) => (a.key == activeKey ? 1 : 0) - (b.key == activeKey ? 1 : 0),
+    );
+    for (final account in accounts) {
+      await removeAccount(account.key);
+    }
+  }
+
+  Future<void> _forgetEmptyProfiles() async {
+    final used = {
+      for (final account in ref.read(accountsProvider)) account.profileId,
+    };
+    final profiles = ref.read(profilesProvider);
+    final emptied = [
+      for (final profile in profiles)
+        if (!used.contains(profile.id)) profile,
+    ];
+    if (emptied.isEmpty) return;
+    for (final profile in emptied) {
+      try {
+        await ProfileSecrets.deleteFor(_storage, profile.id);
+      } on Object catch (e) {
+        log('Deleting sign-ins of ${profile.id} failed: $e', name: 'Auth');
+      }
+    }
+    await _saveProfiles([
+      for (final profile in profiles)
+        if (used.contains(profile.id)) profile,
+    ]);
   }
 
   Future<void> _saveAccounts(List<ServerAccount> accounts) async {
@@ -712,7 +860,7 @@ class AuthNotifier extends AsyncNotifier<bool?> {
   Future<void> _upsertAccount(ServerAccount account) async {
     final accounts = ref.read(accountsProvider);
     final index = accounts.indexWhere(
-      (existing) => existing.serverId == account.serverId,
+      (existing) => existing.isFor(account.serverId, account.userId),
     );
     if (index >= 0 && accounts[index] == account) return;
     await _saveAccounts([
@@ -735,7 +883,7 @@ class AuthNotifier extends AsyncNotifier<bool?> {
         token == null) {
       return;
     }
-    final existing = _accountFor(serverId);
+    final existing = _accountFor(serverId, userId);
     final prefs = await ref.read(sharedPreferencesProvider.future);
     await _upsertAccount(
       ServerAccount(
@@ -758,6 +906,9 @@ class AuthNotifier extends AsyncNotifier<bool?> {
         ),
         libraries: existing?.libraries ?? const [],
         needsReauth: needsReauth ?? existing?.needsReauth ?? false,
+        profileId: existing != null && existing.profileId.isNotEmpty
+            ? existing.profileId
+            : await _profileIdForNewAccount(existing?.userName ?? serverUrl),
       ),
     );
   }
@@ -772,6 +923,19 @@ class AuthNotifier extends AsyncNotifier<bool?> {
     await _writeOrDelete(relayUrlStorageKey, account.relayUrl);
     await _rememberServerUrl(account.url);
     await _applyLibrary(account);
+    await _rememberLastAccount(account);
+  }
+
+  Future<void> _rememberLastAccount(ServerAccount account) async {
+    final profiles = ref.read(profilesProvider);
+    final index = profiles.indexWhere(
+      (profile) => profile.id == account.profileId,
+    );
+    if (index < 0 || profiles[index].lastAccount == account.key) return;
+    await _saveProfiles([
+      for (final (i, profile) in profiles.indexed)
+        i == index ? profile.copyWith(lastAccount: account.key) : profile,
+    ]);
   }
 
   Future<void> _deleteActiveKeys() async {
@@ -885,6 +1049,51 @@ class AuthNotifier extends AsyncNotifier<bool?> {
     } on Object {
       return;
     }
+    await _claimUnownedDownloads();
+  }
+
+  Future<void> _claimUnownedDownloads() async {
+    final users = <String, Set<String>>{};
+    for (final account in ref.read(accountsProvider)) {
+      (users[account.serverId] ??= {}).add(account.userId);
+    }
+    final serverId = await _storage.read(key: _serverIdKey);
+    final userId = await _storage.read(key: _userIdKey);
+    if (serverId != null &&
+        serverId.isNotEmpty &&
+        userId != null &&
+        userId.isNotEmpty) {
+      (users[serverId] ??= {}).add(userId);
+    }
+    final database = ref.read(downloadDatabaseProvider);
+    for (final MapEntry(key: serverId, value: userIds) in users.entries) {
+      if (userIds.length != 1) continue;
+      try {
+        await database.claimUnowned(
+          serverId: serverId,
+          userId: userIds.single,
+        );
+      } on Object {
+        continue;
+      }
+    }
+  }
+
+  Future<void> _adoptAppWideSecrets() async {
+    final serverId = await _storage.read(key: _serverIdKey);
+    final userId = await _storage.read(key: _userIdKey);
+    try {
+      final active = _accountFor(serverId, userId)?.profileId;
+      await ProfileSecrets.adoptAppWide(
+        _storage,
+        profiles: [
+          for (final profile in ref.read(profilesProvider)) profile.id,
+        ],
+        active: active == null || active.isEmpty ? null : active,
+      );
+    } on Object catch (e) {
+      log('Moving app-wide sign-ins to profiles failed: $e', name: 'Auth');
+    }
   }
 
   Future<void> _pruneAbandonedDownloads() async {
@@ -904,6 +1113,7 @@ class AuthNotifier extends AsyncNotifier<bool?> {
     ref.read(serverAddressesProvider.notifier).state = null;
     ref.read(currentServerTypeProvider.notifier).state = null;
     ref.read(currentServerIdProvider.notifier).state = null;
+    ref.read(currentAccountUserIdProvider.notifier).state = null;
     sessionScopedProviders.forEach(ref.invalidate);
   }
 

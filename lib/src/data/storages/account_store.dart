@@ -6,6 +6,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:jplayer/src/data/backend/server_type.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
+typedef AccountKey = ({String serverId, String userId});
+
 @immutable
 class ServerAccount {
   const ServerAccount({
@@ -24,6 +26,7 @@ class ServerAccount {
     this.libraryName,
     this.libraries = const [],
     this.needsReauth = false,
+    this.profileId = '',
   });
 
   factory ServerAccount.fromJson(Map<String, dynamic> json) => ServerAccount(
@@ -47,6 +50,7 @@ class ServerAccount {
         SavedLibrary.fromJson((library as Map).cast()),
     ],
     needsReauth: json['needsReauth'] as bool? ?? false,
+    profileId: json['profileId'] as String? ?? '',
   );
 
   final String serverId;
@@ -64,6 +68,12 @@ class ServerAccount {
   final String? libraryName;
   final List<SavedLibrary> libraries;
   final bool needsReauth;
+  final String profileId;
+
+  AccountKey get key => (serverId: serverId, userId: userId);
+
+  bool isFor(String? serverId, String? userId) =>
+      this.serverId == serverId && this.userId == userId;
 
   String get displayName {
     final name = serverName;
@@ -86,6 +96,7 @@ class ServerAccount {
     String? Function()? libraryName,
     List<SavedLibrary>? libraries,
     bool? needsReauth,
+    String? profileId,
   }) => ServerAccount(
     serverId: serverId,
     serverType: serverType,
@@ -102,6 +113,7 @@ class ServerAccount {
     libraryName: libraryName == null ? this.libraryName : libraryName(),
     libraries: libraries ?? this.libraries,
     needsReauth: needsReauth ?? this.needsReauth,
+    profileId: profileId ?? this.profileId,
   );
 
   Map<String, dynamic> toJson() => {
@@ -121,6 +133,7 @@ class ServerAccount {
     if (libraries.isNotEmpty)
       'libraries': [for (final library in libraries) library.toJson()],
     if (needsReauth) 'needsReauth': true,
+    if (profileId.isNotEmpty) 'profileId': profileId,
   };
 
   @override
@@ -198,5 +211,75 @@ class AccountStore {
   Future<void> save(List<ServerAccount> accounts) => _storage.write(
     key: storageKey,
     value: jsonEncode([for (final account in accounts) account.toJson()]),
+  );
+}
+
+@immutable
+class Profile {
+  const Profile({required this.id, required this.name, this.lastAccount});
+
+  factory Profile.fromJson(Map<String, dynamic> json) => Profile(
+    id: json['id'] as String,
+    name: json['name'] as String? ?? '',
+    lastAccount: switch (json['last']) {
+      {'serverId': final String serverId, 'userId': final String userId} => (
+        serverId: serverId,
+        userId: userId,
+      ),
+      _ => null,
+    },
+  );
+
+  final String id;
+  final String name;
+  final AccountKey? lastAccount;
+
+  Profile copyWith({String? name, AccountKey? lastAccount}) => Profile(
+    id: id,
+    name: name ?? this.name,
+    lastAccount: lastAccount ?? this.lastAccount,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    if (lastAccount case final last?)
+      'last': {'serverId': last.serverId, 'userId': last.userId},
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is Profile &&
+      other.id == id &&
+      other.name == name &&
+      other.lastAccount == lastAccount;
+
+  @override
+  int get hashCode => Object.hash(id, name, lastAccount);
+}
+
+class ProfileStore {
+  ProfileStore(this._storage);
+
+  static const storageKey = 'profiles';
+
+  final FlutterSecureStorage _storage;
+
+  Future<List<Profile>> load() async {
+    try {
+      final raw = await _storage.read(key: storageKey);
+      if (raw == null) return const [];
+      return [
+        for (final entry in jsonDecode(raw) as List)
+          Profile.fromJson((entry as Map).cast()),
+      ];
+    } on Object {
+      return const [];
+    }
+  }
+
+  Future<void> save(List<Profile> profiles) => _storage.write(
+    key: storageKey,
+    value: jsonEncode([for (final profile in profiles) profile.toJson()]),
   );
 }

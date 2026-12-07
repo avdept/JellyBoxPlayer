@@ -117,6 +117,19 @@ class SmartPlaylistDatabase {
     }
   }
 
+  Future<void> deleteForUser() async {
+    final userId = this.userId;
+    if (userId == null) return;
+    final db = await _database;
+    for (final table in const [_playlists, _songs]) {
+      await db.delete(
+        table,
+        where: 'ServerId = ? AND UserId = ?',
+        whereArgs: [serverId, userId],
+      );
+    }
+  }
+
   static DateTime _time(Object? millis) =>
       DateTime.fromMillisecondsSinceEpoch(millis! as int, isUtc: true);
 

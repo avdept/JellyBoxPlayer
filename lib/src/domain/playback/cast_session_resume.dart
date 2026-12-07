@@ -34,14 +34,22 @@ class CastSessionResume {
   final Duration probeTimeout;
   final Duration searchTimeout;
 
-  Future<ResumableCastSession?> find(String serverId) async {
-    final session = await _storage.load(serverId);
+  Future<ResumableCastSession?> find(
+    String serverId,
+    String userId, {
+    bool adoptLegacy = true,
+  }) async {
+    final session = await _storage.load(
+      serverId,
+      userId,
+      adoptLegacy: adoptLegacy,
+    );
     if (session == null) return null;
 
     final found = await _findRenderer(session);
     if (found == null) {
       debugPrint('[Playback] ${session.name} is gone; dropping cast session');
-      await _storage.clear(serverId);
+      await _storage.clear(serverId, userId);
       return null;
     }
     final renderer = await _coordinatorOf(found);
@@ -63,7 +71,7 @@ class CastSessionResume {
           '[Playback] ${session.name} is ${info.state.name}; '
           'dropping cast session',
         );
-        await _storage.clear(serverId);
+        await _storage.clear(serverId, userId);
         return null;
       }
       return ResumableCastSession(
@@ -74,7 +82,7 @@ class CastSessionResume {
       );
     } on Object catch (error) {
       debugPrint('[Playback] probing ${session.name} failed: $error');
-      await _storage.clear(serverId);
+      await _storage.clear(serverId, userId);
       return null;
     }
   }

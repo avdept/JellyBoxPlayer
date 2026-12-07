@@ -7,7 +7,8 @@ import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/keychain_access.dart';
-import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/data/storages/profile_secrets.dart';
+import 'package:jplayer/src/providers/accounts_provider.dart';
 
 enum LastFmStatus {
   loading,
@@ -42,33 +43,37 @@ class LastFmAccount {
 }
 
 class LastFmAccountNotifier extends StateNotifier<LastFmAccount> {
-  LastFmAccountNotifier(Ref ref, {LastFmClient? client, bool restore = true})
-    : _ref = ref,
-      _client = client ?? LastFmClient(),
-      super(const LastFmAccount(status: LastFmStatus.loading)) {
+  LastFmAccountNotifier(
+    Ref ref, {
+    String? profile,
+    LastFmClient? client,
+    bool restore = true,
+  }) : _ref = ref,
+       _profile = profile,
+       _client = client ?? LastFmClient(),
+       super(const LastFmAccount(status: LastFmStatus.loading)) {
     if (restore) unawaited(_restore());
   }
 
-  static const apiKeyKey = 'lastfm_api_key';
-  static const apiSecretKey = 'lastfm_api_secret';
-  static const sessionKeyKey = 'lastfm_session_key';
+  static const String apiKeyKey = ProfileSecrets.lastFmApiKey;
+  static const String apiSecretKey = ProfileSecrets.lastFmApiSecret;
+  static const String sessionKeyKey = ProfileSecrets.lastFmSessionKey;
+  static const String userKey = ProfileSecrets.lastFmUser;
   static const _disconnected = LastFmAccount(status: LastFmStatus.disconnected);
 
   final Ref _ref;
+  final String? _profile;
   final LastFmClient _client;
   var _attempt = 0;
 
   Future<void> _restore() async {
     final attempt = _attempt;
     try {
-      await _ref.read(sharedPreferencesProvider.future);
-      final userName = _ref
-          .read(appSettingsProvider.notifier)
-          .valueOf(AppSetting.lastFmUser);
       final keychain = KeychainAccess(_ref.read(secureStorageProvider));
-      final apiKey = await keychain.readSessionKey(apiKeyKey);
-      final apiSecret = await keychain.readSessionKey(apiSecretKey);
-      final sessionKey = await keychain.readSessionKey(sessionKeyKey);
+      final apiKey = await keychain.readSessionKey(_key(apiKeyKey));
+      final apiSecret = await keychain.readSessionKey(_key(apiSecretKey));
+      final sessionKey = await keychain.readSessionKey(_key(sessionKeyKey));
+      final userName = await keychain.readSessionKey(_key(userKey));
       if (!mounted || attempt != _attempt) return;
       if (apiKey != null &&
           apiKey.isNotEmpty &&
@@ -76,6 +81,7 @@ class LastFmAccountNotifier extends StateNotifier<LastFmAccount> {
           apiSecret.isNotEmpty &&
           sessionKey != null &&
           sessionKey.isNotEmpty &&
+          userName != null &&
           userName.isNotEmpty) {
         state = LastFmAccount(
           status: LastFmStatus.connected,
@@ -157,13 +163,14 @@ class LastFmAccountNotifier extends StateNotifier<LastFmAccount> {
       final session = await _client.getSession(credentials, token);
       if (!mounted || attempt != _attempt) return false;
       final storage = _ref.read(secureStorageProvider);
-      await storage.write(key: apiKeyKey, value: credentials.apiKey);
-      await storage.write(key: apiSecretKey, value: credentials.apiSecret);
-      await storage.write(key: sessionKeyKey, value: session.key);
+      await storage.write(key: _key(apiKeyKey), value: credentials.apiKey);
+      await storage.write(
+        key: _key(apiSecretKey),
+        value: credentials.apiSecret,
+      );
+      await storage.write(key: _key(sessionKeyKey), value: session.key);
+      await storage.write(key: _key(userKey), value: session.userName);
       if (!mounted || attempt != _attempt) return false;
-      _ref
-          .read(appSettingsProvider.notifier)
-          .setValue(AppSetting.lastFmUser, session.userName);
       state = LastFmAccount(
         status: LastFmStatus.connected,
         credentials: credentials,
@@ -210,11 +217,10 @@ class LastFmAccountNotifier extends StateNotifier<LastFmAccount> {
   Future<void> disconnect() async {
     _attempt++;
     state = _disconnected;
-    _ref.read(appSettingsProvider.notifier).setValue(AppSetting.lastFmUser, '');
     final storage = _ref.read(secureStorageProvider);
-    for (final key in const [apiKeyKey, apiSecretKey, sessionKeyKey]) {
+    for (final key in const [apiKeyKey, apiSecretKey, sessionKeyKey, userKey]) {
       try {
-        await storage.delete(key: key);
+        await storage.delete(key: _key(key));
       } on Object catch (error) {
         debugPrint('[Last.fm] removing $key failed: $error');
       }
@@ -232,6 +238,8 @@ class LastFmAccountNotifier extends StateNotifier<LastFmAccount> {
     );
   }
 
+  String _key(String name) => ProfileSecrets.key(name, _profile);
+
   void _fail(String message, {LastFmCredentials? credentials}) {
     if (!mounted) return;
     state = LastFmAccount(
@@ -244,5 +252,8 @@ class LastFmAccountNotifier extends StateNotifier<LastFmAccount> {
 
 final lastFmAccountProvider =
     StateNotifierProvider<LastFmAccountNotifier, LastFmAccount>(
-      LastFmAccountNotifier.new,
+      (ref) => LastFmAccountNotifier(
+        ref,
+        profile: ref.watch(activeProfileIdProvider),
+      ),
     );

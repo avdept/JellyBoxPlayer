@@ -12,14 +12,15 @@ import 'package:jplayer/src/domain/providers/libraries_provider.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 
-final AutoDisposeFutureProviderFamily<List<SavedLibrary>, String>
+final AutoDisposeFutureProviderFamily<List<SavedLibrary>, AccountKey>
 accountLibrariesProvider = FutureProvider.autoDispose
-    .family<List<SavedLibrary>, String>((ref, serverId) async {
+    .family<List<SavedLibrary>, AccountKey>((ref, key) async {
       final link = ref.keepAlive();
       final expiry = Timer(const Duration(minutes: 10), link.close);
       ref.onDispose(expiry.cancel);
-      ServerAccount? find(List<ServerAccount> accounts) =>
-          accounts.where((account) => account.serverId == serverId).firstOrNull;
+      ServerAccount? find(List<ServerAccount> accounts) => accounts
+          .where((account) => account.isFor(key.serverId, key.userId))
+          .firstOrNull;
       ref.watch(
         accountsProvider.select((accounts) {
           final account = find(accounts);
@@ -73,7 +74,7 @@ accountLibrariesProvider = FutureProvider.autoDispose
             unawaited(
               ref
                   .read(authProvider.notifier)
-                  .rememberLibraries(serverId, saved)
+                  .rememberLibraries(key, saved)
                   .then((_) => prefetchLibraryArtwork(saved)),
             );
           }

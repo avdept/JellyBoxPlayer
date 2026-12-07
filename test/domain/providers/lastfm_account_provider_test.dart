@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/lastfm/lastfm_client.dart';
 import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
-import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/lastfm_account_provider.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -78,7 +77,15 @@ void main() {
     when(() => storage.delete(key: any(named: 'key'))).thenAnswer((_) async {});
   });
 
-  void stored({String? apiKey, String? apiSecret, String? sessionKey}) {
+  void stored({
+    String? apiKey,
+    String? apiSecret,
+    String? sessionKey,
+    String? user = 'alex',
+  }) {
+    when(
+      () => storage.read(key: LastFmAccountNotifier.userKey),
+    ).thenAnswer((_) async => user);
     when(
       () => storage.read(key: LastFmAccountNotifier.apiKeyKey),
     ).thenAnswer((_) async => apiKey);
@@ -198,12 +205,9 @@ void main() {
         value: 'sk',
       ),
     ).called(1);
-    expect(
-      container
-          .read(appSettingsProvider.notifier)
-          .valueOf(AppSetting.lastFmUser),
-      'alex',
-    );
+    verify(
+      () => storage.write(key: LastFmAccountNotifier.userKey, value: 'alex'),
+    ).called(1);
   });
 
   test('completeAuthorization keeps waiting while unauthorized', () async {
@@ -271,10 +275,7 @@ void main() {
     expect(account.error, 'Could not reach Last.fm: offline');
   });
 
-  test('restores a connected account from storage and settings', () async {
-    SharedPreferences.setMockInitialValues({
-      'app_settings': '{"lastfm_user":"alex"}',
-    });
+  test('restores a connected account from storage', () async {
     stored(apiKey: 'key', apiSecret: 'secret', sessionKey: 'stored');
 
     final account = await settled(build());
@@ -286,9 +287,6 @@ void main() {
   });
 
   test('stays disconnected when a stored key is missing', () async {
-    SharedPreferences.setMockInitialValues({
-      'app_settings': '{"lastfm_user":"alex"}',
-    });
     stored(apiKey: 'key', sessionKey: 'stored');
 
     final account = await settled(build());
@@ -298,9 +296,6 @@ void main() {
 
   test('disconnect forgets the keys, the session and the user', () async {
     stored(apiKey: 'key', apiSecret: 'secret', sessionKey: 'stored');
-    SharedPreferences.setMockInitialValues({
-      'app_settings': '{"lastfm_user":"alex"}',
-    });
     final container = build();
     await settled(container);
 
@@ -314,15 +309,10 @@ void main() {
       LastFmAccountNotifier.apiKeyKey,
       LastFmAccountNotifier.apiSecretKey,
       LastFmAccountNotifier.sessionKeyKey,
+      LastFmAccountNotifier.userKey,
     ]) {
       verify(() => storage.delete(key: key)).called(1);
     }
-    expect(
-      container
-          .read(appSettingsProvider.notifier)
-          .valueOf(AppSetting.lastFmUser),
-      isEmpty,
-    );
   });
 
   test('a slow restore does not overwrite a completed connect', () async {

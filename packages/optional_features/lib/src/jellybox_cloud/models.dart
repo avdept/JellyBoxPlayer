@@ -99,6 +99,8 @@ class ContinuityAccount {
   final String socketPath;
 
   Uri get endpoint => Uri.parse(serverUrl);
+
+  static ContinuityAccount? decode(String stored) => null;
 }
 
 class DeviceLinkStart {

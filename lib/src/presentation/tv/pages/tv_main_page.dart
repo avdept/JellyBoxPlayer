@@ -239,6 +239,12 @@ class _TvMainPageState extends ConsumerState<TvMainPage> {
                 ),
               ],
               footer: [
+                if (ref.watch(settingProvider(AppSetting.multiUser)))
+                  TvRailItem(
+                    icon: Icons.people_outline,
+                    label: 'Switch profile',
+                    onSelect: () => context.go(Routes.profiles.path),
+                  ),
                 TvRailItem(
                   icon: Icons.settings_outlined,
                   label: 'Settings',

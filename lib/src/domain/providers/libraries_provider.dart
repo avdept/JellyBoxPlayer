@@ -9,6 +9,7 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/has_session_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/current_account_user_id_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:jplayer/src/providers/server_addresses_provider.dart';
@@ -43,14 +44,20 @@ class LibrariesNotifier extends AutoDisposeAsyncNotifier<List<LibraryItem>> {
 
   Future<void> _remember(List<LibraryItem> libraries) async {
     final serverId = ref.read(currentServerIdProvider);
-    if (serverId == null || !ref.exists(authProvider)) return;
+    final userId = ref.read(currentAccountUserIdProvider);
+    if (serverId == null || userId == null || !ref.exists(authProvider)) {
+      return;
+    }
     try {
       final saved = savedLibraries(
         libraries,
         imageOf: ref.read(imageServiceProvider).itemUri,
         addresses: ref.read(serverAddressesProvider)?.candidates ?? const [],
       );
-      await ref.read(authProvider.notifier).rememberLibraries(serverId, saved);
+      await ref.read(authProvider.notifier).rememberLibraries((
+        serverId: serverId,
+        userId: userId,
+      ), saved);
       await prefetchLibraryArtwork(saved);
     } on Object {
       return;

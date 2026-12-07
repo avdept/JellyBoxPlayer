@@ -46,10 +46,7 @@ class PlaybackStorage {
     _setSongIdsKey,
   ];
 
-  // TODO: Remove in 2.12, with _adoptLegacy and _removeLegacy. This is a
-  // one-time adoption of a snapshot saved before snapshots were scoped per
-  // server.
-  static const List<String> _legacyKeys = [
+  static const List<String> _unscopedKeys = [
     _songsKey,
     _albumKey,
     _songIdKey,
@@ -57,10 +54,12 @@ class PlaybackStorage {
     _sourceIdKey,
   ];
 
-  String _scoped(String key, String serverId) => '$key.$serverId';
+  String _scoped(String key, String serverId, String userId) =>
+      '$key.$serverId.$userId';
 
   Future<void> save({
     required String serverId,
+    required String userId,
     required List<LibraryItem> songs,
     required LibraryItem album,
     required String songId,
@@ -74,29 +73,27 @@ class PlaybackStorage {
       final prefs = await SharedPreferences.getInstance();
       final songsEncoded = jsonEncode(songs.map((s) => s.toJson()).toList());
       final albumEncoded = jsonEncode(album.toJson());
+      String key(String name) => _scoped(name, serverId, userId);
       await Future.wait([
-        prefs.setString(_scoped(_songsKey, serverId), songsEncoded),
-        prefs.setString(_scoped(_albumKey, serverId), albumEncoded),
-        prefs.setString(_scoped(_songIdKey, serverId), songId),
-        prefs.setInt(_scoped(_positionMsKey, serverId), positionMs),
+        prefs.setString(key(_songsKey), songsEncoded),
+        prefs.setString(key(_albumKey), albumEncoded),
+        prefs.setInt(key(_positionMsKey), positionMs),
         if (sourceId != null)
-          prefs.setString(_scoped(_sourceIdKey, serverId), sourceId)
+          prefs.setString(key(_sourceIdKey), sourceId)
         else
-          prefs.remove(_scoped(_sourceIdKey, serverId)),
-        prefs.setBool(_scoped(_shuffleKey, serverId), shuffle),
+          prefs.remove(key(_sourceIdKey)),
+        prefs.setBool(key(_shuffleKey), shuffle),
         if (shuffle && unshuffledOrder != null)
-          prefs.setStringList(
-            _scoped(_unshuffledOrderKey, serverId),
-            unshuffledOrder,
-          )
+          prefs.setStringList(key(_unshuffledOrderKey), unshuffledOrder)
         else
-          prefs.remove(_scoped(_unshuffledOrderKey, serverId)),
+          prefs.remove(key(_unshuffledOrderKey)),
         if (setSongIds != null)
-          prefs.setStringList(_scoped(_setSongIdsKey, serverId), setSongIds)
+          prefs.setStringList(key(_setSongIdsKey), setSongIds)
         else
-          prefs.remove(_scoped(_setSongIdsKey, serverId)),
-        ..._removeLegacy(prefs),
+          prefs.remove(key(_setSongIdsKey)),
+        ..._removeUnscoped(prefs),
       ]);
+      await prefs.setString(key(_songIdKey), songId);
     } on Object {
       // ignore
     }
@@ -104,28 +101,34 @@ class PlaybackStorage {
 
   Future<void> savePosition({
     required String serverId,
+    required String userId,
     required String songId,
     required int positionMs,
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await Future.wait([
-        prefs.setString(_scoped(_songIdKey, serverId), songId),
-        prefs.setInt(_scoped(_positionMsKey, serverId), positionMs),
+        prefs.setString(_scoped(_songIdKey, serverId, userId), songId),
+        prefs.setInt(_scoped(_positionMsKey, serverId, userId), positionMs),
       ]);
     } on Object {
       // ignore
     }
   }
 
-  Future<PlaybackSnapshot?> load(String serverId) async {
+  Future<PlaybackSnapshot?> load(
+    String serverId,
+    String userId, {
+    bool adoptLegacy = true,
+  }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await _adoptLegacy(prefs, serverId);
-      final songsJson = prefs.getString(_scoped(_songsKey, serverId));
-      final albumJson = prefs.getString(_scoped(_albumKey, serverId));
-      final songId = prefs.getString(_scoped(_songIdKey, serverId));
-      final positionMs = prefs.getInt(_scoped(_positionMsKey, serverId)) ?? 0;
+      if (adoptLegacy) await _adoptLegacy(prefs, serverId, userId);
+      String key(String name) => _scoped(name, serverId, userId);
+      final songsJson = prefs.getString(key(_songsKey));
+      final albumJson = prefs.getString(key(_albumKey));
+      final songId = prefs.getString(key(_songIdKey));
+      final positionMs = prefs.getInt(key(_positionMsKey)) ?? 0;
 
       if (songsJson == null || albumJson == null || songId == null) return null;
 
@@ -140,54 +143,80 @@ class PlaybackStorage {
         album: album,
         songId: songId,
         positionMs: positionMs,
-        sourceId: prefs.getString(_scoped(_sourceIdKey, serverId)),
-        shuffle: prefs.getBool(_scoped(_shuffleKey, serverId)) ?? false,
-        unshuffledOrder: prefs.getStringList(
-          _scoped(_unshuffledOrderKey, serverId),
-        ),
-        setSongIds: prefs.getStringList(_scoped(_setSongIdsKey, serverId)),
+        sourceId: prefs.getString(key(_sourceIdKey)),
+        shuffle: prefs.getBool(key(_shuffleKey)) ?? false,
+        unshuffledOrder: prefs.getStringList(key(_unshuffledOrderKey)),
+        setSongIds: prefs.getStringList(key(_setSongIdsKey)),
       );
     } on Object {
       return null;
     }
   }
 
-  Future<void> clear(String serverId) async {
+  Future<void> clear(String serverId, String userId) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await Future.wait([
-        for (final key in _keys) prefs.remove(_scoped(key, serverId)),
+        for (final key in _keys) prefs.remove(_scoped(key, serverId, userId)),
       ]);
     } on Object {
       return;
     }
   }
 
-  Future<void> _adoptLegacy(SharedPreferences prefs, String serverId) async {
-    if (!prefs.containsKey(_songsKey)) return;
-    if (!prefs.containsKey(_scoped(_songsKey, serverId))) {
-      final songs = prefs.getString(_songsKey);
-      final album = prefs.getString(_albumKey);
-      final songId = prefs.getString(_songIdKey);
-      final sourceId = prefs.getString(_sourceIdKey);
+  Future<void> clearLegacy(String serverId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
       await Future.wait([
-        if (songs != null) prefs.setString(_scoped(_songsKey, serverId), songs),
-        if (album != null) prefs.setString(_scoped(_albumKey, serverId), album),
-        if (songId != null)
-          prefs.setString(_scoped(_songIdKey, serverId), songId),
-        prefs.setInt(
-          _scoped(_positionMsKey, serverId),
-          prefs.getInt(_positionMsKey) ?? 0,
-        ),
-        if (sourceId != null)
-          prefs.setString(_scoped(_sourceIdKey, serverId), sourceId),
+        for (final key in _keys) prefs.remove('$key.$serverId'),
       ]);
+    } on Object {
+      return;
     }
-    await Future.wait(_removeLegacy(prefs));
   }
 
-  List<Future<bool>> _removeLegacy(SharedPreferences prefs) => [
+  Future<void> _adoptLegacy(
+    SharedPreferences prefs,
+    String serverId,
+    String userId,
+  ) async {
+    if (prefs.containsKey(_scoped(_songIdKey, serverId, userId))) return;
+    final String Function(String key) legacy;
+    if (prefs.containsKey('$_songIdKey.$serverId')) {
+      legacy = (key) => '$key.$serverId';
+    } else if (prefs.containsKey(_songIdKey)) {
+      legacy = (key) => key;
+    } else {
+      return;
+    }
+    for (final key in _keys) {
+      if (key == _songIdKey) continue;
+      final target = _scoped(key, serverId, userId);
+      final value = prefs.get(legacy(key));
+      if (value is String) {
+        await prefs.setString(target, value);
+      } else if (value is int) {
+        await prefs.setInt(target, value);
+      } else if (value is bool) {
+        await prefs.setBool(target, value);
+      } else if (value is List) {
+        await prefs.setStringList(target, value.cast<String>());
+      } else {
+        await prefs.remove(target);
+      }
+    }
+    final songId = prefs.getString(legacy(_songIdKey));
+    if (songId != null) {
+      await prefs.setString(_scoped(_songIdKey, serverId, userId), songId);
+    }
+    await Future.wait([
+      for (final key in _keys) prefs.remove(legacy(key)),
+      ..._removeUnscoped(prefs),
+    ]);
+  }
+
+  List<Future<bool>> _removeUnscoped(SharedPreferences prefs) => [
     if (prefs.containsKey(_songsKey))
-      for (final key in _legacyKeys) prefs.remove(key),
+      for (final key in _unscopedKeys) prefs.remove(key),
   ];
 }

@@ -7,6 +7,7 @@ import 'package:optional_features/jellybox_cloud.dart';
 import 'package:jplayer/main.dart' as app show deviceId;
 import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/storages/profile_secrets.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/playback/playback_target.dart';
 import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
@@ -26,6 +27,7 @@ import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
 import 'package:jplayer/src/domain/providers/volume_provider.dart';
 import 'package:jplayer/src/domain/sync/sync_hydrator.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/player_provider.dart';
 import 'package:just_audio/just_audio.dart';
@@ -272,15 +274,19 @@ class CloudHostAdapter implements CloudHost<LibraryItem> {
 
   @override
   Future<String?> readSecret(String key) =>
-      _ref.read(secureStorageProvider).read(key: key);
+      _ref.read(secureStorageProvider).read(key: _profileKey(key));
 
   @override
-  Future<void> writeSecret(String key, String value) =>
-      _ref.read(secureStorageProvider).write(key: key, value: value);
+  Future<void> writeSecret(String key, String value) => _ref
+      .read(secureStorageProvider)
+      .write(key: _profileKey(key), value: value);
 
   @override
   Future<void> deleteSecret(String key) =>
-      _ref.read(secureStorageProvider).delete(key: key);
+      _ref.read(secureStorageProvider).delete(key: _profileKey(key));
+
+  String _profileKey(String key) =>
+      ProfileSecrets.key(key, _ref.read(activeProfileIdProvider));
 
   @override
   Future<Object> get store => _ref.read(downloadDatabaseProvider).database;

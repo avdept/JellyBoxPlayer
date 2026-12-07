@@ -7,6 +7,7 @@ import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
 import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
+import 'package:jplayer/src/providers/current_account_user_id_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 
 final _allResumePointsProvider = FutureProvider.autoDispose<List<ResumePoint>>(
@@ -20,8 +21,10 @@ final _queueSnapshotProvider = FutureProvider.autoDispose<PlaybackSnapshot?>((
   ref,
 ) {
   final serverId = ref.watch(currentServerIdProvider);
+  final userId = ref.watch(currentAccountUserIdProvider);
   if (serverId == null || serverId.isEmpty) return Future.value();
-  return PlaybackStorage().load(serverId);
+  if (userId == null || userId.isEmpty) return Future.value();
+  return PlaybackStorage().load(serverId, userId, adoptLegacy: false);
 });
 
 class DevQueuesPage extends ConsumerWidget {

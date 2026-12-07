@@ -355,8 +355,8 @@ void main() {
       final db = DownloadDatabase();
       final album = buildAlbum();
       final song = buildSong(albumId: album.id);
+      await db.insertDownloadedSong(song, file: songFile, pending: true);
       await db.insertDownloadedAlbum(album, files: [songFile]);
-      await db.insertDownloadedSong(song, file: songFile);
 
       await db.deleteDownloadedAlbum(album.id);
 
@@ -847,6 +847,35 @@ CREATE TABLE QueueCache (
 )
 ''';
 
+    const albumsV12Sql = '''
+CREATE TABLE Albums (
+    Id TEXT PRIMARY KEY,
+    SizeInBytes INTEGER NOT NULL,
+    DownloadDate INTEGER NOT NULL,
+    Data TEXT NOT NULL,
+    ServerId TEXT NOT NULL DEFAULT ''
+)
+''';
+    const playlistsV12Sql = '''
+CREATE TABLE Playlists (
+    Id TEXT NOT NULL,
+    ServerId TEXT NOT NULL DEFAULT '',
+    SizeInBytes INTEGER NOT NULL,
+    DownloadDate INTEGER NOT NULL,
+    Data TEXT NOT NULL,
+    PRIMARY KEY (Id, ServerId)
+)
+''';
+    const playlistSongsV12Sql = '''
+CREATE TABLE PlaylistSongs (
+    PlaylistId TEXT NOT NULL,
+    SongId TEXT NOT NULL,
+    ServerId TEXT NOT NULL DEFAULT '',
+    Position INTEGER NOT NULL,
+    PRIMARY KEY (PlaylistId, SongId, ServerId)
+)
+''';
+
     Future<void> seedV12({
       List<Map<String, Object?>> songRows = const [],
       List<Map<String, Object?>> cacheRows = const [],
@@ -858,6 +887,9 @@ CREATE TABLE QueueCache (
           onCreate: (db, version) async {
             await db.execute(downloadsV12Sql);
             await db.execute(queueCacheV12Sql);
+            await db.execute(albumsV12Sql);
+            await db.execute(playlistsV12Sql);
+            await db.execute(playlistSongsV12Sql);
           },
         ),
       );

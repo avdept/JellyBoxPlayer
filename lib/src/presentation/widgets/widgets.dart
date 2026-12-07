@@ -121,3 +121,4 @@ export 'disc_header.dart';
 export 'mobile_cover_scaffold.dart';
 export 'scroll_title_fade.dart';
 export 'section_heading.dart';
+export 'profiles.dart';

@@ -337,6 +337,11 @@ class _HomePageState extends ConsumerState<HomePage> {
                     isDesktop: _device.isDesktop,
                     iconSize: _device.isDesktop ? 24 : 28,
                   ),
+                  if (!_device.isDesktop &&
+                      ref.watch(settingProvider(AppSetting.multiUser))) ...[
+                    const SizedBox(width: 12),
+                    const SwitchUserButton(),
+                  ],
                 ],
               ),
             ),

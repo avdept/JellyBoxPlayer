@@ -9,18 +9,23 @@ import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/accounts_provider.dart';
 
 class _Slot {
-  _Slot(this.scrobbler, this.queue);
+  _Slot(this.scrobbler, this._queueFor, this.profile);
 
   final Scrobbler scrobbler;
-  final ScrobbleQueue queue;
+  final ScrobbleQueue Function(String? profile) _queueFor;
+  final _queues = <String?, ScrobbleQueue>{};
+  String? profile;
   ScrobblerAvailability availability = ScrobblerAvailability.disabled;
   Timer? retryTimer;
   Duration retryDelay = ScrobbleHandler._minRetry;
   Future<void>? flushing;
 
   bool get enabled => availability == ScrobblerAvailability.enabled;
+
+  ScrobbleQueue get queue => _queues[profile] ??= _queueFor(profile);
 
   void cancelRetry() {
     retryTimer?.cancel();
@@ -40,7 +45,7 @@ class ScrobbleHandler {
   static void initialize(
     ProviderContainer container, {
     required List<Scrobbler> scrobblers,
-    ScrobbleQueue Function(Scrobbler scrobbler)? queueFor,
+    ScrobbleQueue Function(Scrobbler scrobbler, String? profile)? queueFor,
     DateTime Function()? clock,
   }) {
     if (_container != null) return;
@@ -50,7 +55,10 @@ class ScrobbleHandler {
     for (final scrobbler in scrobblers) {
       final slot = _Slot(
         scrobbler,
-        queueFor?.call(scrobbler) ?? ScrobbleQueue(scrobbler.id),
+        (profile) =>
+            queueFor?.call(scrobbler, profile) ??
+            ScrobbleQueue(scrobbler.id, profile: profile),
+        container.read(activeProfileIdProvider),
       );
       _slots.add(slot);
       container.listen(
@@ -95,11 +103,16 @@ class ScrobbleHandler {
     final container = _container;
     final tracker = _tracker;
     if (container == null || tracker == null) return;
+    final profile = container.read(activeProfileIdProvider);
+    final sameProfile = slot.profile == profile;
     slot.availability = next;
 
     switch (next) {
       case ScrobblerAvailability.enabled:
-        if (previous == ScrobblerAvailability.enabled) return;
+        if (previous == ScrobblerAvailability.enabled && sameProfile) return;
+        slot
+          ..cancelRetry()
+          ..profile = profile;
         unawaited(_flush(slot));
         final state = container.read(playbackProvider);
         final wasTracking = tracker.current != null;
@@ -111,7 +124,9 @@ class ScrobbleHandler {
         }
       case ScrobblerAvailability.disabled:
         slot.cancelRetry();
-        if (previous != null && previous != ScrobblerAvailability.disabled) {
+        if (sameProfile &&
+            previous != null &&
+            previous != ScrobblerAvailability.disabled) {
           unawaited(slot.queue.clear());
         }
         if (!_anyEnabled) tracker.reset();
@@ -182,9 +197,11 @@ class ScrobbleHandler {
   static Future<void> _runFlush(_Slot slot) async {
     slot.cancelRetry();
     final scrobbler = slot.scrobbler;
+    final profile = slot.profile;
+    final queue = slot.queue;
     while (true) {
-      if (!slot.enabled) return;
-      final pending = await slot.queue.pending();
+      if (!slot.enabled || slot.profile != profile) return;
+      final pending = await queue.pending();
       if (pending.isEmpty) {
         slot.retryDelay = _minRetry;
         return;
@@ -192,7 +209,7 @@ class ScrobbleHandler {
       final batch = pending.take(scrobbler.maxBatchSize).toList();
       try {
         await scrobbler.scrobble(batch).timeout(_callTimeout);
-        await slot.queue.remove(batch);
+        await queue.remove(batch);
         slot.retryDelay = _minRetry;
       } on ScrobbleException catch (error) {
         if (error.isUnauthorized) {
@@ -203,7 +220,7 @@ class ScrobbleHandler {
           debugPrint(
             '[Scrobble] ${scrobbler.id} dropping ${batch.length} rejected listen(s): $error',
           );
-          await slot.queue.remove(batch);
+          await queue.remove(batch);
           continue;
         }
         debugPrint('[Scrobble] ${scrobbler.id} submit failed: $error');

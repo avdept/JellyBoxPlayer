@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_client.dart';
 import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
-import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_account_provider.dart';
+import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -40,6 +40,8 @@ class _FakeClient extends ListenBrainzClient {
   }
 }
 
+final _activeProfile = StateProvider<String?>((ref) => null);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -66,8 +68,15 @@ void main() {
     final container = createProviderContainer(
       overrides: [
         secureStorageProvider.overrideWithValue(storage),
+        activeProfileIdProvider.overrideWith(
+          (ref) => ref.watch(_activeProfile),
+        ),
         listenBrainzAccountProvider.overrideWith(
-          (ref) => ListenBrainzAccountNotifier(ref, client: client),
+          (ref) => ListenBrainzAccountNotifier(
+            ref,
+            profile: ref.watch(activeProfileIdProvider),
+            client: client,
+          ),
         ),
       ],
     );
@@ -107,8 +116,12 @@ void main() {
         value: 'good',
       ),
     ).called(1);
-    final settings = container.read(appSettingsProvider.notifier);
-    expect(settings.valueOf(AppSetting.listenBrainzUser), 'alex');
+    verify(
+      () => storage.write(
+        key: ListenBrainzAccountNotifier.userKey,
+        value: 'alex',
+      ),
+    ).called(1);
   });
 
   test('connect validates against a custom API URL and remembers it', () async {
@@ -125,12 +138,12 @@ void main() {
       container.read(listenBrainzAccountProvider).apiUrl,
       'https://lb.example.com',
     );
-    expect(
-      container
-          .read(appSettingsProvider.notifier)
-          .valueOf(AppSetting.listenBrainzApiUrl),
-      'https://lb.example.com',
-    );
+    verify(
+      () => storage.write(
+        key: ListenBrainzAccountNotifier.apiUrlKey,
+        value: 'https://lb.example.com',
+      ),
+    ).called(1);
   });
 
   test('connect rejects an invalid API URL without calling it', () async {
@@ -197,10 +210,10 @@ void main() {
     expect(container.read(listenBrainzAccountProvider).error, isNotNull);
   });
 
-  test('restores a connected account from storage and settings', () async {
-    SharedPreferences.setMockInitialValues({
-      'app_settings': '{"listenbrainz_user":"alex"}',
-    });
+  test('restores a connected account from storage', () async {
+    when(
+      () => storage.read(key: ListenBrainzAccountNotifier.userKey),
+    ).thenAnswer((_) async => 'alex');
     when(
       () => storage.read(key: ListenBrainzAccountNotifier.tokenKey),
     ).thenAnswer((_) async => 'stored');
@@ -214,11 +227,12 @@ void main() {
   });
 
   test('restores a custom API URL', () async {
-    SharedPreferences.setMockInitialValues({
-      'app_settings':
-          '{"listenbrainz_user":"alex",'
-          '"listenbrainz_api_url":"https://lb.example.com"}',
-    });
+    when(
+      () => storage.read(key: ListenBrainzAccountNotifier.userKey),
+    ).thenAnswer((_) async => 'alex');
+    when(
+      () => storage.read(key: ListenBrainzAccountNotifier.apiUrlKey),
+    ).thenAnswer((_) async => 'https://lb.example.com');
     when(
       () => storage.read(key: ListenBrainzAccountNotifier.tokenKey),
     ).thenAnswer((_) async => 'stored');
@@ -233,11 +247,9 @@ void main() {
     when(
       () => storage.read(key: ListenBrainzAccountNotifier.tokenKey),
     ).thenAnswer((_) async => 'stored');
-    SharedPreferences.setMockInitialValues({
-      'app_settings':
-          '{"listenbrainz_user":"alex",'
-          '"listenbrainz_api_url":"https://lb.example.com"}',
-    });
+    when(
+      () => storage.read(key: ListenBrainzAccountNotifier.userKey),
+    ).thenAnswer((_) async => 'alex');
     final container = build();
     await settled(container);
 
@@ -247,21 +259,50 @@ void main() {
       container.read(listenBrainzAccountProvider).status,
       ListenBrainzStatus.disconnected,
     );
-    verify(
-      () => storage.delete(key: ListenBrainzAccountNotifier.tokenKey),
-    ).called(1);
+    for (final key in const [
+      ListenBrainzAccountNotifier.tokenKey,
+      ListenBrainzAccountNotifier.userKey,
+      ListenBrainzAccountNotifier.apiUrlKey,
+    ]) {
+      verify(() => storage.delete(key: key)).called(1);
+    }
+  });
+
+  test('each profile keeps its own ListenBrainz account', () async {
+    final saved = <String, String>{};
+    when(
+      () => storage.read(key: any(named: 'key')),
+    ).thenAnswer((call) async => saved[call.namedArguments[#key]]);
+    when(
+      () => storage.write(
+        key: any(named: 'key'),
+        value: any(named: 'value'),
+      ),
+    ).thenAnswer((call) async {
+      saved[call.namedArguments[#key] as String] =
+          call.namedArguments[#value] as String;
+    });
+    final container = build();
+    void signInAs(String profile) {
+      container.read(_activeProfile.notifier).state = profile;
+    }
+
+    signInAs('anna');
+    await settled(container);
+    await container.read(listenBrainzAccountProvider.notifier).connect('good');
+
+    signInAs('ben');
     expect(
-      container
-          .read(appSettingsProvider.notifier)
-          .valueOf(AppSetting.listenBrainzUser),
-      isEmpty,
+      (await settled(container)).status,
+      ListenBrainzStatus.disconnected,
     );
-    expect(
-      container
-          .read(appSettingsProvider.notifier)
-          .valueOf(AppSetting.listenBrainzApiUrl),
-      isEmpty,
-    );
+
+    signInAs('anna');
+    final anna = await settled(container);
+    expect(anna.status, ListenBrainzStatus.connected);
+    expect(anna.token, 'good');
+    expect(saved.keys, contains('listenbrainz_token.profile.anna'));
+    expect(saved.keys, isNot(contains('listenbrainz_token')));
   });
 
   test('a slow restore does not overwrite a completed connect', () async {

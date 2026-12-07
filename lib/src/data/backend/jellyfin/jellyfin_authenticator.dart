@@ -1,13 +1,13 @@
-import 'package:dio/dio.dart';
 import 'package:jplayer/src/data/api/api.dart';
 import 'package:jplayer/src/data/backend/mediabrowser_authenticator.dart';
 import 'package:jplayer/src/data/dto/dto.dart';
 import 'package:jplayer/src/data/params/params.dart';
 
 class JellyfinAuthenticator extends MediaBrowserAuthenticator {
-  const JellyfinAuthenticator(this._client);
+  const JellyfinAuthenticator(super.dio);
 
-  final Dio _client;
+  @override
+  String userImagePath(String userId) => '/UserImage?userId=$userId';
 
   @override
   Future<SignInResultDTO> authenticate(
@@ -15,7 +15,7 @@ class JellyfinAuthenticator extends MediaBrowserAuthenticator {
     required String serverUrl,
   }) async {
     final response = await JellyfinApi(
-      _client,
+      dio,
       baseUrl: serverUrl,
     ).signIn(credentials: credentials);
     return response.data;

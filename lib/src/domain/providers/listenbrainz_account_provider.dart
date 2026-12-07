@@ -7,7 +7,8 @@ import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/keychain_access.dart';
-import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/data/storages/profile_secrets.dart';
+import 'package:jplayer/src/providers/accounts_provider.dart';
 
 enum ListenBrainzStatus {
   loading,
@@ -39,40 +40,47 @@ class ListenBrainzAccount {
 class ListenBrainzAccountNotifier extends StateNotifier<ListenBrainzAccount> {
   ListenBrainzAccountNotifier(
     Ref ref, {
+    String? profile,
     ListenBrainzClient? client,
     bool restore = true,
   }) : _ref = ref,
+       _profile = profile,
        _client = client ?? ListenBrainzClient(),
        super(const ListenBrainzAccount(status: ListenBrainzStatus.loading)) {
     if (restore) unawaited(_restore());
   }
 
-  static const tokenKey = 'listenbrainz_token';
+  static const String tokenKey = ProfileSecrets.listenBrainzToken;
+  static const String userKey = ProfileSecrets.listenBrainzUser;
+  static const String apiUrlKey = ProfileSecrets.listenBrainzApiUrl;
   static const _disconnected = ListenBrainzAccount(
     status: ListenBrainzStatus.disconnected,
   );
 
   final Ref _ref;
+  final String? _profile;
   final ListenBrainzClient _client;
   var _attempt = 0;
 
   Future<void> _restore() async {
     final attempt = _attempt;
     try {
-      await _ref.read(sharedPreferencesProvider.future);
-      final settings = _ref.read(appSettingsProvider.notifier);
-      final userName = settings.valueOf(AppSetting.listenBrainzUser);
-      final apiUrl = settings.valueOf(AppSetting.listenBrainzApiUrl);
-      final token = await KeychainAccess(
-        _ref.read(secureStorageProvider),
-      ).readSessionKey(tokenKey);
+      final keychain = KeychainAccess(_ref.read(secureStorageProvider));
+      final token = await keychain.readSessionKey(_key(tokenKey));
+      final userName = await keychain.readSessionKey(_key(userKey));
+      final apiUrl = await keychain.readSessionKey(_key(apiUrlKey));
       if (!mounted || attempt != _attempt) return;
-      if (token != null && token.isNotEmpty && userName.isNotEmpty) {
+      if (token != null &&
+          token.isNotEmpty &&
+          userName != null &&
+          userName.isNotEmpty) {
         state = ListenBrainzAccount(
           status: ListenBrainzStatus.connected,
           userName: userName,
           token: token,
-          apiUrl: apiUrl.isEmpty ? ListenBrainzClient.defaultApiUrl : apiUrl,
+          apiUrl: apiUrl == null || apiUrl.isEmpty
+              ? ListenBrainzClient.defaultApiUrl
+              : apiUrl,
         );
         return;
       }
@@ -102,16 +110,15 @@ class ListenBrainzAccountNotifier extends StateNotifier<ListenBrainzAccount> {
     try {
       final userName = await _client.validateToken(trimmed, apiUrl: endpoint);
       if (!mounted || attempt != _attempt) return false;
-      await _ref
-          .read(secureStorageProvider)
-          .write(key: tokenKey, value: trimmed);
+      final storage = _ref.read(secureStorageProvider);
+      await storage.write(key: _key(tokenKey), value: trimmed);
+      await storage.write(key: _key(userKey), value: userName);
+      if (endpoint == ListenBrainzClient.defaultApiUrl) {
+        await storage.delete(key: _key(apiUrlKey));
+      } else {
+        await storage.write(key: _key(apiUrlKey), value: endpoint);
+      }
       if (!mounted || attempt != _attempt) return false;
-      _ref.read(appSettingsProvider.notifier)
-        ..setValue(AppSetting.listenBrainzUser, userName)
-        ..setValue(
-          AppSetting.listenBrainzApiUrl,
-          endpoint == ListenBrainzClient.defaultApiUrl ? '' : endpoint,
-        );
       state = ListenBrainzAccount(
         status: ListenBrainzStatus.connected,
         userName: userName,
@@ -142,15 +149,17 @@ class ListenBrainzAccountNotifier extends StateNotifier<ListenBrainzAccount> {
   Future<void> disconnect() async {
     _attempt++;
     state = _disconnected;
-    _ref.read(appSettingsProvider.notifier)
-      ..setValue(AppSetting.listenBrainzUser, '')
-      ..setValue(AppSetting.listenBrainzApiUrl, '');
-    try {
-      await _ref.read(secureStorageProvider).delete(key: tokenKey);
-    } on Object catch (error) {
-      debugPrint('[ListenBrainz] removing the token failed: $error');
+    final storage = _ref.read(secureStorageProvider);
+    for (final key in const [tokenKey, userKey, apiUrlKey]) {
+      try {
+        await storage.delete(key: _key(key));
+      } on Object catch (error) {
+        debugPrint('[ListenBrainz] removing $key failed: $error');
+      }
     }
   }
+
+  String _key(String name) => ProfileSecrets.key(name, _profile);
 
   void markTokenRejected() {
     if (!state.isConnected) return;
@@ -176,5 +185,8 @@ class ListenBrainzAccountNotifier extends StateNotifier<ListenBrainzAccount> {
 
 final listenBrainzAccountProvider =
     StateNotifierProvider<ListenBrainzAccountNotifier, ListenBrainzAccount>(
-      ListenBrainzAccountNotifier.new,
+      (ref) => ListenBrainzAccountNotifier(
+        ref,
+        profile: ref.watch(activeProfileIdProvider),
+      ),
     );

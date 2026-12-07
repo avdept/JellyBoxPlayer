@@ -7,21 +7,25 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ScrobbleQueue {
   ScrobbleQueue(
     this.serviceId, {
+    this.profile,
     Future<SharedPreferences> Function()? preferences,
   }) : _preferences = preferences ?? SharedPreferences.getInstance;
 
   static const capacity = 500;
 
   final String serviceId;
+  final String? profile;
   final Future<SharedPreferences> Function() _preferences;
   final List<Listen> _items = [];
   Future<void>? _loading;
   Future<void> _writing = Future<void>.value();
 
-  String get storageKey => storageKeyFor(serviceId);
+  String get storageKey => storageKeyFor(serviceId, profile: profile);
 
-  static String storageKeyFor(String serviceId) =>
-      'scrobble_pending_$serviceId';
+  static String storageKeyFor(String serviceId, {String? profile}) =>
+      profile == null
+      ? 'scrobble_pending_$serviceId'
+      : 'scrobble_pending_$serviceId.profile.$profile';
 
   Future<List<Listen>> pending() async {
     await _load();

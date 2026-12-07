@@ -30,6 +30,13 @@ class GeneratedPlaylistDatabase {
 
   String _scope(String? libraryId) => libraryId ?? _allLibraries;
 
+  Future<void> deleteForUser(String userId) async {
+    final db = await _database;
+    for (final table in const [_playlists, _items]) {
+      await db.delete(table, where: 'UserId = ?', whereArgs: [userId]);
+    }
+  }
+
   Future<List<GeneratedPlaylist>> getPlaylists({
     required String userId,
     required String dayKey,

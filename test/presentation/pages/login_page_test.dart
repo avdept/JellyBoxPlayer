@@ -41,7 +41,7 @@ void main() {
 
   final faker = Faker.instance;
 
-  Widget getWidgetUT() => createTestApp(
+  Widget getWidgetUT({Widget home = const LoginPage()}) => createTestApp(
     providerContainer: createProviderContainer(
       overrides: [
         authProvider.overrideWith(() => mockAuthNotifier),
@@ -49,7 +49,7 @@ void main() {
         serverDiscoveryServiceProvider.overrideWithValue(mockDiscoveryService),
       ],
     ),
-    home: const LoginPage(),
+    home: home,
   );
 
   ServerIdentity discoveryResult(
@@ -199,6 +199,51 @@ void main() {
             serverType: any(named: 'serverType'),
           ),
         ).called(1);
+      },
+    );
+
+    testWidgets(
+      '- adding a profile starts with its server and name filled in',
+      (widgetTester) async {
+        findsServerAt('http://jelly.local', quickConnect: true);
+        when(
+          () => mockAuthNotifier.login(
+            any(),
+            serverType: any(named: 'serverType'),
+          ),
+        ).thenAnswer((_) async => 'Wrong password');
+
+        await widgetTester.pumpWidget(
+          getWidgetUT(
+            home: const LoginPage(
+              addingServer: true,
+              serverUrl: 'http://jelly.local',
+              userName: 'ben',
+            ),
+          ),
+        );
+        await widgetTester.pumpAndSettle();
+        await widgetTester.enterText(
+          find.widgetWithText(LabeledTextField, 'Password'),
+          'pw',
+        );
+        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
+        await widgetTester.ensureVisible(signInFinder);
+        await widgetTester.tap(signInFinder);
+        await widgetTester.pumpAndSettle();
+
+        verifyNever(() => mockDiscoveryService.discover());
+        verify(
+          () => mockAuthNotifier.login(
+            const UserCredentials(
+              username: 'ben',
+              pw: 'pw',
+              serverUrl: 'http://jelly.local',
+            ),
+            serverType: ServerType.jellyfin,
+          ),
+        ).called(1);
+        expect(find.text('Quick Connect'), findsOneWidget);
       },
     );
 

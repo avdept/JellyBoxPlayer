@@ -142,8 +142,9 @@ class DownloadManager {
 
   Future<void> deleteAlbum(String albumId) => _attempt('deleteAlbum', () async {
     await _cancelCollection(albumId);
-    await _database.deleteDownloadedAlbum(albumId);
-    await DownloadPaths.deleteAlbumDirectory(albumId);
+    if (await _database.deleteDownloadedAlbum(albumId)) {
+      await DownloadPaths.deleteAlbumDirectory(albumId);
+    }
     _activity.pruneSettled();
     _revision.bump();
   });
@@ -151,8 +152,9 @@ class DownloadManager {
   Future<void> deletePlaylist(String playlistId) =>
       _attempt('deletePlaylist', () async {
         await _cancelCollection(playlistId);
-        await _database.deleteDownloadedPlaylist(playlistId);
-        await DownloadPaths.deleteAlbumDirectory(playlistId);
+        if (await _database.deleteDownloadedPlaylist(playlistId)) {
+          await DownloadPaths.deleteAlbumDirectory(playlistId);
+        }
         _activity.pruneSettled();
         _revision.bump();
       });

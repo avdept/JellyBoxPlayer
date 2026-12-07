@@ -6,6 +6,7 @@ import 'package:jplayer/src/core/scrobbling/scrobble_queue.dart';
 import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -78,6 +79,8 @@ class _FakeScrobbler implements Scrobbler {
   }
 }
 
+final _activeProfile = StateProvider<String?>((ref) => null);
+
 void main() {
   const album = LibraryItem(id: 'album', name: 'Dummy', kind: ItemKind.album);
   const song = LibraryItem(
@@ -123,6 +126,7 @@ void main() {
   void start({
     ScrobblerAvailability primaryState = ScrobblerAvailability.enabled,
     ScrobblerAvailability secondaryState = ScrobblerAvailability.disabled,
+    bool queuePerProfile = false,
   }) {
     primary = _FakeScrobbler('primary', container, primaryState);
     secondary = _FakeScrobbler('secondary', container, secondaryState);
@@ -133,7 +137,9 @@ void main() {
     ScrobbleHandler.initialize(
       container,
       scrobblers: [primary, secondary],
-      queueFor: (scrobbler) => queues[scrobbler.id]!,
+      queueFor: queuePerProfile
+          ? null
+          : (scrobbler, profile) => queues[scrobbler.id]!,
     );
   }
 
@@ -145,6 +151,9 @@ void main() {
       overrides: [
         playbackProvider.overrideWith((ref) => playback),
         connectivityProvider.overrideWith((ref) => connectivity),
+        activeProfileIdProvider.overrideWith(
+          (ref) => ref.watch(_activeProfile),
+        ),
       ],
     );
     ScrobbleHandler.reset();
@@ -265,5 +274,57 @@ void main() {
     primary.current = ScrobblerAvailability.disabled;
     await settle();
     expect(await queues['primary']!.pending(), isEmpty);
+  });
+
+  group('profiles', () {
+    const anna = 'anna';
+    const ben = 'ben';
+
+    void switchTo(String profile) {
+      container.read(_activeProfile.notifier).state = profile;
+      primary.current = ScrobblerAvailability.disabled;
+    }
+
+    Future<List<Listen>> pendingFor(String profile) =>
+        ScrobbleQueue('primary', profile: profile).pending();
+
+    test("a switch keeps the last profile's unsent listens for it", () async {
+      container.read(_activeProfile.notifier).state = anna;
+      start(queuePerProfile: true);
+      primary.failWith = ScrobbleException.fromStatus(503, 'down');
+      await listenThrough();
+      expect(await pendingFor(anna), hasLength(1));
+
+      switchTo(ben);
+      primary.failWith = null;
+      primary.current = ScrobblerAvailability.enabled;
+      await settle();
+
+      expect(primary.scrobbled, isEmpty);
+      expect(await pendingFor(anna), hasLength(1));
+
+      switchTo(anna);
+      primary.current = ScrobblerAvailability.enabled;
+      await settle();
+
+      expect(primary.scrobbled.single, hasLength(1));
+      expect(await pendingFor(anna), isEmpty);
+    });
+
+    test("disconnecting clears only that profile's listens", () async {
+      await ScrobbleQueue('primary', profile: ben).add(
+        Listen(song: song, album: album, listenedAt: DateTime.utc(2026)),
+      );
+      container.read(_activeProfile.notifier).state = anna;
+      start(queuePerProfile: true);
+      primary.failWith = ScrobbleException.fromStatus(503, 'down');
+      await listenThrough();
+
+      primary.current = ScrobblerAvailability.disabled;
+      await settle();
+
+      expect(await pendingFor(anna), isEmpty);
+      expect(await pendingFor(ben), hasLength(1));
+    });
   });
 }

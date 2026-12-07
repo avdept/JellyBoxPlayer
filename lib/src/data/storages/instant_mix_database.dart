@@ -106,6 +106,17 @@ class InstantMixDatabase {
     await db.delete(_table, where: 'ServerId = ?', whereArgs: [_serverId]);
   }
 
+  Future<void> deleteForUser() async {
+    final userId = this.userId;
+    if (userId == null) return;
+    final db = await _database;
+    await db.delete(
+      _table,
+      where: 'ServerId = ? AND UserId = ?',
+      whereArgs: [_serverId, userId],
+    );
+  }
+
   static String _encodeSongs(List<LibraryItem> songs) =>
       jsonEncode([for (final song in songs) song.toJson()]);
 

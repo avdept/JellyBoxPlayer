@@ -14,7 +14,14 @@ class ServerSession {
   final String? serverName;
 }
 
-// ignore: one_member_abstracts
+class PublicUser {
+  const PublicUser({required this.id, required this.name, this.imageUrl});
+
+  final String id;
+  final String name;
+  final String? imageUrl;
+}
+
 abstract class MediaServerAuthenticator {
   const MediaServerAuthenticator();
 
@@ -22,4 +29,10 @@ abstract class MediaServerAuthenticator {
     UserCredentials credentials, {
     required String serverUrl,
   });
+
+  Future<List<PublicUser>> publicUsers({required String serverUrl}) async =>
+      const [];
+
+  String? userImageUrl({required String serverUrl, required String userId}) =>
+      null;
 }

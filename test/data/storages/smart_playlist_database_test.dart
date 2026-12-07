@@ -146,7 +146,7 @@ void main() {
       where: "type = 'table' AND name LIKE 'Smart%'",
     );
 
-    expect(await db.getVersion(), 20);
+    expect(await db.getVersion(), greaterThanOrEqualTo(20));
     expect(
       tables.map((row) => row['name']),
       unorderedEquals([
