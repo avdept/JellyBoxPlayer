@@ -263,7 +263,11 @@ class LoginPageState extends ConsumerState<LoginPage> {
       builder: (context) => QuickConnectDialog(code: request.code),
     );
     if (!mounted) return;
-    if (result == null || result == AuthNotifier.quickConnectCancelled) return;
+    if (result == null) {
+      if (widget.addingServer) context.go('/');
+      return;
+    }
+    if (result == AuthNotifier.quickConnectCancelled) return;
     setState(() => error = result);
   }
 

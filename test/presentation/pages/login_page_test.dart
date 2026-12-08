@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:faker_dart/faker_dart.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/backend/quick_connect.dart';
 import 'package:jplayer/src/data/backend/server_discovery_protocol.dart';
 import 'package:jplayer/src/data/dto/dto.dart';
@@ -877,6 +880,79 @@ void main() {
 
         verify(mockAuthNotifier.cancelQuickConnect).called(1);
         expect(find.text('123456'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      '- leaves the page once Quick Connect adds a server',
+      (widgetTester) async {
+        findsServerAt('http://jelly.local', quickConnect: true);
+        when(
+          () => mockAuthNotifier.beginQuickConnect(
+            any(),
+            serverType: any(named: 'serverType'),
+          ),
+        ).thenAnswer(
+          (_) async =>
+              const QuickConnectRequest(code: '123456', secret: 'secret-1'),
+        );
+        final approved = Completer<String?>();
+        when(mockAuthNotifier.awaitQuickConnect).thenAnswer(
+          (_) => approved.future,
+        );
+        final router = GoRouter(
+          initialLocation: '/add',
+          routes: [
+            GoRoute(path: '/', builder: (_, _) => const Text('home')),
+            GoRoute(
+              path: '/add',
+              builder: (_, _) => const LoginPage(
+                addingServer: true,
+                serverUrl: 'http://jelly.local',
+              ),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        await widgetTester.pumpWidget(
+          UncontrolledProviderScope(
+            container: createProviderContainer(
+              overrides: [
+                authProvider.overrideWith(() => mockAuthNotifier),
+                serverProbeServiceProvider.overrideWithValue(mockProbeService),
+                serverDiscoveryServiceProvider.overrideWithValue(
+                  mockDiscoveryService,
+                ),
+              ],
+            ),
+            child: MaterialApp.router(
+              localizationsDelegates: const [
+                DefaultWidgetsLocalizations.delegate,
+                DefaultMaterialLocalizations.delegate,
+                DefaultCupertinoLocalizations.delegate,
+                S.delegate,
+              ],
+              supportedLocales: S.delegate.supportedLocales,
+              routerConfig: router,
+            ),
+          ),
+        );
+        await widgetTester.pumpAndSettle();
+
+        final codeButton = find.text('Quick Connect');
+        await widgetTester.ensureVisible(codeButton);
+        await widgetTester.pump();
+        await widgetTester.tap(codeButton);
+        await widgetTester.pump();
+        await widgetTester.pump(const Duration(milliseconds: 300));
+        expect(find.text('123456'), findsOneWidget);
+
+        approved.complete(null);
+        await widgetTester.pumpAndSettle();
+
+        expect(find.text('home'), findsOneWidget);
+        expect(find.byType(LoginPage), findsNothing);
       },
     );
   });

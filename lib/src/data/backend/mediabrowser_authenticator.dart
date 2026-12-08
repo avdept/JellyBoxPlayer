@@ -10,7 +10,7 @@ ServerSession mediaBrowserSession(
   userId: result.user.id,
   token: result.accessToken,
   serverId: result.serverId.isNotEmpty ? result.serverId : serverUrl,
-  serverName: result.user.name,
+  userName: result.user.name,
 );
 
 abstract class MediaBrowserAuthenticator extends MediaServerAuthenticator {

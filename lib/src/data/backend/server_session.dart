@@ -6,12 +6,14 @@ class ServerSession {
     required this.token,
     required this.serverId,
     this.serverName,
+    this.userName,
   });
 
   final String userId;
   final String token;
   final String serverId;
   final String? serverName;
+  final String? userName;
 }
 
 class PublicUser {

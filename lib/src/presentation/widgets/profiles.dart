@@ -9,6 +9,7 @@ import 'package:jplayer/src/data/backend/server_session.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
 import 'package:jplayer/src/domain/providers/profiles_provider.dart';
 import 'package:jplayer/src/presentation/tv/widgets/tv_button.dart';
+import 'package:jplayer/src/presentation/tv/widgets/tv_confirm_dialog.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/hover_zoom.dart';
 import 'package:jplayer/src/presentation/widgets/server_accounts.dart';
@@ -196,12 +197,24 @@ Future<void> confirmRemoveProfile(
   Profile profile,
 ) async {
   final auth = ref.read(authProvider.notifier);
-  final confirmed = await showFormModal<bool>(
-    context,
-    builder: (context) => _RemoveProfileForm(profile: profile),
-  );
+  final confirmed = TvMode.isTv
+      ? await TvConfirmDialog.show(
+          context,
+          title: 'Remove ${profile.name}?',
+          message: _removeProfileMessage,
+          confirmLabel: 'Remove',
+          confirmIcon: Icons.delete_outline,
+        )
+      : await showFormModal<bool>(
+          context,
+          builder: (context) => _RemoveProfileForm(profile: profile),
+        );
   if (confirmed ?? false) await auth.removeProfile(profile.id);
 }
+
+const _removeProfileMessage =
+    'Their servers are signed out on this device and their '
+    'downloads are deleted.';
 
 class _RemoveProfileForm extends StatelessWidget {
   const _RemoveProfileForm({required this.profile});
@@ -223,8 +236,7 @@ class _RemoveProfileForm extends StatelessWidget {
           ModalFormHeader('Remove ${profile.name}?'),
           const SizedBox(height: 8),
           Text(
-            'Their servers are signed out on this device and their '
-            'downloads are deleted.',
+            _removeProfileMessage,
             style: TextStyle(fontSize: 14, color: muted),
           ),
           const SizedBox(height: 24),

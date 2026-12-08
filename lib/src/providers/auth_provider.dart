@@ -257,6 +257,7 @@ class AuthNotifier extends AsyncNotifier<bool?> {
     if (_hasActiveSession && isAdded(session.serverId, session.userId)) {
       return alreadyAddedError;
     }
+    userName ??= session.userName;
     ref.read(profileChosenProvider.notifier).state = true;
     final existing = _accountFor(session.serverId, session.userId);
     final sibling =

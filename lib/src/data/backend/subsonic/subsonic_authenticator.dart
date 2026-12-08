@@ -62,6 +62,7 @@ class SubsonicAuthenticator extends MediaServerAuthenticator {
       token: subsonic.encodedToken,
       serverId: subsonicServerId(serverUrl),
       serverName: subsonicProductLabel(envelope.type),
+      userName: subsonic.username,
     );
   }
 }
