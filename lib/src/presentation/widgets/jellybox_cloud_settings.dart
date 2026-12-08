@@ -144,11 +144,16 @@ class _ServerConnectionRow extends ConsumerWidget {
                         'your user. Ask the owner to make room.',
                   'no_password' =>
                     'Remote access needs a password on your Jellyfin user.',
+                  'not_assigned' =>
+                    'Your Jellyfin user has no remote access seat. Ask the '
+                        "server's owner to give you one.",
                   _ => 'No remote access address for this server yet.',
                 },
                 (true, false) =>
-                  'Remote access is set up, but the tunnel '
-                      'is not answering.',
+                  "Remote access isn't working right now. The server "
+                      'may be off, or remote access was turned off for '
+                      "you. The server's owner can see why in Jellyfin "
+                      'under Dashboard → Plugins → JellyBox Remote Access.',
                 _ => 'Remote access is set up and the tunnel is ready.',
               },
               style: TextStyle(fontSize: 12, height: 1.3, color: muted),
