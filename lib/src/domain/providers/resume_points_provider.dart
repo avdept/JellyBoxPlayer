@@ -45,7 +45,9 @@ final resumePointsProvider =
       final notifier = ResumePointsNotifier(
         ref.watch(resumePointDatabaseProvider),
         libraryId: ref.watch(
-          currentLibraryProvider.select((library) => library.valueOrNull?.id),
+          currentLibraryProvider.select(
+            (library) => library.valueOrNull.queryId,
+          ),
         ),
       );
       ref.listen(resumePointsChangedProvider, (_, _) => notifier.reload());

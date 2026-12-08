@@ -8,6 +8,7 @@ import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/platform/tv_home_channel.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
@@ -148,6 +149,9 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
         ?.firstWhereOrNull((candidate) => candidate.item.id == playlist.id)
         ?.coverSongs;
     if (songs == null || songs.isEmpty) return null;
+    if (ref.watch(customPlaylistCoverProvider(playlist.id)) != null) {
+      return null;
+    }
     final images = ref.read(imageServiceProvider);
     return CoverMosaic(
       images: [for (final song in songs) images.itemImage(song)],
@@ -156,6 +160,7 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
 
   Widget? _instantMixCover(LibraryItem item) {
     if (!isInstantMixId(item.id)) return null;
+    if (ref.watch(customPlaylistCoverProvider(item.id)) != null) return null;
     final songs = ref
         .watch(libraryInstantMixesProvider)
         .firstWhereOrNull((mix) => mix.item.id == item.id)

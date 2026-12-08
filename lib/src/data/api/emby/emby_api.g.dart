@@ -130,7 +130,7 @@ class _EmbyApi implements EmbyApi {
     required String userId,
     required String albumId,
     String includeType = 'Audio',
-    String? fields = 'MediaSources,ArtistItems,ProviderIds',
+    String? fields = 'MediaSources,ArtistItems,ProviderIds,Genres,DateCreated',
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -167,7 +167,7 @@ class _EmbyApi implements EmbyApi {
   Future<HttpResponse<ItemsWrapper>> getItemsByIds({
     required String userId,
     required String ids,
-    String? fields = 'MediaSources',
+    String? fields = 'MediaSources,ArtistItems,Genres,DateCreated',
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{r'Ids': ids, r'Fields': fields};
@@ -207,7 +207,7 @@ class _EmbyApi implements EmbyApi {
     String sortOrder = 'Ascending',
     String? filters,
     bool recursive = true,
-    String? fields = 'MediaSources,ArtistItems,ProviderIds',
+    String? fields = 'MediaSources,ArtistItems,ProviderIds,Genres,DateCreated',
     String? nameLessThan,
   }) async {
     final _extra = <String, dynamic>{};
@@ -261,7 +261,7 @@ class _EmbyApi implements EmbyApi {
     String startIndex = '0',
     String limit = '300',
     bool recursive = true,
-    String? fields = 'MediaSources,ArtistItems,ProviderIds',
+    String? fields = 'MediaSources,ArtistItems,ProviderIds,Genres,DateCreated',
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -539,7 +539,7 @@ class _EmbyApi implements EmbyApi {
     String limit = '100',
     String sortOrder = 'Descending',
     bool recursive = true,
-    String? fields = 'MediaSources,ArtistItems,ProviderIds',
+    String? fields = 'MediaSources,ArtistItems,ProviderIds,Genres,DateCreated',
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -726,7 +726,7 @@ class _EmbyApi implements EmbyApi {
   Future<HttpResponse<ItemsWrapper>> getPlaylistSongs({
     required String playlistId,
     required String userId,
-    String? fields = 'MediaSources,ArtistItems,ProviderIds',
+    String? fields = 'MediaSources,ArtistItems,ProviderIds,Genres,DateCreated',
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -829,7 +829,7 @@ class _EmbyApi implements EmbyApi {
   }
 
   @override
-  Future<HttpResponse<void>> createPlaylist({
+  Future<HttpResponse<PlaylistCreatedDTO>> createPlaylist({
     required PlaylistData values,
     String mediaType = 'Audio',
   }) async {
@@ -837,7 +837,7 @@ class _EmbyApi implements EmbyApi {
     final queryParameters = <String, dynamic>{r'MediaType': mediaType};
     final _headers = <String, dynamic>{};
     final _data = values;
-    final _options = _setStreamType<HttpResponse<void>>(
+    final _options = _setStreamType<HttpResponse<PlaylistCreatedDTO>>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
@@ -847,8 +847,15 @@ class _EmbyApi implements EmbyApi {
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
-    final _result = await _dio.fetch<void>(_options);
-    final httpResponse = HttpResponse(null, _result);
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late PlaylistCreatedDTO _value;
+    try {
+      _value = PlaylistCreatedDTO.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    final httpResponse = HttpResponse(_value, _result);
     return httpResponse;
   }
 

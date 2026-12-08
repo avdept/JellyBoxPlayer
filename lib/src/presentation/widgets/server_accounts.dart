@@ -149,6 +149,7 @@ class _AccountRow extends StatelessWidget {
     ].join(' · ');
 
     return InkWell(
+      mouseCursor: WidgetStateMouseCursor.clickable,
       onTap: active ? null : onSelect,
       borderRadius: BorderRadius.circular(8),
       child: Padding(

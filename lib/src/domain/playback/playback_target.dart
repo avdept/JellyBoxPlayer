@@ -17,6 +17,8 @@ class TargetTrack {
     this.artUri,
     this.transcoded = false,
     this.extras = const <String, dynamic>{},
+    this.trackGain,
+    this.albumGain,
   });
 
   final String itemId;
@@ -31,6 +33,8 @@ class TargetTrack {
   final Uri? artUri;
   final bool transcoded;
   final Map<String, dynamic> extras;
+  final double? trackGain;
+  final double? albumGain;
 
   bool get isLocalFile => uri.isScheme('file');
 }
@@ -154,7 +158,23 @@ mixin SwappableQueue implements PlaybackTarget {
   bool get holdsCurrentTrack => true;
 }
 
-typedef TrackLoadFailure = ({String? itemId, int index, int attempt});
+mixin ImpreciseStreams implements PlaybackTarget {
+  bool streamsImprecisely(TargetTrack track);
+
+  bool get playingImpreciseStream;
+
+  Future<bool> seekWithin(
+    Duration position,
+    Future<TargetTrack?> replacement,
+  );
+}
+
+typedef TrackLoadFailure = ({
+  String? itemId,
+  int index,
+  int attempt,
+  int? code,
+});
 
 mixin LoadFailureReporting implements PlaybackTarget {
   Stream<TrackLoadFailure> get loadFailures;

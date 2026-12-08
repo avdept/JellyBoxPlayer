@@ -150,6 +150,9 @@ class ModalFormActions extends StatelessWidget {
   }) => TextButton.styleFrom(
     backgroundColor: primary ? Theme.of(context).colorScheme.primary : null,
     foregroundColor: primary ? AppColors.from(context).onPrimaryFill : null,
+    disabledForegroundColor: primary
+        ? AppColors.from(context).onPrimaryFill.withValues(alpha: 0.6)
+        : null,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
   );

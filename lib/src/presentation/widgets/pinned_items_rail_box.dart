@@ -666,6 +666,7 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
     final showPlay = _isHovered || _isLoading || _isSourcePlaying;
 
     return MouseRegion(
+      cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
       child: AnimatedScale(

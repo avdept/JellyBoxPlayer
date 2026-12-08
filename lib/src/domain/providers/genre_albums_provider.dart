@@ -7,6 +7,7 @@ import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
+import 'package:jplayer/src/domain/providers/has_session_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 class GenreAlbumsNotifier
@@ -18,7 +19,8 @@ class GenreAlbumsNotifier
   FutureOr<ItemsPage> build(String arg) async {
     if (ref.watch(isOfflineProvider)) throw const OfflineException();
     _client = ref.watch(mediaServerClientProvider);
-    _libraryId = ref.watch(currentLibraryProvider).valueOrNull?.id;
+    _libraryId = ref.watch(currentLibraryProvider).valueOrNull.queryId;
+    if (!ref.watch(hasSessionProvider)) return const ItemsPage();
     return _fetchItems(startPage: const ItemsPage());
   }
 

@@ -174,6 +174,7 @@ class _PlaybackTargetButtonState extends ConsumerState<PlaybackTargetButton> {
     button: true,
     label: 'Playing on $name. Choose a device',
     child: InkWell(
+      mouseCursor: WidgetStateMouseCursor.clickable,
       onTap: open,
       borderRadius: BorderRadius.circular(8),
       child: Padding(

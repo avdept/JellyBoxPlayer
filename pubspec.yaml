@@ -1,7 +1,7 @@
 name: jplayer
 description: Jellyfin client
 publish_to: "none"
-version: 2.13.1+270
+version: 2.13.3+270
 
 environment:
   sdk: ">=3.8.0 <4.0.0"
@@ -211,6 +211,9 @@ flutter:
     - family: Entypo
       fonts:
         - asset: assets/fonts/Entypo.ttf
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/Phosphor/Phosphor-Fill.ttf
 
 flutter_intl:
   enabled: true

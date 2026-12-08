@@ -90,7 +90,7 @@ abstract class MediaServerClient {
 
   Future<void> setRating(String itemId, int rating);
 
-  Future<void> createPlaylist(PlaylistData values);
+  Future<String?> createPlaylist(PlaylistData values);
 
   Future<void> deletePlaylist(String playlistId);
 
@@ -102,6 +102,11 @@ abstract class MediaServerClient {
   Future<void> removePlaylistItem({
     required String playlistId,
     required String entryId,
+  });
+
+  Future<void> replacePlaylistItems({
+    required String playlistId,
+    required List<String> itemIds,
   });
 
   Future<Lyrics?> getLyrics(String itemId);

@@ -12,6 +12,7 @@ import 'package:jplayer/src/config/constants.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/window/mac_title_bar.dart';
+import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/providers/dev_tools_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -37,6 +38,13 @@ class MainPage extends ConsumerStatefulWidget {
 class _MainPageState extends ConsumerState<MainPage> {
   late ThemeData _theme;
   late DeviceType _device;
+  late final AppLifecycleListener _lifecycle;
+  bool _reviewRequesting = false;
+  String? _libraryScope;
+  final _staleBranches = <int>{};
+
+  static const _homeBranch = 0;
+  static const _browseBranch = 1;
 
   Set<(IconData, String)> get _menuItems => {
     (Icons.home_outlined, 'Home'),
@@ -124,18 +132,37 @@ class _MainPageState extends ConsumerState<MainPage> {
   void _navigateToItem(int index) {
     ref.read(lyricsVisibleProvider.notifier).state = false;
     if (index == 1) ref.read(browseTabSelectedProvider.notifier).state++;
+    final stale = _staleBranches.remove(index);
     widget.shell.goBranch(
       index,
-      initialLocation: index == widget.shell.currentIndex,
+      initialLocation: stale || index == widget.shell.currentIndex,
     );
+  }
+
+  void _onLibraryScopeChanged(String? scope) {
+    if (scope == null) return;
+    final previous = _libraryScope;
+    _libraryScope = scope;
+    if (previous == null || previous == scope) return;
+    ref.read(searchProvider.notifier).state = null;
+    _staleBranches.add(_browseBranch);
+    widget.shell.goBranch(_homeBranch, initialLocation: true);
   }
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _requestReviewIfDue);
+    _libraryScope = ref.read(libraryScopeProvider);
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(_maybeShowUpdates()),
     );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   @override
@@ -161,14 +188,29 @@ class _MainPageState extends ConsumerState<MainPage> {
     );
   }
 
+  void _requestReviewIfDue() {
+    if (ref.read(reviewPromptProvider)) unawaited(_requestReview());
+  }
+
   Future<void> _requestReview() async {
+    if (_reviewRequesting) return;
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    _reviewRequesting = true;
     final review = InAppReview.instance;
     try {
       if (!await review.isAvailable()) return;
+      if (!mounted ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
       await ref.read(reviewPromptProvider.notifier).markPrompted();
       await review.requestReview();
     } on PlatformException {
       return;
+    } finally {
+      _reviewRequesting = false;
     }
   }
 
@@ -257,6 +299,10 @@ class _MainPageState extends ConsumerState<MainPage> {
     ref.listen<bool>(reviewPromptProvider, (_, due) {
       if (due) unawaited(_requestReview());
     });
+    ref.listen(
+      libraryScopeProvider,
+      (_, scope) => _onLibraryScopeChanged(scope),
+    );
     final currentIndex = widget.shell.currentIndex;
     final isOffline = ref.watch(isOfflineProvider);
     final manualOffline = ref.watch(manualOfflineProvider);

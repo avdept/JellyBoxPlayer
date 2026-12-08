@@ -1,5 +1,17 @@
 import 'package:jplayer/src/core/enums/enums.dart';
 
+abstract final class LibraryScope {
+  static const _separator = ',';
+
+  static String combine(Iterable<String> ids) =>
+      (ids.toSet().toList()..sort()).join(_separator);
+
+  static List<String> split(String id) => [
+    for (final part in id.split(_separator))
+      if (part.isNotEmpty) part,
+  ];
+}
+
 enum ItemSort {
   name,
   albumArtist,
@@ -18,7 +30,7 @@ enum SortDirection { ascending, descending }
 
 enum ItemFilterFlag { favorite, played, unplayed }
 
-enum ItemField { audioSources, genres, externalIds }
+enum ItemField { audioSources, genres, externalIds, dateAdded, childCount }
 
 class LibraryQuery {
   const LibraryQuery({

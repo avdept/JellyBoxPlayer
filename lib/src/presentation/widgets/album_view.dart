@@ -58,7 +58,7 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
   var _isPlayLoading = false;
 
   ImageProvider get _libraryImage =>
-      ref.read(imageServiceProvider).itemImage(widget.album);
+      ref.watch(imageServiceProvider).itemImage(widget.album);
 
   String get _subtitleText =>
       widget.subtitle ??
@@ -171,6 +171,9 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
     );
 
     return MouseRegion(
+      cursor: widget.onTap != null
+          ? SystemMouseCursors.click
+          : MouseCursor.defer,
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
       child: AnimatedScale(

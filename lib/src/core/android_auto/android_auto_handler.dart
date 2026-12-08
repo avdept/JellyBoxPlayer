@@ -25,6 +25,7 @@ class AndroidAutoHandler implements AudioBrowseDelegate {
   static const shuffleAction = 'jellybox.shuffle';
   static const repeatAction = 'jellybox.repeat';
   static const favouriteAction = 'jellybox.favourite';
+  static const instantMixAction = 'jellybox.instant_mix';
 
   static const _styleSupported = 'android.media.browse.CONTENT_STYLE_SUPPORTED';
   static const _searchSupported = 'android.media.browse.SEARCH_SUPPORTED';
@@ -81,6 +82,10 @@ class AndroidAutoHandler implements AudioBrowseDelegate {
       )
       ..listen(
         playbackProvider.select(_favouriteKey),
+        (previous, next) => JustAudioBackground.refreshPlaybackState(),
+      )
+      ..listen(
+        isOfflineProvider,
         (previous, next) => JustAudioBackground.refreshPlaybackState(),
       );
     ref
@@ -286,6 +291,12 @@ class AndroidAutoHandler implements AudioBrowseDelegate {
           label: liked ? 'Liked' : 'Like',
           name: favouriteAction,
         ),
+      if (song != null && !song.isRadioStream && !_offline)
+        MediaControl.custom(
+          androidIcon: 'drawable/ic_auto_instant_mix',
+          label: 'Instant mix',
+          name: instantMixAction,
+        ),
     ];
   }
 
@@ -301,6 +312,8 @@ class AndroidAutoHandler implements AudioBrowseDelegate {
         await toggles.toggleRepeat();
       case favouriteAction:
         await toggles.toggleFavourite();
+      case instantMixAction:
+        await toggles.startInstantMix();
     }
   }
 

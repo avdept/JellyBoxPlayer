@@ -19,10 +19,20 @@ class VolumeFade {
   final AudioPlayer _player;
   var _level = 1.0;
   var _current = 1.0;
+  var _gain = 1.0;
   var _generation = 0;
   var _wantsPlay = false;
 
   double get level => _level;
+
+  double get gain => _gain;
+
+  Future<void> setGain(double gain) {
+    final clamped = gain.clamp(0.0, 1.0);
+    if (clamped == _gain) return Future<void>.value();
+    _gain = clamped;
+    return _apply(_current);
+  }
 
   Future<void> setLevel(double level) {
     _level = level;
@@ -66,7 +76,7 @@ class VolumeFade {
   Future<void> _apply(double level) async {
     _current = level;
     try {
-      await _player.setVolume(level);
+      await _player.setVolume(level * _gain);
     } on MissingPluginException {
       debugPrint('[VolumeFade] volume noted; player is between sessions');
     }

@@ -10,8 +10,10 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_editor.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -404,6 +406,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       ref.read(browseViewRequestProvider.notifier).state = null;
     });
     ref.listen(browseTabSelectedProvider, (previous, next) => _closeSearch());
+    ref.listen(libraryScopeProvider, (previous, next) => _closeSearch());
     return Scaffold(
       key: _scaffoldKey,
       body: ValueListenableBuilder(
@@ -478,7 +481,11 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         ValueListenableBuilder(
           valueListenable: _searchQuery,
           builder: (context, query, child) {
-            if (query.isEmpty) return _libraryList();
+            if (query.isEmpty) {
+              return SliverMainAxisGroup(
+                slivers: [_smartPlaylists(), _libraryList()],
+              );
+            }
 
             return Consumer(
               builder: (context, ref, child) => SearchResultsSliver(
@@ -490,6 +497,43 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       ],
     ),
   );
+
+  Widget _smartPlaylists() => ValueListenableBuilder(
+    valueListenable: _currentView,
+    builder: (context, view, child) => Consumer(
+      builder: (context, ref, child) {
+        final smart = ref.watch(smartPlaylistItemsProvider);
+        if (view != ItemList.playlists || smart.isEmpty) {
+          return const SliverToBoxAdapter(child: SizedBox.shrink());
+        }
+        return SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: ItemCarousel(
+              title: 'Smart playlists',
+              items: AsyncValue.data(smart),
+              device: _device,
+              onItemTap: _onPlaylistTap,
+              onPlayPressed: (item) =>
+                  _onPlaySetPressed(item, ItemList.playlists),
+              optionsBuilder: (context, item) => contextMenuActions(
+                context,
+                ref,
+                item,
+                scope: ContextMenuScope.browse,
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+
+  Future<void> _onCreateSmartPlaylist() async {
+    final created = await showSmartPlaylistEditor(context);
+    if (created == null || !mounted) return;
+    _onPlaylistTap(created.item);
+  }
 
   Widget _libraryList() => ValueListenableBuilder(
     valueListenable: _currentView,
@@ -660,32 +704,13 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     ),
   );
 
-  OutlinedBorder get _chipShape =>
-      RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
-
-  Color? _chipColor({required bool isSelected}) => isSelected
-      ? _theme.chipTheme.selectedColor
-      : _theme.chipTheme.backgroundColor;
-
-  Color _chipLabelColor({required bool isSelected}) => isSelected
-      ? AppColors.from(context).onAccent
-      : _theme.colorScheme.onPrimary;
-
-  TextStyle _chipLabelStyle({required bool isSelected}) => TextStyle(
-    fontSize: _device.isMobile ? 14 : 16,
-    fontFamily: _theme.textTheme.bodyMedium?.fontFamily,
-    color: _chipLabelColor(isSelected: isSelected),
-  );
-
   Widget _viewChip({
     required String label,
     required bool isSelected,
     required VoidCallback onPressed,
-  }) => ActionChip(
+  }) => AppChip(
     label: Text(label),
-    labelStyle: _chipLabelStyle(isSelected: isSelected),
-    shape: _chipShape,
-    backgroundColor: _chipColor(isSelected: isSelected),
+    selected: isSelected,
     onPressed: onPressed,
   );
 
@@ -705,12 +730,13 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         alignment: DropAlignment.anchorCenter,
         menuBuilder: (context) => _artistScopeMenu(supported, scope),
         child: InputChip(
+          mouseCursor: WidgetStateMouseCursor.clickable,
           label: Text(_artistScopeLabel(scope)),
-          labelStyle: _chipLabelStyle(isSelected: isSelected),
-          deleteIconColor: _chipLabelColor(isSelected: isSelected),
+          labelStyle: AppChip.labelStyle(context, selected: isSelected),
+          deleteIconColor: AppChip.labelColor(context, selected: isSelected),
           labelPadding: const EdgeInsets.only(left: 11, right: 3),
-          shape: _chipShape,
-          backgroundColor: _chipColor(isSelected: isSelected),
+          shape: AppChip.shape,
+          backgroundColor: AppChip.color(context, selected: isSelected),
           onPressed: () => _currentView.value = ItemList.artists,
           deleteIcon: const Icon(Icons.expand_more, size: 16),
           deleteButtonTooltipMessage: 'Choose which artists to browse',
@@ -738,6 +764,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                 for (final scope in ArtistScope.values)
                   if (supported.contains(scope))
                     InkWell(
+                      mouseCursor: WidgetStateMouseCursor.clickable,
                       onTap: () {
                         ref
                             .read(appSettingsProvider.notifier)
@@ -848,10 +875,42 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         child: child,
       ),
       child: currentView == ItemList.songs
-          ? const SizedBox.shrink()
+          ? _shuffleAllButton()
           : _layoutDropdown(),
     ),
   );
+
+  Widget _shuffleAllButton() => Consumer(
+    builder: (context, ref, child) {
+      final busy = ref.watch(setPlaybackProvider) != null;
+      return HoverIconButton(
+        onPressed: busy ? null : () => unawaited(_onShuffleAll()),
+        iconSize: _headerIconSize ?? 24,
+        color: Theme.of(context).colorScheme.onPrimary,
+        tooltip: 'Play shuffle',
+        icon: const Icon(JPlayer.mix),
+      );
+    },
+  );
+
+  Future<void> _onShuffleAll() async {
+    SetPlaybackResult? result;
+    try {
+      result = await ref.read(setPlaybackProvider.notifier).shuffleAll();
+    } on Object {
+      result = null;
+    }
+    if (!mounted) return;
+    final message = switch (result) {
+      SetPlaybackResult.started || SetPlaybackResult.busy => null,
+      SetPlaybackResult.empty => 'No songs to shuffle',
+      null => 'Could not shuffle your songs',
+    };
+    if (message == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
 
   Widget _layoutDropdown() => Consumer(
     builder: (context, ref, child) {
@@ -1044,12 +1103,17 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         child: child,
       ),
       child: switch (currentView) {
-        ItemList.playlists => HoverIconButton(
-          onPressed: _onCreateNewPlaylist,
+        ItemList.playlists => AppDropdown<bool>(
+          icon: Icons.add,
           iconSize: _headerIconSize ?? 24,
-          color: Theme.of(context).colorScheme.onPrimary,
-          tooltip: 'New playlist',
-          icon: const Icon(Icons.add),
+          value: null,
+          onChanged: (smart) => smart
+              ? unawaited(_onCreateSmartPlaylist())
+              : _onCreateNewPlaylist(),
+          entries: const [
+            AppDropdownEntry(value: false, label: 'New playlist'),
+            AppDropdownEntry(value: true, label: 'New smart playlist'),
+          ],
         ),
         _ => const SizedBox.shrink(),
       },

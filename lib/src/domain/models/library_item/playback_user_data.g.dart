@@ -17,6 +17,9 @@ _PlaybackUserData _$PlaybackUserDataFromJson(Map<String, dynamic> json) =>
       isFavorite: json['isFavorite'] as bool? ?? false,
       played: json['played'] as bool? ?? false,
       rating: (json['rating'] as num?)?.toInt() ?? 0,
+      lastPlayed: json['lastPlayed'] == null
+          ? null
+          : DateTime.parse(json['lastPlayed'] as String),
     );
 
 Map<String, dynamic> _$PlaybackUserDataToJson(_PlaybackUserData instance) =>
@@ -26,4 +29,5 @@ Map<String, dynamic> _$PlaybackUserDataToJson(_PlaybackUserData instance) =>
       'isFavorite': instance.isFavorite,
       'played': instance.played,
       'rating': instance.rating,
+      'lastPlayed': instance.lastPlayed?.toIso8601String(),
     };

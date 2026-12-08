@@ -5,6 +5,8 @@ import 'package:jplayer/src/presentation/pages/artist_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
@@ -228,22 +230,39 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
           padding: _headingPadding,
         ),
       ),
-      SliverPadding(
-        padding: _gridPadding,
-        sliver: SliverGrid.builder(
-          gridDelegate: _gridDelegate,
-          itemCount: albums.length,
-          itemBuilder: (context, index) => CatalogAlbumCard(
-            album: albums[index],
-            onTap: () => context.pushNamed(
-              branchAwareName(context, Routes.catalogAlbum),
-              extra: {'album': albums[index]},
+      if (ref.watch(artistAlbumLayoutProvider) == BrowseLayout.rows)
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          sliver: SliverFixedExtentList.builder(
+            itemExtent: ItemRowView.extentOf(_device),
+            itemCount: albums.length,
+            itemBuilder: (context, index) => catalogAlbumRow(
+              ref,
+              albums[index],
+              edgePadding: _device.isMobile ? 16 : _horizontalPadding,
+              onTap: () => _openAlbum(albums[index]),
+            ),
+          ),
+        )
+      else
+        SliverPadding(
+          padding: _gridPadding,
+          sliver: SliverGrid.builder(
+            gridDelegate: _gridDelegate,
+            itemCount: albums.length,
+            itemBuilder: (context, index) => CatalogAlbumCard(
+              album: albums[index],
+              onTap: () => _openAlbum(albums[index]),
             ),
           ),
         ),
-      ),
     ];
   }
+
+  void _openAlbum(CatalogAlbum album) => context.pushNamed(
+    branchAwareName(context, Routes.catalogAlbum),
+    extra: {'album': album},
+  );
 }
 
 String _formatFans(int value) {

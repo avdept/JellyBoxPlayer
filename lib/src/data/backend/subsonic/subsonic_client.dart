@@ -46,6 +46,7 @@ class SubsonicClient implements MediaServerClient {
     SubsonicEnvelopeInterceptor.install(dio);
   }
 
+  static const navidromeServerType = 'navidrome';
   static const songLyricsExtension = 'songLyrics';
   static const topSongsByArtistIdExtension = 'topSongsByArtistId';
   static const playbackReportExtension = 'playbackReport';
@@ -80,6 +81,7 @@ class SubsonicClient implements MediaServerClient {
 
   Set<String>? _extensionNamesCache;
   Future<Set<String>>? _extensionsInFlight;
+  String? _serverType;
   DateTime? _extensionsFailedAt;
   MediaServerCapabilities? _resolved;
   final _artistIndex =
@@ -97,6 +99,7 @@ class SubsonicClient implements MediaServerClient {
     if (extensions == null) return capabilities;
     return _resolved = _baseCapabilities.copyWith(
       lyrics: extensions.contains(songLyricsExtension),
+      multiLibrarySelection: _serverType == navidromeServerType,
     );
   }
 
@@ -110,9 +113,12 @@ class SubsonicClient implements MediaServerClient {
     }
     final inFlight = _extensionsInFlight ??= _api
         .getOpenSubsonicExtensions()
-        .then(
-          (extensions) => {for (final extension in extensions) extension.name},
-        );
+        .then((response) {
+          _serverType = response.serverType?.toLowerCase();
+          return {
+            for (final extension in response.extensions) extension.name,
+          };
+        });
     try {
       return _extensionNamesCache = await inFlight;
     } on Object {
@@ -823,11 +829,10 @@ class SubsonicClient implements MediaServerClient {
     collectionType: 'music',
   );
 
-  Future<bool> _servesAlbumsWithoutFolder() async =>
-      (await _api.getAlbumList2(
-        type: 'alphabeticalByName',
-        size: 1,
-      )).isNotEmpty;
+  Future<bool> _servesAlbumsWithoutFolder() async => (await _api.getAlbumList2(
+    type: 'alphabeticalByName',
+    size: 1,
+  )).isNotEmpty;
 
   @override
   Future<List<LibraryItem>> getItemsByIds(List<String> ids) async {
@@ -869,13 +874,13 @@ class SubsonicClient implements MediaServerClient {
           itemId == SubsonicApi.allMusicFolderId
               ? _allMusicLibrary
               : (await _api.getMusicFolders())
-              .firstWhere(
-                (folder) => folder.id == itemId,
-                orElse: () => throw const MediaServerException(
-                  MediaServerErrorKind.notFound,
-                ),
-              )
-              .toLibraryItem(),
+                    .firstWhere(
+                      (folder) => folder.id == itemId,
+                      orElse: () => throw const MediaServerException(
+                        MediaServerErrorKind.notFound,
+                      ),
+                    )
+                    .toLibraryItem(),
       };
 
   Future<LibraryItem> _albumWithInfo(String id) async {
@@ -977,19 +982,22 @@ class SubsonicClient implements MediaServerClient {
   }
 
   @override
-  Future<void> createPlaylist(PlaylistData values) async {
-    var created = await _api.createPlaylist(name: values.name);
-    if (!values.isPublic) return;
-    created ??= subsonicSortPlaylists(
-      [
-        for (final playlist in await _api.getPlaylists())
-          if (playlist.name == values.name) playlist,
-      ],
-      ItemSort.dateCreated,
-      SortDirection.descending,
-    ).firstOrNull;
-    if (created == null) return;
-    await _api.updatePlaylist(playlistId: created.id, public: true);
+  Future<String?> createPlaylist(PlaylistData values) async {
+    final created =
+        await _api.createPlaylist(name: values.name) ??
+        subsonicSortPlaylists(
+          [
+            for (final playlist in await _api.getPlaylists())
+              if (playlist.name == values.name) playlist,
+          ],
+          ItemSort.dateCreated,
+          SortDirection.descending,
+        ).firstOrNull;
+    if (created == null) return null;
+    if (values.isPublic) {
+      await _api.updatePlaylist(playlistId: created.id, public: true);
+    }
+    return created.id;
   }
 
   @override
@@ -1028,6 +1036,38 @@ class SubsonicClient implements MediaServerClient {
       playlistId: playlistId,
       songIndexToRemove: [index],
     );
+  }
+
+  static const _playlistEditBatch = 200;
+
+  @override
+  Future<void> replacePlaylistItems({
+    required String playlistId,
+    required List<String> itemIds,
+  }) async {
+    if (itemIds.isEmpty) {
+      final count = (await _api.getPlaylist(playlistId)).entry.length;
+      if (count == 0) return;
+      await _api.updatePlaylist(
+        playlistId: playlistId,
+        songIndexToRemove: [for (var i = 0; i < count; i++) i],
+      );
+      return;
+    }
+    await _api.createPlaylist(
+      playlistId: playlistId,
+      songId: itemIds.take(_playlistEditBatch).toList(),
+    );
+    for (
+      var start = _playlistEditBatch;
+      start < itemIds.length;
+      start += _playlistEditBatch
+    ) {
+      await _api.updatePlaylist(
+        playlistId: playlistId,
+        songIdToAdd: itemIds.skip(start).take(_playlistEditBatch).toList(),
+      );
+    }
   }
 
   @override

@@ -14,12 +14,14 @@ abstract class ItemDTO with _$ItemDTO {
     @JsonKey(name: 'IndexNumber') @Default(0) int indexNumber,
     @JsonKey(name: 'ParentIndexNumber') int? parentIndexNumber,
     @JsonKey(name: 'RunTimeTicks') @Default(0) int runTimeTicks,
+    @JsonKey(name: 'ChildCount') int? childCount,
     @JsonKey(name: 'Path') String? path,
     @JsonKey(name: 'CollectionType') String? collectionType,
     @JsonKey(name: 'PlaylistItemId') String? playlistItemId,
     @JsonKey(name: 'Overview') String? overview,
     @JsonKey(name: 'ProductionYear') int? productionYear,
     @JsonKey(name: 'PremiereDate') String? premiereDate,
+    @JsonKey(name: 'DateCreated') String? dateCreated,
     @JsonKey(name: 'ArtistItems') @Default([]) List<ArtistDTO> artists,
     @JsonKey(name: 'AlbumId') String? albumId,
     @JsonKey(name: 'AlbumPrimaryImageTag') String? albumPrimaryImageTag,
@@ -39,6 +41,7 @@ abstract class ItemDTO with _$ItemDTO {
     @Default([])
     List<MediaSourceDTO> mediaSources,
     @JsonKey(name: 'ProviderIds') @Default({}) Map<String, String?> providerIds,
+    @JsonKey(name: 'NormalizationGain') double? normalizationGain,
   }) = _ItemDTO;
 
   const ItemDTO._();

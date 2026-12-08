@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/diagnostics/device_log.dart';
 import 'package:jplayer/src/core/platform/tv_mode.dart';
+import 'package:jplayer/src/core/telemetry/redact.dart';
 import 'package:jplayer/src/data/backend/server_type.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/providers/current_server_type_provider.dart';
@@ -56,6 +57,7 @@ class Telemetry {
 
   static void _keepConsoleLogging() {
     final sentryPrint = debugPrint;
+    if (DeviceLog.wraps(sentryPrint)) return;
     if (!identical(sentryPrint, debugPrintThrottled)) {
       debugPrint = (String? message, {int? wrapWidth}) {
         sentryPrint(message, wrapWidth: wrapWidth);
@@ -95,7 +97,11 @@ class Telemetry {
   static void _configureSentry(SentryFlutterOptions options) {
     options
       ..dsn = _sentryDsn
-      ..tracesSampleRate = 1.0;
+      ..tracesSampleRate = 1.0
+      ..recordHttpBreadcrumbs = false
+      ..captureFailedRequests = false
+      ..beforeBreadcrumb = redactBreadcrumb
+      ..beforeSend = redactEvent;
   }
 
   static Future<void> _onOptOutChanged({required bool optedOut}) async {

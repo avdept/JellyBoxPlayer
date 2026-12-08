@@ -19,6 +19,7 @@ class OfflineBanner extends ConsumerWidget {
       child: SafeArea(
         bottom: false,
         child: InkWell(
+          mouseCursor: WidgetStateMouseCursor.clickable,
           onTap: () => ref.read(connectivityProvider.notifier).refresh(),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
@@ -40,6 +41,7 @@ class OfflineBanner extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.only(right: 16),
                     child: InkWell(
+                      mouseCursor: WidgetStateMouseCursor.clickable,
                       onTap: () => unawaited(showServerSwitcher(context)),
                       child: Text(
                         'Switch server',

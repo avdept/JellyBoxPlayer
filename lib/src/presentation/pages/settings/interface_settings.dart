@@ -37,6 +37,11 @@ class InterfaceSettings extends ConsumerWidget {
     AppFont.archivo: 'Archivo',
   };
 
+  static const Map<BrowseLayout, String> _artistAlbumLayoutLabels = {
+    BrowseLayout.cards: 'Cards',
+    BrowseLayout.rows: 'List',
+  };
+
   static const _dropdownWidth = 180.0;
 
   static const Map<PanelShadow, String> _panelShadowLabels = {
@@ -76,6 +81,18 @@ class InterfaceSettings extends ConsumerWidget {
         const SettingCheckbox(
           setting: AppSetting.letterRuler,
           label: 'Show A–Z index on browse lists sorted by name',
+        ),
+        const SettingsGroupHeader('Artist page'),
+        const SettingCheckbox(
+          setting: AppSetting.artistPopularHidden,
+          label: 'Hide popular songs and newest release',
+        ),
+        SettingsEnumDropdown<BrowseLayout>(
+          width: _dropdownWidth,
+          label: 'Show albums as',
+          setting: AppSetting.artistAlbumLayout,
+          value: artistAlbumLayoutProvider,
+          options: _artistAlbumLayoutLabels,
         ),
         const SettingsGroupHeader('Look'),
         const ColorThemePicker(),

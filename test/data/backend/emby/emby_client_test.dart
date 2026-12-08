@@ -453,6 +453,75 @@ void main() {
     });
   });
 
+  group('replacePlaylistItems', () {
+    setUpAll(() {
+      registerFallbackValue(RequestOptions(path: '/'));
+    });
+
+    late MockHttpClientAdapter mockAdapter;
+    late EmbyClient playlistClient;
+    final requests = <RequestOptions>[];
+
+    setUp(() {
+      requests.clear();
+      mockAdapter = MockHttpClientAdapter();
+      playlistClient = EmbyClient(
+        dio: Dio()..httpClientAdapter = mockAdapter,
+        baseUrl: 'http://emby.local:8096',
+        userId: 'user-1',
+        token: 'token-1',
+        deviceId: 'device-1',
+      );
+      when(() => mockAdapter.fetch(any(), any(), any())).thenAnswer((
+        invocation,
+      ) async {
+        final options = invocation.positionalArguments.first as RequestOptions;
+        requests.add(options);
+        final body = options.method == 'GET'
+            ? {
+                'Items': [
+                  for (var i = 1; i <= 250; i++)
+                    {
+                      'Id': 'old-$i',
+                      'Name': 'old-$i',
+                      'Type': 'Audio',
+                      'PlaylistItemId': 'entry-$i',
+                    },
+                ],
+                'TotalRecordCount': 250,
+              }
+            : <String, Object>{};
+        return ResponseBody.fromString(
+          jsonEncode(body),
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+    });
+
+    test('- removes every current entry, then adds the new songs', () async {
+      await playlistClient.replacePlaylistItems(
+        playlistId: 'list-1',
+        itemIds: [for (var i = 1; i <= 3; i++) 'new-$i'],
+      );
+
+      final edits = requests.where((r) => r.method == 'POST').toList();
+      expect(edits.map((r) => r.uri.path), [
+        '/Playlists/list-1/Items/Delete',
+        '/Playlists/list-1/Items/Delete',
+        '/Playlists/list-1/Items',
+      ]);
+      final removed = [
+        for (final r in edits.take(2))
+          ...r.uri.queryParameters['EntryIds']!.split(','),
+      ];
+      expect(removed, [for (var i = 1; i <= 250; i++) 'entry-$i']);
+      expect(edits.last.uri.queryParameters['Ids'], 'new-1,new-2,new-3');
+    });
+  });
+
   group('artist scope', () {
     setUpAll(() {
       registerFallbackValue(RequestOptions(path: '/'));

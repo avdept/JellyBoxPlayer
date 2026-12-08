@@ -14,6 +14,7 @@ import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
+import 'package:jplayer/src/domain/providers/shuffle_all.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 const _setSongsLimit = 300;
@@ -104,7 +105,7 @@ class SetPlaybackNotifier extends StateNotifier<String?> {
           .read(mediaServerClientProvider)
           .getSongsOfSet(
             LibraryQuery(
-              libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+              libraryId: _ref.read(currentLibraryProvider).valueOrNull.queryId,
               genreIds: [genre.id],
               sort: ItemSort.random,
               limit: _setSongsLimit,
@@ -161,6 +162,19 @@ class SetPlaybackNotifier extends StateNotifier<String?> {
     shuffleModeOff: true,
   );
 
+  Future<SetPlaybackResult> shuffleAll() {
+    final libraryId = _ref.read(currentLibraryProvider).valueOrNull?.id;
+    return _play(
+      setItem: shuffleAllSet(libraryId),
+      fetchSongs: () => randomLibrarySongs(
+        _ref.read(mediaServerClientProvider),
+        libraryId: libraryId,
+        limit: shuffleAllLimit,
+      ),
+      shuffleModeOff: true,
+    );
+  }
+
   Future<SetPlaybackResult> playFavouriteSongs(LibraryItem placeholder) =>
       _play(setItem: placeholder, fetchSongs: favouriteSongs);
 
@@ -171,7 +185,10 @@ class SetPlaybackNotifier extends StateNotifier<String?> {
             .read(mediaServerClientProvider)
             .getAllSongs(
               LibraryQuery(
-                libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+                libraryId: _ref
+                    .read(currentLibraryProvider)
+                    .valueOrNull
+                    .queryId,
                 sort: likedSongsSortField(
                   _ref.read(serverCapabilitiesProvider),
                 ).itemSort,

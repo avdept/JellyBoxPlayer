@@ -37,6 +37,7 @@ class _CirclePlayButtonState extends State<CirclePlayButton> {
           dimension: size,
           child: MaterialButton(
             onPressed: widget.isLoading ? null : widget.onPressed,
+            mouseCursor: WidgetStateMouseCursor.clickable,
             color: AppColors.from(context).accent,
             disabledColor: AppColors.from(context).accent,
             shape: const CircleBorder(),

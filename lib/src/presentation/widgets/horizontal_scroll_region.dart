@@ -158,6 +158,7 @@ class _EdgeChevron extends StatelessWidget {
       elevation: 4,
       shadowColor: Colors.black54,
       child: InkWell(
+        mouseCursor: WidgetStateMouseCursor.clickable,
         customBorder: const CircleBorder(),
         onTap: onPressed,
         child: SizedBox(

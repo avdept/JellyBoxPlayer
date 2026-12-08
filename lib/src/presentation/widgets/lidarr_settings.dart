@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
+import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/lidarr_connect_form.dart';
 
@@ -56,25 +57,13 @@ class LidarrSettings extends ConsumerWidget {
             ],
           ),
           const _PlacementSettings(),
-          Padding(
-            padding: const EdgeInsets.only(left: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Checkbox(
-                  value: ref.watch(
-                    settingProvider(AppSetting.lidarrSearchOnAdd),
-                  ),
-                  onChanged: (value) => ref
-                      .read(appSettingsProvider.notifier)
-                      .setEnabled(
-                        AppSetting.lidarrSearchOnAdd,
-                        value: value ?? true,
-                      ),
-                ),
-                const Text('Let Lidarr search for new additions'),
-              ],
-            ),
+          AppCheckbox(
+            padding: const EdgeInsets.fromLTRB(9, 8, 12, 8),
+            value: ref.watch(settingProvider(AppSetting.lidarrSearchOnAdd)),
+            label: const Text('Let Lidarr search for new additions'),
+            onChanged: (value) => ref
+                .read(appSettingsProvider.notifier)
+                .setEnabled(AppSetting.lidarrSearchOnAdd, value: value),
           ),
         ],
       ),
@@ -206,6 +195,7 @@ class _SettingRow<T> extends StatelessWidget {
             ),
           ),
           DropdownButton<T>(
+            mouseCursor: WidgetStateMouseCursor.clickable,
             value: current,
             isDense: true,
             underline: const SizedBox.shrink(),

@@ -1,3 +1,24 @@
+## 0.0.1-beta.17+jellybox.10 (LOCAL FORK)
+
+* PATCH: no native call runs inside the handler's `_lock` any more. A native
+  `disposePlayer` that never answered kept the lock held, so the next
+  player's `_initPlayer` and every later stop queued behind it and every load
+  waited on a `_playerCompleter` that never completed (JELLYBOX-S8: each load
+  hit the app's 15 s timeout and each stop its 5 s one until a restart).
+  Native init gets 10 s and dispose 2 s; a dispose that misses its deadline
+  is logged and left behind. `stop()` always replaces the completer, so a
+  native player that starts after a stop is disposed instead of completing a
+  completer that already belongs to the next player. A load that finds no
+  native player and no start in progress starts one from the last
+  `InitRequest`, so an outside stop (notification, system) cannot leave loads
+  waiting forever.
+* PATCH: a player error no longer turns on `_holding` by itself. The app
+  holds the session through `holdPlayback` before it stops a failed player,
+  so one layer decides when the session stays alive.
+* PATCH: `init` no longer throws "supports only a single player instance"
+  when the previous player was never disposed; it releases that player and
+  starts the new one.
+
 ## 0.0.1-beta.17+jellybox.9 (LOCAL FORK)
 
 * PATCH: a `ConcatenatingAudioSourceMessage` whose `shuffleOrder` is not a

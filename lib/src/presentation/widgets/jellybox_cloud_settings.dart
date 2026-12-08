@@ -163,6 +163,7 @@ class _ServerConnectionRow extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(left: 26, top: 4),
               child: InkWell(
+                mouseCursor: WidgetStateMouseCursor.clickable,
                 onTap: () => unawaited(
                   launchUrl(
                     Uri.parse(jellyfinRelayPluginUrl),

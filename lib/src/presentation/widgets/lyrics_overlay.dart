@@ -405,43 +405,48 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     return Padding(
       key: _lineKeys[index],
       padding: EdgeInsets.symmetric(vertical: (isSynced ? 7 : 10) * scale),
-      child: GestureDetector(
-        onTap: (isSynced && start != null)
-            ? () => ref.read(barControlsProvider).seek(start)
-            : null,
-        behavior: HitTestBehavior.opaque,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(end: blurSigma),
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeOutCubic,
-          builder: (context, sigma, child) => sigma < 0.05
-              ? child!
-              : ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-                  child: child,
-                ),
-          child: AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-            textAlign: textAlign,
-            style: TextStyle(
-              color: (!isSynced || isActive)
-                  ? widget.color
-                  : widget.color.withOpacity(fade),
-              fontSize: (widget.device.isMobile ? 19 : 24) * scale,
-              fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-              height: 1.4,
+      child: MouseRegion(
+        cursor: isSynced && start != null
+            ? SystemMouseCursors.click
+            : MouseCursor.defer,
+        child: GestureDetector(
+          onTap: (isSynced && start != null)
+              ? () => ref.read(barControlsProvider).seek(start)
+              : null,
+          behavior: HitTestBehavior.opaque,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: blurSigma),
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+            builder: (context, sigma, child) => sigma < 0.05
+                ? child!
+                : ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+                    child: child,
+                  ),
+            child: AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              textAlign: textAlign,
+              style: TextStyle(
+                color: (!isSynced || isActive)
+                    ? widget.color
+                    : widget.color.withOpacity(fade),
+                fontSize: (widget.device.isMobile ? 19 : 24) * scale,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                height: 1.4,
+              ),
+              child: isActive
+                  ? _ActiveLineText(
+                      line: line,
+                      text: text,
+                      leading: line.text.length - line.text.trimLeft().length,
+                      clock: _clock,
+                      offset: offset,
+                      textAlign: textAlign,
+                    )
+                  : Text(text, textAlign: textAlign),
             ),
-            child: isActive
-                ? _ActiveLineText(
-                    line: line,
-                    text: text,
-                    leading: line.text.length - line.text.trimLeft().length,
-                    clock: _clock,
-                    offset: offset,
-                    textAlign: textAlign,
-                  )
-                : Text(text, textAlign: textAlign),
           ),
         ),
       ),

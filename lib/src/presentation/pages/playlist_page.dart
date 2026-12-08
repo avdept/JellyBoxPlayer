@@ -12,10 +12,14 @@ import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
+import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
+import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_bar.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -39,6 +43,8 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   bool _songsLoading = false;
   int? _expectedTotal;
   StreamSubscription<PlaylistSongsBatch>? _songsSubscription;
+  SmartSnapshot? _snapshot;
+  var _refreshing = false;
 
   late final ImageService _imageService;
 
@@ -83,10 +89,26 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       );
     });
     _scrollController.addListener(_onScroll);
+    if (_smart) {
+      ref.listenManual<DateTime?>(
+        smartPlaylistProvider(
+          widget.playlist.id,
+        ).select((playlist) => playlist?.updatedAt),
+        (previous, next) {
+          if (!mounted || previous == next) return;
+          if (next == null) {
+            unawaited(Navigator.of(context).maybePop());
+          } else {
+            unawaited(_getSmartSongs());
+          }
+        },
+      );
+    }
   }
 
   Future<void> _getSongs() async {
     await _songsSubscription?.cancel();
+    if (_smart) return _getSmartSongs();
     if (ref.read(isOfflineProvider)) {
       await _getDownloadedSongs();
       return;
@@ -139,6 +161,57 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         );
   }
 
+  Future<void> _getSmartSongs({bool force = false}) async {
+    setState(() {
+      _songsLoading = true;
+      _refreshing = force;
+    });
+    try {
+      final snapshot = await ref
+          .read(smartPlaylistRefresherProvider)
+          .contents(widget.playlist.id, force: force);
+      if (!mounted) return;
+      if (snapshot == null) {
+        await _getDownloadedSongs();
+        return;
+      }
+      setState(() {
+        _snapshot = snapshot;
+        songs = snapshot.songs;
+        _songsLoaded = true;
+      });
+    } on Object {
+      if (!mounted) return;
+      if (force) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Couldn't refresh. Showing the last result."),
+          ),
+        );
+      }
+      if (songs.isEmpty) await _getDownloadedSongs();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _songsLoading = false;
+          _refreshing = false;
+        });
+      }
+    }
+  }
+
+  bool get _smart => EphemeralPlaylistId.isSmart(widget.playlist.id);
+
+  String get _name {
+    if (!_smart) return widget.playlist.name;
+    return ref.watch(smartPlaylistProvider(widget.playlist.id))?.name ??
+        widget.playlist.name;
+  }
+
+  Duration get _duration => _smart
+      ? songs.fold(Duration.zero, (total, song) => total + song.duration)
+      : widget.playlist.duration;
+
   int get _songCount =>
       _songsLoading && _expectedTotal != null ? _expectedTotal! : songs.length;
 
@@ -160,7 +233,13 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     _device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
   }
 
-  ImageProvider get albumCover => _imageService.itemImage(widget.playlist);
+  ImageProvider get albumCover =>
+      ref.watch(imageServiceProvider).itemImage(widget.playlist);
+
+  VoidCallback? get _editCover =>
+      PlaylistCoversNotifier.canCustomize(widget.playlist.id)
+      ? () => unawaited(showPlaylistCoverEditor(context, widget.playlist))
+      : null;
 
   PlaylistSongOrder get _order =>
       ref.watch(playlistSongOrderProvider(widget.playlist.id));
@@ -182,7 +261,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       previousPageTitle: 'Playlists',
       edgePadding: _device.isMobile ? 16 : 30,
       title: Text(
-        widget.playlist.name,
+        _name,
         overflow: TextOverflow.clip,
         style: TextStyle(
           fontSize: _device.isMobile ? 14 : 20,
@@ -197,9 +276,21 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Image(
-                    image: albumCover,
-                    height: 254,
+                  GestureDetector(
+                    onTap: _editCover,
+                    child: MouseRegion(
+                      cursor: _editCover == null
+                          ? MouseCursor.defer
+                          : SystemMouseCursors.click,
+                      child: Tooltip(
+                        message: _editCover == null ? '' : 'Edit cover',
+                        waitDuration: const Duration(milliseconds: 600),
+                        child: Image(
+                          image: albumCover,
+                          height: 254,
+                        ),
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 38),
                   Expanded(child: _albumPanel()),
@@ -217,6 +308,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               delegate: _FadeOutImageDelegate(
                 image: albumCover,
                 isMobile: _device.isMobile,
+                onTap: _editCover,
               ),
             ),
           ),
@@ -241,6 +333,23 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
           ),
           sliver: SliverToBoxAdapter(child: _controls()),
         ),
+        if (_smart)
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              _device.isMobile ? 16 : 30,
+              0,
+              _device.isMobile ? 16 : 30,
+              8,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: SmartPlaylistBar(
+                playlistId: widget.playlist.id,
+                snapshot: _snapshot,
+                refreshing: _refreshing,
+                onRefresh: () => unawaited(_getSmartSongs(force: true)),
+              ),
+            ),
+          ),
         if (_songsLoading && songs.isEmpty)
           SliverToBoxAdapter(
             child: SongRowsShimmer(
@@ -283,12 +392,13 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
                 onLikePressed: _onSongLikePressed,
                 onRatingChanged: _onSongRated,
                 optionsBuilder: (context) => [
-                  ContextMenuAction(
-                    entry: ContextMenuEntry.removeFromPlaylist,
-                    icon: const Icon(Icons.playlist_remove),
-                    label: const Text('Remove from playlist'),
-                    run: () => _onRemoveFromPlaylist(song),
-                  ),
+                  if (!widget.playlist.readOnly)
+                    ContextMenuAction(
+                      entry: ContextMenuEntry.removeFromPlaylist,
+                      icon: const Icon(Icons.playlist_remove),
+                      label: const Text('Remove from playlist'),
+                      run: () => _onRemoveFromPlaylist(song),
+                    ),
                   ...contextMenuActions(
                     context,
                     ref,
@@ -357,7 +467,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
           children: [
             Flexible(
               child: Text(
-                widget.playlist.name,
+                _name,
                 key: _titleKey,
                 style: TextStyle(
                   fontSize: _device.isMobile ? 18 : 32,
@@ -372,7 +482,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         Row(
           children: [
             _albumDetails(
-              duration: widget.playlist.duration,
+              duration: _duration,
               soundsCount: _songCount,
               albumArtist: songs.isNotEmpty ? songs.first.albumArtist : '',
               year: widget.playlist.productionYear,
@@ -404,7 +514,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
                 children: [
                   Flexible(
                     child: Text(
-                      widget.playlist.name,
+                      _name,
                       key: _titleKey,
                       style: TextStyle(
                         fontSize: _device.isMobile ? 18 : 32,
@@ -419,7 +529,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               Row(
                 children: [
                   _albumDetails(
-                    duration: widget.playlist.duration,
+                    duration: _duration,
                     soundsCount: _songCount,
                     albumArtist: songs.isNotEmpty
                         ? songs.first.albumArtist
@@ -499,6 +609,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   Widget _downloadAlbumButton() => CollectionDownloadButton(
     item: widget.playlist,
     songs: () async => songs,
+    canDownload:
+        ref.watch(smartPlaylistProvider(widget.playlist.id))?.downloadable ??
+        true,
   );
 
   Widget _albumDetails({
@@ -557,10 +670,12 @@ class _FadeOutImageDelegate extends SliverPersistentHeaderDelegate {
   const _FadeOutImageDelegate({
     required this.image,
     required this.isMobile,
+    required this.onTap,
   });
 
   final ImageProvider image;
   final bool isMobile;
+  final VoidCallback? onTap;
 
   @override
   double get maxExtent => isMobile ? 182 : 299;
@@ -574,11 +689,17 @@ class _FadeOutImageDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    return Image(
-      image: image,
-      height: max(maxExtent - shrinkOffset, 0),
-      opacity: AlwaysStoppedAnimation(
-        max((maxExtent - shrinkOffset * 1.5) / maxExtent, 0),
+    return MouseRegion(
+      cursor: onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Image(
+          image: image,
+          height: max(maxExtent - shrinkOffset, 0),
+          opacity: AlwaysStoppedAnimation(
+            max((maxExtent - shrinkOffset * 1.5) / maxExtent, 0),
+          ),
+        ),
       ),
     );
   }

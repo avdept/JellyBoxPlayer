@@ -10,6 +10,8 @@ import 'package:jplayer/src/domain/providers/downloads_revision_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
 import 'package:jplayer/src/domain/providers/instant_mix_provider.dart';
 import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
+import 'package:jplayer/src/domain/providers/shuffle_all.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/todays_playlists_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
@@ -25,7 +27,7 @@ class PlaylistSongsSource {
       case EphemeralPlaylistKind.likedSongs:
         return fetchAllFavouriteSongs(
           _ref.read(mediaServerClientProvider),
-          libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+          libraryId: _ref.read(currentLibraryProvider).valueOrNull.queryId,
         );
       case EphemeralPlaylistKind.onRepeat:
         return onRepeatSongsOf(_ref);
@@ -37,6 +39,17 @@ class PlaylistSongsSource {
       case EphemeralPlaylistKind.genreMix:
       case EphemeralPlaylistKind.genreDiscovery:
         return refreshed(await _generatedSnapshot(playlistId));
+      case EphemeralPlaylistKind.smart:
+        final snapshot = await _ref
+            .read(smartPlaylistRefresherProvider)
+            .contents(playlistId);
+        return snapshot?.songs ?? await downloadedSnapshot(playlistId);
+      case EphemeralPlaylistKind.shuffleAll:
+        return randomLibrarySongs(
+          _ref.read(mediaServerClientProvider),
+          libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+          limit: shuffleAllLimit,
+        );
       case null:
         final page = await _ref
             .read(mediaServerClientProvider)
@@ -60,7 +73,7 @@ class PlaylistSongsSource {
           .getSongs(
             playlistId: playlistId,
             userId: userId,
-            libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+            libraryId: _ref.read(currentLibraryProvider).valueOrNull.queryId,
             dayKey: _ref.read(currentDayProvider),
           );
       if (stored.isNotEmpty) return stored;

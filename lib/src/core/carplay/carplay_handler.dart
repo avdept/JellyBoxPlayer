@@ -84,6 +84,9 @@ class CarPlayHandler {
         case 'toggleLike':
           await PlaybackToggles(ref).toggleFavourite();
           return null;
+        case 'startInstantMix':
+          await PlaybackToggles(ref).startInstantMix();
+          return null;
         case 'artwork':
           final url = args['url'] as String?;
           return url == null ? null : ArtworkCache.instance.pathFor(url);

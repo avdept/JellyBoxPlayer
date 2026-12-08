@@ -20,31 +20,34 @@ class LibraryView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Image(
-              image: libraryImage(ref),
-              fit: BoxFit.fitWidth,
-              errorBuilder: (context, error, stackTrace) =>
-                  Image.asset(Images.librarySample, fit: BoxFit.fitWidth),
+    return MouseRegion(
+      cursor: onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Image(
+                image: libraryImage(ref),
+                fit: BoxFit.fitWidth,
+                errorBuilder: (context, error, stackTrace) =>
+                    Image.asset(Images.librarySample, fit: BoxFit.fitWidth),
+              ),
             ),
-          ),
-          Text(
-            library.name,
-            style: const TextStyle(
-              fontSize: 16,
-              height: 1.2,
-              overflow: TextOverflow.ellipsis,
+            Text(
+              library.name,
+              style: const TextStyle(
+                fontSize: 16,
+                height: 1.2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              maxLines: 1,
             ),
-            maxLines: 1,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

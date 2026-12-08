@@ -300,6 +300,24 @@ void main() {
       expect(uri.queryParameters['musicFolderId'], '1');
     });
 
+    test('- a combined library id asks for every folder in it', () async {
+      server.ok('getAlbumList2', {
+        'albumList2': {
+          'album': [albumJson('a1')],
+        },
+      });
+
+      await client.getAlbums(
+        LibraryQuery(
+          libraryId: LibraryScope.combine(['3', '1']),
+          sort: ItemSort.dateCreated,
+        ),
+      );
+
+      final uri = server.calls('getAlbumList2').single;
+      expect(uri.queryParametersAll['musicFolderId'], ['1', '3']);
+    });
+
     test('- recent releases walk byYear down from the current year', () async {
       server.ok('getAlbumList2', {
         'albumList2': {
@@ -811,6 +829,48 @@ void main() {
   });
 
   group('playlists', () {
+    test('- replacing sends the first songs with createPlaylist and adds '
+        'the rest in batches', () async {
+      server.ok('createPlaylist', {});
+      server.ok('updatePlaylist', {});
+      final songs = [for (var i = 0; i < 450; i++) 's$i'];
+
+      await client.replacePlaylistItems(playlistId: 'pl1', itemIds: songs);
+
+      final create = server.calls('createPlaylist').single;
+      expect(create.queryParameters['playlistId'], 'pl1');
+      expect(create.queryParameters['name'], isNull);
+      final updates = server.calls('updatePlaylist');
+      expect([
+        ...create.queryParametersAll['songId']!,
+        for (final update in updates)
+          ...update.queryParametersAll['songIdToAdd']!,
+      ], songs);
+      expect(updates, hasLength(2));
+    });
+
+    test('- replacing with nothing removes every entry', () async {
+      server.ok('getPlaylist', {
+        'playlist': {
+          'id': 'pl1',
+          'name': 'Mix',
+          'entry': [childJson('s1'), childJson('s2'), childJson('s3')],
+        },
+      });
+      server.ok('updatePlaylist', {});
+
+      await client.replacePlaylistItems(playlistId: 'pl1', itemIds: const []);
+
+      expect(server.calls('createPlaylist'), isEmpty);
+      expect(
+        server
+            .calls('updatePlaylist')
+            .single
+            .queryParametersAll['songIndexToRemove'],
+        ['0', '1', '2'],
+      );
+    });
+
     test(
       '- entries carry a verifiable entry id and playlist position',
       () async {
@@ -894,10 +954,11 @@ void main() {
       });
       server.ok('updatePlaylist', {});
 
-      await client.createPlaylist(
+      final id = await client.createPlaylist(
         const PlaylistData(name: 'Shared', userId: 'joe', isPublic: true),
       );
 
+      expect(id, 'pl9');
       expect(
         server.calls('createPlaylist').single.queryParameters['name'],
         'Shared',
@@ -1113,6 +1174,33 @@ void main() {
       server.ok('getSong', {'song': childJson('s1')});
       final item = await client.getItem('s1', kind: ItemKind.song);
       expect(item.hasLyrics, isFalse);
+    });
+
+    test('- allow several libraries at once on Navidrome', () async {
+      extensions(['formPost']);
+
+      final resolved = await client.resolveCapabilities();
+
+      expect(resolved.multiLibrarySelection, isTrue);
+    });
+
+    test('- keep one library at a time on other Subsonic servers', () async {
+      server.on(
+        'getOpenSubsonicExtensions',
+        (_) => {
+          'subsonic-response': {
+            'status': 'ok',
+            'version': '1.16.1',
+            'type': 'gonic',
+            'openSubsonic': true,
+            'openSubsonicExtensions': <Object?>[],
+          },
+        },
+      );
+
+      final resolved = await client.resolveCapabilities();
+
+      expect(resolved.multiLibrarySelection, isFalse);
     });
 
     test(

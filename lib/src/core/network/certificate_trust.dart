@@ -59,6 +59,11 @@ class ServerCertificate {
   }
 }
 
+typedef TrustSnapshot = ({
+  Map<String, String> trusted,
+  Map<String, String> pins,
+});
+
 class CertificateTrust {
   CertificateTrust({SharedPreferences? preferences}) : _prefs = preferences;
 
@@ -80,6 +85,18 @@ class CertificateTrust {
     _pins
       ..clear()
       ..addAll(_decode(preferences.getString(_pinsKey)));
+  }
+
+  TrustSnapshot get snapshot =>
+      (trusted: Map.of(_trusted), pins: Map.of(_pins));
+
+  void restore(TrustSnapshot snapshot) {
+    _trusted
+      ..clear()
+      ..addAll(snapshot.trusted);
+    _pins
+      ..clear()
+      ..addAll(snapshot.pins);
   }
 
   bool allows(X509Certificate cert, String host, int port) =>

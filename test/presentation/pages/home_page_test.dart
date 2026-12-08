@@ -29,6 +29,7 @@ import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/dev_tools_provider.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:jplayer/src/providers/base_url_provider.dart';
 
 import '../../app_wrapper.dart';
 import '../../provider_container.dart';
@@ -123,6 +124,7 @@ void main() {
     return createTestApp(
       providerContainer: createProviderContainer(
         overrides: [
+          baseUrlProvider.overrideWith((_) => 'http://jellyfin.local'),
           currentUserProvider.overrideWith(
             (_) => const User(userId: 'user-1', token: 't'),
           ),

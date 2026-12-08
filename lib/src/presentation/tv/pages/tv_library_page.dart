@@ -80,7 +80,14 @@ class _TvLibraryPageState extends ConsumerState<TvLibraryPage> {
                       ),
                     );
                   }
-                  return _grid(list);
+                  return _grid(
+                    LibrarySelection.choices(
+                      list,
+                      includeAll: ref.watch(
+                        settingProvider(AppSetting.allLibrariesChoice),
+                      ),
+                    ),
+                  );
                 },
                 loading: _loading,
                 error: (_, _) => Center(

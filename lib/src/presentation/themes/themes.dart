@@ -97,6 +97,37 @@ abstract class Themes {
       ),
       checkboxTheme: CheckboxThemeData(
         checkColor: WidgetStatePropertyAll(colors.onPrimaryFill),
+        mouseCursor: WidgetStateMouseCursor.clickable,
+      ),
+      radioTheme: const RadioThemeData(
+        mouseCursor: WidgetStateMouseCursor.clickable,
+      ),
+      switchTheme: const SwitchThemeData(
+        mouseCursor: WidgetStateMouseCursor.clickable,
+      ),
+      listTileTheme: const ListTileThemeData(
+        mouseCursor: WidgetStateMouseCursor.clickable,
+      ),
+      popupMenuTheme: const PopupMenuThemeData(
+        mouseCursor: WidgetStateMouseCursor.clickable,
+      ),
+      tabBarTheme: const TabBarThemeData(
+        mouseCursor: WidgetStateMouseCursor.clickable,
+      ),
+      iconButtonTheme: const IconButtonThemeData(
+        style: ButtonStyle(mouseCursor: WidgetStateMouseCursor.clickable),
+      ),
+      outlinedButtonTheme: const OutlinedButtonThemeData(
+        style: ButtonStyle(mouseCursor: WidgetStateMouseCursor.clickable),
+      ),
+      filledButtonTheme: const FilledButtonThemeData(
+        style: ButtonStyle(mouseCursor: WidgetStateMouseCursor.clickable),
+      ),
+      elevatedButtonTheme: const ElevatedButtonThemeData(
+        style: ButtonStyle(mouseCursor: WidgetStateMouseCursor.clickable),
+      ),
+      menuButtonTheme: const MenuButtonThemeData(
+        style: ButtonStyle(mouseCursor: WidgetStateMouseCursor.clickable),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: colors.panel,
@@ -127,7 +158,7 @@ abstract class Themes {
             fontSize: 16,
             fontWeight: FontWeight.w500,
           ),
-        ),
+        ).copyWith(mouseCursor: WidgetStateMouseCursor.clickable),
       ),
       tooltipTheme: TooltipThemeData(
         decoration: _tooltipBox(colors.surface),

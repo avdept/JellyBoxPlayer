@@ -44,6 +44,12 @@ enum AppSetting {
   defaultBrowseTab('default_browse_tab', defaultValue: 'albums', syncs: true),
   defaultStartPage('default_start_page', defaultValue: 'home', syncs: true),
   browseLayout('browse_layout', defaultValue: 'cards', syncs: true),
+  artistPopularHidden('hide_artist_popular', syncs: true),
+  artistAlbumLayout(
+    'artist_album_layout',
+    defaultValue: 'cards',
+    syncs: true,
+  ),
   browseSort('browse_sort', defaultValue: <String, Object>{}),
   homePlaylistSort('home_playlist_sort', defaultValue: 'dateLastContentAdded'),
   homePlaylistSortDescending(
@@ -51,6 +57,8 @@ enum AppSetting {
     defaultValue: true,
   ),
   letterRuler('letter_ruler', defaultValue: true, syncs: true),
+  allLibrariesChoice('all_libraries_choice', defaultValue: true),
+  multiLibrarySelection('multi_library_selection', defaultValue: true),
   artistBrowseScope(
     'artist_browse_scope',
     defaultValue: 'allArtists',
@@ -69,6 +77,7 @@ enum AppSetting {
   playerVolume('player_volume', defaultValue: 1.0),
   repeatMode('repeat_mode', defaultValue: 'off'),
   infinitePlayback('infinite_playback', defaultValue: true),
+  volumeNormalization('volume_normalization', defaultValue: 'off'),
   playerTimeDisplay('player_time_display', defaultValue: 'remaining'),
   sleepTimerLast('sleep_timer_last', defaultValue: '', syncs: true),
   forwardCacheLimit('forward_cache_limit', defaultValue: 'off'),
@@ -167,6 +176,15 @@ final browseLayoutProvider = Provider<BrowseLayout>(
       BrowseLayout.values.asNameMap()[_asString(
         ref.watch(appSettingsProvider)[AppSetting.browseLayout],
         AppSetting.browseLayout,
+      )] ??
+      BrowseLayout.cards,
+);
+
+final artistAlbumLayoutProvider = Provider<BrowseLayout>(
+  (ref) =>
+      BrowseLayout.values.asNameMap()[_asString(
+        ref.watch(appSettingsProvider)[AppSetting.artistAlbumLayout],
+        AppSetting.artistAlbumLayout,
       )] ??
       BrowseLayout.cards,
 );
@@ -316,6 +334,15 @@ final panelRadiusProvider = Provider<double>(
     ref.watch(appSettingsProvider)[AppSetting.panelRadius],
     AppSetting.panelRadius,
   ).clamp(0, 18),
+);
+
+final volumeNormalizationProvider = Provider<VolumeNormalization>(
+  (ref) =>
+      VolumeNormalization.values.asNameMap()[_asString(
+        ref.watch(appSettingsProvider)[AppSetting.volumeNormalization],
+        AppSetting.volumeNormalization,
+      )] ??
+      VolumeNormalization.off,
 );
 
 final keepScreenOnProvider = Provider<KeepScreenOn>(

@@ -31,7 +31,7 @@ class SearchItemsNotifier
     _searchTerm = searchQuery ?? '';
     if (_searchTerm.isEmpty) return const ItemsPage();
 
-    final libraryId = ref.read(currentLibraryProvider).valueOrNull?.id;
+    final libraryId = ref.read(currentLibraryProvider).valueOrNull.queryId;
 
     switch (arg) {
       case ItemList.songs:

@@ -281,6 +281,9 @@ class _ReleaseCardState extends ConsumerState<ReleaseCard> {
     );
 
     return MouseRegion(
+      cursor: widget.onTap != null
+          ? SystemMouseCursors.click
+          : MouseCursor.defer,
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
       child: AnimatedScale(
@@ -437,7 +440,7 @@ class ReleaseCardFace extends ConsumerWidget {
             left: Radius.circular(radius),
           ),
           child: Image(
-            image: ref.read(imageServiceProvider).itemImage(item),
+            image: ref.watch(imageServiceProvider).itemImage(item),
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) =>
                 Image.asset(Images.album, fit: BoxFit.cover),

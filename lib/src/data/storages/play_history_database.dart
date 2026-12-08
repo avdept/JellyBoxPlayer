@@ -124,6 +124,39 @@ class PlayHistoryDatabase {
     return Sqflite.firstIntValue(rows) ?? 0;
   }
 
+  Future<Map<String, int>> playCountsSince(DateTime since) async {
+    final userId = this.userId;
+    if (userId == null) return const {};
+    final db = await _database;
+    final rows = await db.rawQuery(
+      'SELECT SongId, COUNT(*) AS PlayCount FROM $_plays '
+      'WHERE ServerId = ? AND UserId = ? AND PlayedAt >= ? GROUP BY SongId',
+      [_serverId, userId, since.toUtc().millisecondsSinceEpoch],
+    );
+    return {
+      for (final row in rows)
+        row['SongId']! as String: row['PlayCount']! as int,
+    };
+  }
+
+  Future<Map<String, DateTime>> lastPlays() async {
+    final userId = this.userId;
+    if (userId == null) return const {};
+    final db = await _database;
+    final rows = await db.rawQuery(
+      'SELECT SongId, MAX(PlayedAt) AS LastPlayed FROM $_plays '
+      'WHERE ServerId = ? AND UserId = ? GROUP BY SongId',
+      [_serverId, userId],
+    );
+    return {
+      for (final row in rows)
+        row['SongId']! as String: DateTime.fromMillisecondsSinceEpoch(
+          row['LastPlayed']! as int,
+          isUtc: true,
+        ),
+    };
+  }
+
   Future<Map<String, LibraryItem>> playedSongsByIds(List<String> ids) async {
     if (ids.isEmpty) return const {};
     final db = await _database;

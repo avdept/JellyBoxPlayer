@@ -19,6 +19,7 @@ export 'downloads_revision_provider.dart';
 export 'favourites_provider.dart';
 export 'forward_cache_provider.dart';
 export 'genre_albums_provider.dart';
+export 'has_session_provider.dart';
 export 'home_sections_provider.dart';
 export 'infinite_play_provider.dart';
 export 'instant_mix_provider.dart';

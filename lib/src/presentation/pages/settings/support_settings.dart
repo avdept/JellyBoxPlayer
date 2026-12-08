@@ -146,6 +146,7 @@ class SupportSettings extends StatelessWidget {
         color: theme.colorScheme.onPrimary.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(6),
         child: InkWell(
+          mouseCursor: WidgetStateMouseCursor.clickable,
           onTap: onTap,
           borderRadius: BorderRadius.circular(6),
           child: Padding(

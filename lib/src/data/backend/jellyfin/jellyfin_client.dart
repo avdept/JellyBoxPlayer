@@ -48,6 +48,13 @@ class JellyfinClient implements MediaServerClient {
   MediaServerCapabilities get capabilities => const MediaServerCapabilities(
     ratings: true,
     artistScopes: {ArtistScope.albumArtists, ArtistScope.allArtists},
+    songScanSorts: {
+      ItemSort.dateCreated,
+      ItemSort.datePlayed,
+      ItemSort.playCount,
+    },
+    songArtistFilter: true,
+    songPlayedFilter: true,
   );
 
   @override
@@ -293,6 +300,8 @@ class JellyfinClient implements MediaServerClient {
     'MediaSources',
     'ArtistItems',
     'ProviderIds',
+    'Genres',
+    'DateCreated',
   ];
 
   Future<LibraryPage> _playlistSongsPage(String playlistId) async {
@@ -350,7 +359,9 @@ class JellyfinClient implements MediaServerClient {
     );
     final byId = {
       for (final item in response.data.items)
-        item.id: item.toJellyfinLibraryItem(),
+        item.id: item.toJellyfinLibraryItem().copyWith(
+          playlistItemId: item.id,
+        ),
     };
     return [
       for (final id in ids)
@@ -596,8 +607,9 @@ class JellyfinClient implements MediaServerClient {
   }
 
   @override
-  Future<void> createPlaylist(PlaylistData values) async {
-    await _api.createPlaylist(values: values);
+  Future<String?> createPlaylist(PlaylistData values) async {
+    final response = await _api.createPlaylist(values: values);
+    return mediaBrowserCreatedId(response.data);
   }
 
   @override
@@ -623,6 +635,17 @@ class JellyfinClient implements MediaServerClient {
     required String entryId,
   }) async {
     await _api.removePlaylistItem(playlistId: playlistId, entryIds: entryId);
+  }
+
+  @override
+  Future<void> replacePlaylistItems({
+    required String playlistId,
+    required List<String> itemIds,
+  }) async {
+    await _api.updatePlaylist(
+      playlistId: playlistId,
+      values: {'Ids': itemIds},
+    );
   }
 
   @override

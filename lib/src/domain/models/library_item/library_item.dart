@@ -18,12 +18,14 @@ abstract class LibraryItem with _$LibraryItem {
     String? discTitle,
     String? discCoverArt,
     @Default(Duration.zero) Duration duration,
+    int? songCount,
     String? path,
     String? collectionType,
     String? playlistItemId,
     String? overview,
     int? productionYear,
     DateTime? originalReleaseDate,
+    DateTime? dateAdded,
     @Default([]) List<String> releaseTypes,
     String? albumId,
     String? albumName,
@@ -36,6 +38,9 @@ abstract class LibraryItem with _$LibraryItem {
     @Default(PlaybackUserData()) PlaybackUserData userData,
     @Default([]) List<AudioSourceInfo> audioSources,
     @Default({}) Map<String, String> externalIds,
+    double? gain,
+    double? albumGain,
+    @Default(false) bool readOnly,
   }) = _LibraryItem;
 
   const LibraryItem._();
@@ -78,6 +83,7 @@ abstract class LibraryItem with _$LibraryItem {
     discTitle: json['discTitle'] as String?,
     discCoverArt: json['discCoverArt'] as String?,
     duration: Duration(milliseconds: json['durationMs'] as int? ?? 0),
+    songCount: json['songCount'] as int?,
     path: json['path'] as String?,
     collectionType: json['collectionType'] as String?,
     playlistItemId: json['playlistItemId'] as String?,
@@ -85,6 +91,9 @@ abstract class LibraryItem with _$LibraryItem {
     productionYear: json['productionYear'] as int?,
     originalReleaseDate: json['originalReleaseDate'] != null
         ? DateTime.tryParse(json['originalReleaseDate'] as String)
+        : null,
+    dateAdded: json['dateAdded'] != null
+        ? DateTime.tryParse(json['dateAdded'] as String)
         : null,
     releaseTypes: (json['releaseTypes'] as List<dynamic>? ?? []).cast<String>(),
     albumId: json['albumId'] as String?,
@@ -109,6 +118,9 @@ abstract class LibraryItem with _$LibraryItem {
         .toList(),
     externalIds: (json['externalIds'] as Map<String, dynamic>? ?? {})
         .cast<String, String>(),
+    gain: (json['gain'] as num?)?.toDouble(),
+    albumGain: (json['albumGain'] as num?)?.toDouble(),
+    readOnly: json['readOnly'] as bool? ?? false,
   );
 }
 
@@ -122,12 +134,14 @@ extension LibraryItemJson on LibraryItem {
     'discTitle': discTitle,
     'discCoverArt': discCoverArt,
     'durationMs': duration.inMilliseconds,
+    'songCount': songCount,
     'path': path,
     'collectionType': collectionType,
     'playlistItemId': playlistItemId,
     'overview': overview,
     'productionYear': productionYear,
     'originalReleaseDate': originalReleaseDate?.toIso8601String(),
+    'dateAdded': dateAdded?.toIso8601String(),
     'releaseTypes': releaseTypes,
     'albumId': albumId,
     'albumName': albumName,
@@ -140,5 +154,8 @@ extension LibraryItemJson on LibraryItem {
     'userData': userData.toJson(),
     'audioSources': audioSources.map((source) => source.toJson()).toList(),
     'externalIds': externalIds,
+    'gain': gain,
+    'albumGain': albumGain,
+    'readOnly': readOnly,
   };
 }

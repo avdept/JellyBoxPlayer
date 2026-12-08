@@ -24,6 +24,7 @@ class ShadowedButton extends StatelessWidget {
     final borderRadius = this.borderRadius ?? BorderRadius.circular(36);
     final color = this.color ?? AppColors.from(context).accent;
     return InkWell(
+      mouseCursor: WidgetStateMouseCursor.clickable,
       onTap: onPressed,
       borderRadius: borderRadius,
       child: Ink(

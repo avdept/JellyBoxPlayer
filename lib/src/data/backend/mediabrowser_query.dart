@@ -1,4 +1,5 @@
 import 'package:jplayer/src/data/backend/library_query.dart';
+import 'package:jplayer/src/data/dto/dto.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
 String mediaBrowserSort(ItemSort sort, {ItemKind target = ItemKind.album}) =>
@@ -29,7 +30,11 @@ List<String> mediaBrowserFilters(Set<ItemFilterFlag> filters) => [
     },
 ];
 
-const albumListFields = {ItemField.externalIds, ItemField.genres};
+const albumListFields = {
+  ItemField.externalIds,
+  ItemField.genres,
+  ItemField.childCount,
+};
 
 List<String> mediaBrowserFields(Set<ItemField> fields) => [
   for (final field in fields)
@@ -37,6 +42,8 @@ List<String> mediaBrowserFields(Set<ItemField> fields) => [
       ItemField.audioSources => 'MediaSources',
       ItemField.genres => 'Genres',
       ItemField.externalIds => 'ProviderIds',
+      ItemField.dateAdded => 'DateCreated',
+      ItemField.childCount => 'ChildCount',
     },
 ];
 
@@ -61,4 +68,9 @@ Future<List<T>> mediaBrowserFetchByIds<T>(
     pages.addAll(await Future.wait([for (final batch in round) fetch(batch)]));
   }
   return pages;
+}
+
+String? mediaBrowserCreatedId(PlaylistCreatedDTO created) {
+  final id = created.id;
+  return id == null || id.isEmpty ? null : id;
 }

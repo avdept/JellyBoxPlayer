@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
+import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/lidarr_connect_form.dart';
 import 'package:optional_features/lidarr.dart';
@@ -145,6 +146,33 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
     }
   }
 
+  Future<void> _monitor(int albumId) async {
+    if (_submitting) return;
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    final search = ref.read(settingProvider(AppSetting.lidarrSearchOnAdd));
+    try {
+      await ref.read(lidarrAdderProvider).monitorAlbum(albumId, search: search);
+      _trackSubmit('monitored');
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Lidarr now monitors "${widget.target.title}"'),
+        ),
+      );
+    } on Object catch (error) {
+      _trackSubmit('failed');
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _error = _describe(error);
+      });
+    }
+  }
+
   static String _describe(Object error) => error is LidarrException
       ? error.message
       : 'Lidarr request failed: $error';
@@ -174,6 +202,9 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
         _alreadyAdded(plan) &&
         status != null &&
         status.state != LidarrEntityState.notAdded;
+    final unmonitoredId = inLidarr && status.state == LidarrEntityState.added
+        ? status.albumId
+        : null;
 
     return SafeArea(
       top: false,
@@ -257,19 +288,23 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
                 const SizedBox(height: 8),
                 ..._candidates(plan, theme),
                 if (_artistIsNew(plan))
-                  CheckboxListTile(
+                  AppCheckbox(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     value: _monitorArtist,
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    title: const Text('Monitor artist'),
-                    subtitle: const Text(
-                      'Lidarr will also monitor artist for new releases',
+                    expand: true,
+                    label: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Monitor artist'),
+                        Text(
+                          'Lidarr will also monitor artist for new releases',
+                          style: TextStyle(fontSize: 13, color: muted),
+                        ),
+                      ],
                     ),
                     onChanged: _submitting
                         ? null
-                        : (value) =>
-                              setState(() => _monitorArtist = value ?? true),
+                        : (value) => setState(() => _monitorArtist = value),
                   ),
                 const SizedBox(height: 12),
                 _placementSummary(placement, muted, plan),
@@ -287,7 +322,15 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
                 ),
               ),
             const SizedBox(height: 16),
-            if (plan != null && plan.candidateCount > 0 && !_alreadyAdded(plan))
+            if (unmonitoredId != null)
+              ModalFormActions(
+                submitLabel: 'Monitor',
+                onSubmit: () => unawaited(_monitor(unmonitoredId)),
+                busy: _submitting,
+              )
+            else if (plan != null &&
+                plan.candidateCount > 0 &&
+                !_alreadyAdded(plan))
               ModalFormActions(
                 submitLabel: 'Add',
                 onSubmit: placement.valueOrNull == null ? () {} : _onAdd,

@@ -13,12 +13,14 @@ _ItemDTO _$ItemDTOFromJson(Map<String, dynamic> json) => _ItemDTO(
   indexNumber: (json['IndexNumber'] as num?)?.toInt() ?? 0,
   parentIndexNumber: (json['ParentIndexNumber'] as num?)?.toInt(),
   runTimeTicks: (json['RunTimeTicks'] as num?)?.toInt() ?? 0,
+  childCount: (json['ChildCount'] as num?)?.toInt(),
   path: json['Path'] as String?,
   collectionType: json['CollectionType'] as String?,
   playlistItemId: json['PlaylistItemId'] as String?,
   overview: json['Overview'] as String?,
   productionYear: (json['ProductionYear'] as num?)?.toInt(),
   premiereDate: json['PremiereDate'] as String?,
+  dateCreated: json['DateCreated'] as String?,
   artists:
       (json['ArtistItems'] as List<dynamic>?)
           ?.map((e) => ArtistDTO.fromJson(e as Map<String, dynamic>))
@@ -62,6 +64,7 @@ _ItemDTO _$ItemDTOFromJson(Map<String, dynamic> json) => _ItemDTO(
         (k, e) => MapEntry(k, e as String?),
       ) ??
       const {},
+  normalizationGain: (json['NormalizationGain'] as num?)?.toDouble(),
 );
 
 Map<String, dynamic> _$ItemDTOToJson(_ItemDTO instance) => <String, dynamic>{
@@ -71,12 +74,14 @@ Map<String, dynamic> _$ItemDTOToJson(_ItemDTO instance) => <String, dynamic>{
   'IndexNumber': instance.indexNumber,
   'ParentIndexNumber': instance.parentIndexNumber,
   'RunTimeTicks': instance.runTimeTicks,
+  'ChildCount': instance.childCount,
   'Path': instance.path,
   'CollectionType': instance.collectionType,
   'PlaylistItemId': instance.playlistItemId,
   'Overview': instance.overview,
   'ProductionYear': instance.productionYear,
   'PremiereDate': instance.premiereDate,
+  'DateCreated': instance.dateCreated,
   'ArtistItems': instance.artists,
   'AlbumId': instance.albumId,
   'AlbumPrimaryImageTag': instance.albumPrimaryImageTag,
@@ -92,4 +97,5 @@ Map<String, dynamic> _$ItemDTOToJson(_ItemDTO instance) => <String, dynamic>{
   'UserData': instance.userData,
   'MediaSources': instance.mediaSources,
   'ProviderIds': instance.providerIds,
+  'NormalizationGain': instance.normalizationGain,
 };

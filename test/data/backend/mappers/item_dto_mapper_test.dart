@@ -25,11 +25,13 @@ ItemDTO _song() => ItemDTO.fromJson({
     'Tvdb': null,
   },
   'HasLyrics': true,
+  'DateCreated': '2025-03-14T09:26:53.5897932Z',
   'UserData': {
     'PlaybackPositionTicks': 12340000,
     'PlayCount': 4,
     'IsFavorite': true,
     'Played': true,
+    'LastPlayedDate': '2026-11-30T21:04:05.0000000Z',
   },
   'MediaSources': [
     {
@@ -73,6 +75,11 @@ void main() {
       expect(item.userData.playCount, 4);
       expect(item.userData.isFavorite, isTrue);
       expect(item.userData.played, isTrue);
+      expect(item.userData.lastPlayed, DateTime.utc(2026, 11, 30, 21, 4, 5));
+      expect(
+        item.dateAdded,
+        DateTime.utc(2025, 3, 14, 9, 26, 53, 589, 793),
+      );
       expect(item.audioSources, hasLength(1));
       expect(item.audioSources.single.container, 'flac');
       expect(item.audioSources.single.codec, 'flac');
@@ -85,6 +92,19 @@ void main() {
         'MusicBrainzTrack': 'mb-track-1',
         'MusicBrainzAlbum': 'mb-album-1',
       });
+    });
+
+    test('- treats the zero date and missing dates as unknown', () {
+      final item = ItemDTO.fromJson({
+        'Id': 'x',
+        'Name': 'x',
+        'Type': 'Audio',
+        'DateCreated': '0001-01-01T00:00:00.0000000Z',
+        'UserData': {'PlayCount': 0},
+      }).toLibraryItem();
+
+      expect(item.dateAdded, isNull);
+      expect(item.userData.lastPlayed, isNull);
     });
 
     test('- maps each Jellyfin item type to the matching ItemKind', () {
@@ -103,6 +123,41 @@ void main() {
       expect(kindOf('CollectionFolder'), ItemKind.library);
       expect(kindOf('Library'), ItemKind.library);
       expect(kindOf('SomethingElse'), ItemKind.unknown);
+    });
+  });
+
+  group('song count', () {
+    test('- albums take it from ChildCount', () {
+      final album = ItemDTO.fromJson({
+        'Id': 'album-1',
+        'Name': 'Dummy',
+        'Type': 'MusicAlbum',
+        'ChildCount': 11,
+      }).toLibraryItem();
+
+      expect(album.songCount, 11);
+    });
+
+    test('- other items ignore ChildCount', () {
+      final playlist = ItemDTO.fromJson({
+        'Id': 'playlist-1',
+        'Name': 'Mix',
+        'Type': 'Playlist',
+        'ChildCount': 40,
+      }).toLibraryItem();
+
+      expect(playlist.songCount, isNull);
+    });
+
+    test('- survives the JSON round-trip', () {
+      const album = LibraryItem(
+        id: 'album-1',
+        name: 'Dummy',
+        kind: ItemKind.album,
+        songCount: 11,
+      );
+
+      expect(LibraryItem.fromJson(album.toJson()).songCount, 11);
     });
   });
 

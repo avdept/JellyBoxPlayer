@@ -38,6 +38,20 @@ Map<String, dynamic> _$SubsonicEnvelopeDTOToJson(
   'error': instance.error,
 };
 
+_SubsonicReplayGainDTO _$SubsonicReplayGainDTOFromJson(
+  Map<String, dynamic> json,
+) => _SubsonicReplayGainDTO(
+  trackGain: (json['trackGain'] as num?)?.toDouble(),
+  albumGain: (json['albumGain'] as num?)?.toDouble(),
+);
+
+Map<String, dynamic> _$SubsonicReplayGainDTOToJson(
+  _SubsonicReplayGainDTO instance,
+) => <String, dynamic>{
+  'trackGain': instance.trackGain,
+  'albumGain': instance.albumGain,
+};
+
 _SubsonicNamedDTO _$SubsonicNamedDTOFromJson(Map<String, dynamic> json) =>
     _SubsonicNamedDTO(name: json['name'] as String? ?? '');
 
@@ -109,6 +123,11 @@ _SubsonicChildDTO _$SubsonicChildDTOFromJson(
           ?.map((e) => SubsonicArtistRefDTO.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
+  replayGain: json['replayGain'] == null
+      ? null
+      : SubsonicReplayGainDTO.fromJson(
+          json['replayGain'] as Map<String, dynamic>,
+        ),
 );
 
 Map<String, dynamic> _$SubsonicChildDTOToJson(_SubsonicChildDTO instance) =>
@@ -150,6 +169,7 @@ Map<String, dynamic> _$SubsonicChildDTOToJson(_SubsonicChildDTO instance) =>
       'genres': instance.genres,
       'artists': instance.artists,
       'albumArtists': instance.albumArtists,
+      'replayGain': instance.replayGain,
     };
 
 _SubsonicDiscTitleDTO _$SubsonicDiscTitleDTOFromJson(
@@ -361,6 +381,7 @@ _SubsonicPlaylistDTO _$SubsonicPlaylistDTOFromJson(Map<String, dynamic> json) =>
       comment: json['comment'] as String?,
       owner: json['owner'] as String?,
       public: json['public'] as bool? ?? false,
+      readonly: json['readonly'] as bool? ?? false,
       songCount: (json['songCount'] as num?)?.toInt() ?? 0,
       duration: (json['duration'] as num?)?.toInt(),
       created: json['created'] == null
@@ -385,6 +406,7 @@ Map<String, dynamic> _$SubsonicPlaylistDTOToJson(
   'comment': instance.comment,
   'owner': instance.owner,
   'public': instance.public,
+  'readonly': instance.readonly,
   'songCount': instance.songCount,
   'duration': instance.duration,
   'created': instance.created?.toIso8601String(),

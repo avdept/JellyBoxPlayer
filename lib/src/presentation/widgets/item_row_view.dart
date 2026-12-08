@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:responsive_builder/responsive_builder.dart';
@@ -14,6 +15,8 @@ class ItemRowView extends ConsumerStatefulWidget {
     this.onPlayPressed,
     this.optionsBuilder,
     this.edgePadding,
+    this.subtitle,
+    this.coverBuilder,
     super.key,
   });
 
@@ -22,6 +25,11 @@ class ItemRowView extends ConsumerStatefulWidget {
   final Future<void> Function(LibraryItem)? onPlayPressed;
   final List<ContextMenuAction> Function(BuildContext)? optionsBuilder;
   final double? edgePadding;
+  final String? subtitle;
+  final Widget Function(bool hovered)? coverBuilder;
+
+  static double extentOf(DeviceType device) =>
+      (device.isMobile ? 46.0 : 56.0) + 16;
 
   @override
   ConsumerState<ItemRowView> createState() => _ItemRowViewState();
@@ -29,6 +37,7 @@ class ItemRowView extends ConsumerStatefulWidget {
 
 class _ItemRowViewState extends ConsumerState<ItemRowView> {
   var _isPlayLoading = false;
+  var _hovered = false;
 
   LibraryItem get item => widget.item;
 
@@ -46,7 +55,8 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
   }
 
   String? get _subtitle =>
-      item.kind == ItemKind.album ? item.albumArtist : null;
+      widget.subtitle ??
+      (item.kind == ItemKind.album ? item.albumArtist : null);
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +70,7 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
     final subtitle = _subtitle;
     final isRound = item.kind == ItemKind.artist;
 
-    return GestureDetector(
+    final row = GestureDetector(
       onLongPress: (!isDesktop && widget.optionsBuilder != null)
           ? () => showLongPressContextMenuSheet(
               context,
@@ -83,37 +93,45 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
           widget.optionsBuilder != null ? 4 : horizontal,
           8,
         ),
-        leading: Stack(
-          children: [
-            NowPlayingGlow(
-              item: item,
-              borderRadius: BorderRadius.circular(isRound ? imageSize / 2 : 6),
-              blurRadius: 14,
-              child: ClipRRect(
+        leading: switch (widget.coverBuilder) {
+          final builder? => SizedBox.square(
+            dimension: imageSize,
+            child: builder(_hovered),
+          ),
+          null => Stack(
+            children: [
+              NowPlayingGlow(
+                item: item,
                 borderRadius: BorderRadius.circular(
                   isRound ? imageSize / 2 : 6,
                 ),
-                child: Image(
-                  image: ref.read(imageServiceProvider).itemImage(item),
-                  width: imageSize,
-                  height: imageSize,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Image.asset(
-                    Images.album,
+                blurRadius: 14,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(
+                    isRound ? imageSize / 2 : 6,
+                  ),
+                  child: Image(
+                    image: ref.watch(imageServiceProvider).itemImage(item),
                     width: imageSize,
                     height: imageSize,
                     fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Image.asset(
+                      Images.album,
+                      width: imageSize,
+                      height: imageSize,
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              top: 3,
-              left: 3,
-              child: DownloadBadgeIcon(item: item, size: 16),
-            ),
-          ],
-        ),
+              Positioned(
+                top: 3,
+                left: 3,
+                child: DownloadBadgeIcon(item: item, size: 16),
+              ),
+            ],
+          ),
+        },
         leadingToTitle: isMobile ? 12 : 16,
         title: Text(
           item.name,
@@ -160,6 +178,12 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
           ],
         ),
       ),
+    );
+    if (widget.coverBuilder == null) return row;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: row,
     );
   }
 }

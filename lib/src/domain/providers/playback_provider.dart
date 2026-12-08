@@ -22,6 +22,7 @@ import 'package:jplayer/src/domain/playback/upnp_playback_target.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cast_failure_provider.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
+import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
 import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
 import 'package:jplayer/src/domain/providers/pending_media_play_provider.dart';
 import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
@@ -33,6 +34,8 @@ import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:jplayer/src/providers/network_type_provider.dart';
+
+const _connectionRefused = -1004;
 
 class PlaybackNotifier extends StateNotifier<PlaybackState> {
   PlaybackNotifier(
@@ -82,6 +85,8 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   @visibleForTesting
   static Duration requalifyDelay = const Duration(seconds: 2);
 
+  static const releaseTimeout = Duration(seconds: 3);
+
   @visibleForTesting
   static Duration progressInterval = const Duration(seconds: 10);
 
@@ -89,6 +94,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   static Duration pausedIdleTimeout = const Duration(minutes: 5);
   static const _stallSlack = Duration(seconds: 1);
   static const _stallGrace = Duration(seconds: 6);
+  static const _exactCopyWait = Duration(seconds: 15);
 
   final Ref _ref;
   final Duration queueEditTimeout;
@@ -160,6 +166,15 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   PlaybackTarget get target => _target;
 
   bool get supportsLocalFiles => _target.supportsLocalFiles;
+
+  bool get currentStreamsImprecisely {
+    final target = _target;
+    final index = state.currentMediaIndex;
+    final track = index == null ? null : _tracks.elementAtOrNull(index);
+    return target is ImpreciseStreams &&
+        track != null &&
+        target.streamsImprecisely(track);
+  }
 
   StreamTargetProfile _streamProfileFor(PlaybackTarget target) =>
       target.kind == PlaybackTargetKind.local
@@ -284,15 +299,17 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
 
   Future<void> _onTrackLoadFailure(TrackLoadFailure failure) async {
     if (_target.kind != PlaybackTargetKind.local) return;
+    if (failure.code == _connectionRefused) return;
     if (_ref.read(isOfflineProvider)) return;
     if (_ref.read(manualOfflineProvider)) return;
     final itemId = failure.itemId;
     if (itemId == null || _localSongIds.contains(itemId)) return;
 
     var index = failure.index;
-    if (_tracks.elementAtOrNull(index)?.itemId != itemId) {
+    if (index < 0 || _tracks.elementAtOrNull(index)?.itemId != itemId) {
       index = _tracks.indexWhere((track) => track.itemId == itemId);
     }
+    if (index < 0) return;
     final track = _tracks.elementAtOrNull(index);
     if (track == null || track.isLocalFile || !track.isHls) return;
 
@@ -511,11 +528,22 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     _reportStopped();
     _stopProgressReports();
     try {
-      await from.stop();
+      await from.stop().timeout(releaseTimeout);
+    } on TimeoutException {
+      debugPrint(
+        '[Playback] ${from.name} gave no answer to stop in '
+        '${releaseTimeout.inSeconds}s; switching anyway',
+      );
     } on Object catch (error) {
       debugPrint('[Playback] stopping ${from.name} failed: $error');
     }
-    if (from.kind != PlaybackTargetKind.local) await from.dispose();
+    if (from.kind != PlaybackTargetKind.local) {
+      try {
+        await from.dispose().timeout(releaseTimeout);
+      } on Object catch (error) {
+        debugPrint('[Playback] releasing ${from.name} failed: $error');
+      }
+    }
 
     _target = to;
     _targetState = TargetPlaybackState.idle;
@@ -1092,6 +1120,9 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
         artUri: artUri,
         transcoded: transcoded,
         extras: extras,
+        trackGain: song.gain,
+        albumGain:
+            song.albumGain ?? (album.id == song.albumId ? album.gain : null),
       ),
     );
   }
@@ -1100,7 +1131,21 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
       _ref.read(imageServiceProvider).songArtUri(song, album: album);
 
   Future<void> seek(Duration position) async {
-    await _target.seek(position);
+    final target = _target;
+    final index = state.currentMediaIndex;
+    final song = index == null ? null : state.songs.elementAtOrNull(index);
+    if (position > Duration.zero &&
+        target is ImpreciseStreams &&
+        target.playingImpreciseStream &&
+        index != null &&
+        song != null) {
+      final copy = _cachedCopyOf(song);
+      if (await target.seekWithin(position, copy)) {
+        _adoptCurrent(index, song, await copy);
+      }
+    } else {
+      await target.seek(position);
+    }
     state = state.copyWith(position: position);
     _reportedPositionMs = position.inMilliseconds;
     _reportProgress();
@@ -1116,6 +1161,38 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
         ),
       );
     }
+  }
+
+  Future<TargetTrack?> _cachedCopyOf(LibraryItem song) async {
+    final album = state.album;
+    final sessionId = _playSessionIds[song.id];
+    if (album == null || sessionId == null) return null;
+    final path = await _ref
+        .read(forwardCacheProvider.notifier)
+        .pathWhenCached(song.id)
+        .timeout(_exactCopyWait, onTimeout: () => null);
+    if (path == null) return null;
+    final resolved = await _resolveTrack(
+      song,
+      album,
+      sessionId,
+      cachedPath: path,
+    );
+    final track = resolved?.track;
+    return track != null && track.isLocalFile ? track : null;
+  }
+
+  void _adoptCurrent(
+    int index,
+    LibraryItem song,
+    TargetTrack? track,
+  ) {
+    if (track == null || _tracks.elementAtOrNull(index)?.itemId != song.id) {
+      return;
+    }
+    _tracks[index] = track;
+    _localSongIds.add(song.id);
+    state = state.copyWith(deliveredQualities: _deliveredQualities());
   }
 
   Future<void> playPause() => switch (state.status.isPlaying) {
@@ -1826,7 +1903,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   }
 
   String? get _currentLibraryId =>
-      _ref.read(currentLibraryProvider).valueOrNull?.id;
+      _ref.read(currentLibraryProvider).valueOrNull.queryId;
 
   Future<void> _clearResumePoint(String? sourceId) async {
     if (sourceId == null) return;

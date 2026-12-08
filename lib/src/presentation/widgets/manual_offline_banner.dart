@@ -16,6 +16,7 @@ class ManualOfflineBanner extends ConsumerWidget {
       child: SafeArea(
         bottom: false,
         child: InkWell(
+          mouseCursor: WidgetStateMouseCursor.clickable,
           onTap: () => ref
               .read(appSettingsProvider.notifier)
               .setEnabled(AppSetting.manualOffline, value: false),

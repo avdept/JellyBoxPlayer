@@ -49,6 +49,26 @@ void main() {
   };
 
   group('SubsonicChildDTO.toLibraryItem', () {
+    test('- reads OpenSubsonic ReplayGain', () {
+      final song = SubsonicChildDTO.fromJson({
+        ...navidromeSong,
+        'replayGain': {'trackGain': -7.4, 'albumGain': -6.1, 'trackPeak': 1},
+      }).toLibraryItem();
+
+      expect(song.gain, -7.4);
+      expect(song.albumGain, -6.1);
+    });
+
+    test('- treats a zero ReplayGain as missing', () {
+      final song = SubsonicChildDTO.fromJson({
+        ...navidromeSong,
+        'replayGain': {'trackGain': -7.4, 'albumGain': 0},
+      }).toLibraryItem();
+
+      expect(song.gain, -7.4);
+      expect(song.albumGain, isNull);
+    });
+
     test('- maps a Navidrome song', () {
       final song = SubsonicChildDTO.fromJson(navidromeSong).toLibraryItem();
 
@@ -72,6 +92,11 @@ void main() {
       expect(song.userData.played, isTrue);
       expect(song.userData.isFavorite, isTrue);
       expect(song.userData.rating, 4);
+      expect(song.userData.lastPlayed, DateTime.utc(2026, 9, 18, 14, 53, 19));
+      expect(
+        song.dateAdded,
+        DateTime.utc(2026, 9, 18, 14, 49, 54, 671, 618),
+      );
       expect(song.externalIds, {
         ExternalIdProvider.musicBrainzRecording:
             '37ac48b6-dc4d-4b5e-a19b-e43ddda26bf9',
@@ -211,6 +236,7 @@ void main() {
     expect(album.artistLabel, 'Insomnium');
     expect(album.genres, ['Metal']);
     expect(album.duration, const Duration(seconds: 375));
+    expect(album.songCount, 1);
     expect(album.images.primary, 'al-7v5oTkdcIEWmzlnS3TnrmZ');
     expect(album.userData.isFavorite, isTrue);
     expect(album.userData.playCount, 2);
@@ -268,6 +294,18 @@ void main() {
       ),
       'pl-deadbeef-1234-4abc-8def-0123456789ab',
     );
+  });
+
+  test('Navidrome smart playlists come through as read-only', () {
+    LibraryItem playlistWith(Map<String, Object?> extra) =>
+        SubsonicPlaylistDTO.fromJson({
+          'id': 'pl1',
+          'name': 'Rated rock',
+          ...extra,
+        }).toLibraryItem();
+
+    expect(playlistWith({'readonly': true}).readOnly, isTrue);
+    expect(playlistWith({}).readOnly, isFalse);
   });
 
   test('SubsonicPlaylistDTO.toLibraryItem maps playlist fields', () {

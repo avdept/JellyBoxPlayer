@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:synchronized/synchronized.dart';
@@ -151,11 +150,13 @@ class JustAudioBackground {
     _playerAudioHandler.hold(onCancelled);
   }
 
-  /// Drops the playing state the handler has been holding since a playback
-  /// error, so the session and notification go away as on a normal stop.
+  /// Drops the playing state held through [holdPlayback], so the session and
+  /// notification go away as on a normal stop.
   static void cancelPendingPlayback() {
     _playerAudioHandler.cancelHold();
   }
+
+  static bool get holdingPlayback => _playerAudioHandler._holding;
 }
 
 class _BrowsingSwitchAudioHandler extends SwitchAudioHandler {
@@ -367,11 +368,16 @@ class _JustAudioBackgroundPlugin extends JustAudioPlatform {
 
   @override
   Future<AudioPlayerPlatform> init(InitRequest request) async {
-    if (_playerId != null) {
-      throw PlatformException(
-        code: "error",
-        message: "just_audio_background supports only a single player instance",
+    final previous = _playerId;
+    if (previous != null) {
+      debugPrint(
+        '[Session] a new player arrived while $previous was never disposed; '
+        'replacing it',
       );
+      final player = _player;
+      _player = null;
+      _playerId = null;
+      await player?.release();
     }
     _playerId = request.id;
     _player ??= _JustAudioPlayer(initRequest: request);
@@ -601,10 +607,10 @@ class _PlayerAudioHandler extends BaseAudioHandler
   );
   AudioSourceMessage? _source;
   bool _playing = false;
-  // Set when the native player failed while playback was wanted. The player
-  // is disposed afterwards, but the session keeps reporting "buffering"
-  // instead of idle so the foreground service, notification and metadata
-  // survive until the app has reloaded or the user has paused.
+  // Set by the app through holdPlayback while it retries a queue that failed
+  // to load. The session keeps reporting "buffering" instead of idle so the
+  // foreground service, notification and metadata survive until the app has
+  // reloaded or the user has paused.
   bool _holding = false;
   void Function()? _onHoldCancelled;
   // Whether the current native player has been told to play. A held session
@@ -629,6 +635,12 @@ class _PlayerAudioHandler extends BaseAudioHandler
   List<int> _effectiveIndices = [];
   List<int> _effectiveIndicesInv = [];
 
+  static const nativeStartTimeout = Duration(seconds: 10);
+  static const nativeDisposeTimeout = Duration(seconds: 2);
+
+  InitRequest? _lastInitRequest;
+  bool _starting = false;
+
   Future<AudioPlayerPlatform> get _player => _playerCompleter.future;
   int? index;
   MediaItem? get currentMediaItem =>
@@ -639,57 +651,98 @@ class _PlayerAudioHandler extends BaseAudioHandler
   List<MediaItem> get currentQueue => queue.value;
   StreamSubscription<TrackInfo>? _trackInfoSubscription;
 
-  Future<void> _initPlayer(InitRequest initRequest) =>
-      _lock.synchronized(() async {
-        _playerPlaying = false;
-        final player = await _platform.init(initRequest);
-        _playerCompleter.complete(player);
-        final playbackEventMessageStream = player.playbackEventMessageStream;
-        _trackInfoSubscription = playbackEventMessageStream
-            .map((event) {
-              index = event.currentIndex ?? _justAudioEvent.currentIndex;
-              if (event.errorCode != null) {
-                debugPrint(
-                  '[Session] player error ${event.errorCode}: '
-                  '${event.errorMessage} (playing=$_playing)',
-                );
-                if (_playing) _holding = true;
-              } else if (event.processingState != ProcessingStateMessage.idle) {
-                _holding = false;
+  Future<void> _initPlayer(InitRequest initRequest) async {
+    _lastInitRequest = initRequest;
+    final completer = _playerCompleter;
+    _starting = true;
+    final AudioPlayerPlatform player;
+    try {
+      player = await _platform.init(initRequest).timeout(nativeStartTimeout);
+    } on Object catch (error) {
+      if (identical(completer, _playerCompleter)) _starting = false;
+      debugPrint('[Session] the native player did not start: $error');
+      return;
+    }
+    await _lock.synchronized(() async {
+      if (!identical(completer, _playerCompleter) ||
+          completer.value != null) {
+        debugPrint('[Session] dropping a native player that started late');
+        unawaited(_disposeNative(player));
+        return;
+      }
+      _starting = false;
+      _playerPlaying = false;
+      completer.complete(player);
+      final playbackEventMessageStream = player.playbackEventMessageStream;
+      _trackInfoSubscription = playbackEventMessageStream
+          .map((event) {
+            index = event.currentIndex ?? _justAudioEvent.currentIndex;
+            if (event.errorCode != null) {
+              debugPrint(
+                '[Session] player error ${event.errorCode}: '
+                '${event.errorMessage} (playing=$_playing)',
+              );
+            } else if (event.processingState != ProcessingStateMessage.idle) {
+              _holding = false;
+            }
+            _justAudioEvent = event;
+            customEvent.add(event);
+            _broadcastState();
+            return event;
+          })
+          .map((event) => TrackInfo(event.currentIndex, event.duration))
+          .distinct()
+          .debounceTime(const Duration(milliseconds: 100))
+          .map((track) {
+            // Platform may send us a null duration on dispose, which we should
+            // ignore.
+            final currentMediaItem = this.currentMediaItem;
+            if (currentMediaItem != null) {
+              if (track.duration == null &&
+                  currentMediaItem.duration != null) {
+                return TrackInfo(track.index, currentMediaItem.duration);
               }
-              _justAudioEvent = event;
-              customEvent.add(event);
-              _broadcastState();
-              return event;
-            })
-            .map((event) => TrackInfo(event.currentIndex, event.duration))
-            .distinct()
-            .debounceTime(const Duration(milliseconds: 100))
-            .map((track) {
-              // Platform may send us a null duration on dispose, which we should
-              // ignore.
-              final currentMediaItem = this.currentMediaItem;
-              if (currentMediaItem != null) {
-                if (track.duration == null &&
-                    currentMediaItem.duration != null) {
-                  return TrackInfo(track.index, currentMediaItem.duration);
-                }
+            }
+            return track;
+          })
+          .distinct()
+          .listen((track) {
+            if (currentMediaItem != null && index != null) {
+              if (track.duration != currentMediaItem!.duration &&
+                  (index! < queue.nvalue!.length && track.duration != null)) {
+                currentQueue[index!] =
+                    currentQueue[index!].copyWith(duration: track.duration);
+                queue.add(currentQueue);
               }
-              return track;
-            })
-            .distinct()
-            .listen((track) {
-              if (currentMediaItem != null && index != null) {
-                if (track.duration != currentMediaItem!.duration &&
-                    (index! < queue.nvalue!.length && track.duration != null)) {
-                  currentQueue[index!] =
-                      currentQueue[index!].copyWith(duration: track.duration);
-                  queue.add(currentQueue);
-                }
-                mediaItem.add(currentMediaItem!);
-              }
-            }, onError: (Object e, [StackTrace? st]) {});
-      });
+              mediaItem.add(currentMediaItem!);
+            }
+          }, onError: (Object e, [StackTrace? st]) {});
+    });
+  }
+
+  Future<AudioPlayerPlatform> _loadablePlayer() {
+    final request = _lastInitRequest;
+    if (_playerCompleter.value == null && !_starting && request != null) {
+      debugPrint('[Session] no native player for a load; starting one');
+      unawaited(_initPlayer(request));
+    }
+    return _player;
+  }
+
+  Future<void> _disposeNative(AudioPlayerPlatform player) async {
+    try {
+      await _platform
+          .disposePlayer(DisposePlayerRequest(id: player.id))
+          .timeout(nativeDisposeTimeout);
+    } on TimeoutException {
+      debugPrint(
+        '[Session] the native player did not dispose in '
+        '${nativeDisposeTimeout.inSeconds}s; leaving it behind',
+      );
+    } on Object catch (error) {
+      debugPrint('[Session] disposing the native player failed: $error');
+    }
+  }
 
   Future<void> cancelStreamSubscriptions() async {
     final trackInfoSubscription = _trackInfoSubscription;
@@ -714,7 +767,7 @@ class _PlayerAudioHandler extends BaseAudioHandler
     _source = request.audioSourceMessage;
     _updateShuffleIndices();
     _updateQueue();
-    final response = await (await _player).load(LoadRequest(
+    final response = await (await _loadablePlayer()).load(LoadRequest(
       audioSourceMessage: _source!,
       initialPosition: request.initialPosition,
       initialIndex: request.initialIndex,
@@ -1018,23 +1071,28 @@ class _PlayerAudioHandler extends BaseAudioHandler
   }
 
   @override
-  Future<void> stop() => _lock.synchronized(() async {
-        final player = _playerCompleter.value;
-        debugPrint(
-          '[Session] handler stop (player=${player != null}, '
-          'holding=$_holding)',
-        );
-        if (player == null) return;
-        _updatePosition();
-        if (!_holding) customEvent.add(_PlayingEvent(_playing = false));
-        _playerPlaying = false;
-        _justAudioEvent = _justAudioEvent.copyWith(
-          processingState: ProcessingStateMessage.idle,
-        );
-        _broadcastState();
-        _playerCompleter = _ValueCompleter<AudioPlayerPlatform>();
-        await _platform.disposePlayer(DisposePlayerRequest(id: player.id));
-      });
+  Future<void> stop() async {
+    final player = await _lock.synchronized(() {
+      final player = _playerCompleter.value;
+      debugPrint(
+        '[Session] handler stop (player=${player != null}, '
+        'starting=$_starting, holding=$_holding)',
+      );
+      _playerCompleter = _ValueCompleter<AudioPlayerPlatform>();
+      _starting = false;
+      if (player == null) return null;
+      unawaited(cancelStreamSubscriptions());
+      _updatePosition();
+      if (!_holding) customEvent.add(_PlayingEvent(_playing = false));
+      _playerPlaying = false;
+      _justAudioEvent = _justAudioEvent.copyWith(
+        processingState: ProcessingStateMessage.idle,
+      );
+      _broadcastState();
+      return player;
+    });
+    if (player != null) await _disposeNative(player);
+  }
 
   Duration get currentPosition {
     if (_playing &&

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:jplayer/src/core/network/server_location.dart';
+import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/subsonic/subsonic_credentials.dart';
 import 'package:jplayer/src/data/dto/subsonic/subsonic_dto.dart';
 
@@ -46,7 +47,12 @@ class SubsonicApi {
     for (final entry in params.entries) {
       final value = entry.value;
       if (value == null) continue;
-      if (entry.key == 'musicFolderId' && value == allMusicFolderId) continue;
+      if (entry.key == 'musicFolderId') {
+        if (value == allMusicFolderId) continue;
+        final ids = LibraryScope.split('$value');
+        if (ids.isNotEmpty) query[entry.key] = ids;
+        continue;
+      }
       if (value is Iterable) {
         final values = [for (final item in value) '$item'];
         if (values.isNotEmpty) query[entry.key] = values;
@@ -76,10 +82,15 @@ class SubsonicApi {
   Future<SubsonicEnvelopeDTO> ping() async =>
       SubsonicEnvelopeDTO.fromJson(await call('ping'));
 
-  Future<List<SubsonicExtensionDTO>> getOpenSubsonicExtensions() async =>
-      SubsonicExtensionsDTO.fromJson(
-        await call('getOpenSubsonicExtensions'),
-      ).openSubsonicExtensions;
+  Future<({String? serverType, List<SubsonicExtensionDTO> extensions})>
+  getOpenSubsonicExtensions() async {
+    final body = await call('getOpenSubsonicExtensions');
+    final type = body['type'];
+    return (
+      serverType: type is String ? type : null,
+      extensions: SubsonicExtensionsDTO.fromJson(body).openSubsonicExtensions,
+    );
+  }
 
   Future<List<SubsonicMusicFolderDTO>> getMusicFolders() async =>
       SubsonicMusicFoldersDTO.fromJson(
@@ -238,8 +249,16 @@ class SubsonicApi {
         _section(await call('getPlaylist', {'id': id}), 'playlist'),
       );
 
-  Future<SubsonicPlaylistDTO?> createPlaylist({required String name}) async {
-    final body = await call('createPlaylist', {'name': name});
+  Future<SubsonicPlaylistDTO?> createPlaylist({
+    String? name,
+    String? playlistId,
+    List<String> songId = const [],
+  }) async {
+    final body = await call('createPlaylist', {
+      'name': name,
+      'playlistId': playlistId,
+      'songId': songId,
+    });
     final playlist = body['playlist'];
     if (playlist is! Map) return null;
     return SubsonicPlaylistDTO.fromJson(Map<String, dynamic>.from(playlist));

@@ -62,6 +62,7 @@ class _PlayPauseButtonState extends State<PlayPauseButton>
       enabled: widget.onPressed != null,
       builder: (context, hovered) => Consumer(
         builder: (context, ref, _) => MaterialButton(
+          mouseCursor: WidgetStateMouseCursor.clickable,
           onPressed: widget.onPressed,
           color: hovered ? ref.watch(accentColorProvider) : widget.background,
           shape: const CircleBorder(),

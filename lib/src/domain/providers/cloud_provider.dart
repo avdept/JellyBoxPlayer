@@ -17,7 +17,9 @@ import 'package:jplayer/src/domain/providers/instant_mix_provider.dart';
 import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
 import 'package:jplayer/src/domain/providers/pins_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/sync_hydrator_provider.dart';
 import 'package:jplayer/src/domain/providers/todays_playlists_provider.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
@@ -107,6 +109,14 @@ class CloudNotifier extends StateNotifier<CloudState> {
         (_, _) => track(const {'k': 'resume_points'}),
       )
       ..listen(pinsProvider, (_, _) => track(const {'k': 'pins'}))
+      ..listen(
+        playlistCoversProvider,
+        (_, _) => track(const {'k': 'playlist_covers'}),
+      )
+      ..listen(
+        smartPlaylistsProvider,
+        (_, _) => track(const {'k': 'smart_playlists'}),
+      )
       ..listen(
         instantMixesProvider,
         (_, _) => track(const {'k': 'instant_mixes'}),
@@ -292,6 +302,10 @@ final cloudTrackProvider =
           ? ref.read(cloudProvider.notifier).track(event)
           : Future<void>.value(),
     );
+
+final linkSignedInProvider = Provider<bool>(
+  (ref) => ref.watch(cloudProvider.select((state) => state.account != null)),
+);
 
 final cloudAvailableProvider = Provider<bool>(
   (ref) => ref.watch(cloudProvider.notifier).available,
