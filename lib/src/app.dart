@@ -31,7 +31,7 @@ import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/studio_mode_provider.dart';
 import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/presentation/tv/widgets/tv_back_input.dart';
+import 'package:jplayer/src/presentation/widgets/back_input.dart';
 import 'package:jplayer/src/presentation/widgets/keep_screen_awake.dart';
 import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
 import 'package:jplayer/src/presentation/widgets/playback_keyboard_shortcuts.dart';
@@ -530,12 +530,17 @@ class _AppState extends ConsumerState<App>
               ? LandscapePlayerScope(child: child!)
               : child!,
         );
-        final body = TvMode.isTv && !Platform.isAndroid
-            ? TvBackInput(
-                onBack: () => unawaited(_router.routerDelegate.popRoute()),
-                child: content,
-              )
-            : content;
+        final body = switch (Platform.operatingSystem) {
+          'linux' || 'macos' || 'windows' => BackInput(
+            onBack: () => unawaited(_router.routerDelegate.popRoute()),
+            keys: TvMode.isTv ? BackInput.tvKeys : const {},
+            buttons: TvMode.isTv
+                ? BackInput.tvButtons
+                : BackInput.desktopButtons,
+            child: content,
+          ),
+          _ => content,
+        };
         final showVolumeHud = ref.watch(usesSystemVolumeProvider) || kDebugMode;
         if (!showVolumeHud && !TvMode.isTv) return body;
         return Stack(
