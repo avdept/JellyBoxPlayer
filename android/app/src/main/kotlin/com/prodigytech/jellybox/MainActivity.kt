@@ -60,6 +60,10 @@ class MainActivity : AudioServiceActivity() {
                             channelWorker.execute { TvHomeChannel.clear(applicationContext) }
                             result.success(null)
                         }
+                        "removableVolumes" -> channelWorker.execute {
+                            val volumes = StorageVolumes.removable(applicationContext)
+                            runOnUiThread { result.success(volumes) }
+                        }
                         else -> result.notImplemented()
                     }
                 }

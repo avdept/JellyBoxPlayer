@@ -11,6 +11,7 @@ import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/services/album_cover_store.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:logging/logging.dart';
+import 'package:path/path.dart' as p;
 
 const _secretQueryKeys = {'ApiKey', 'api_key', 'X-Emby-Token', 't', 's', 'p'};
 
@@ -104,12 +105,17 @@ class DownloadService {
   ) async {
     task.status.value = DownloadStatus.downloading;
 
+    final custom = DownloadPaths.customRoot;
     final bdTask = bd.DownloadTask(
       taskId: task.id,
       url: task.url,
       filename: fileName,
-      directory: 'music/$albumSubdir',
-      baseDirectory: bd.BaseDirectory.applicationDocuments,
+      directory: custom
+          ? p.dirname(task.destination).replaceFirst(RegExp('^/+'), '')
+          : 'music/$albumSubdir',
+      baseDirectory: custom
+          ? bd.BaseDirectory.root
+          : bd.BaseDirectory.applicationDocuments,
       allowPause: true,
       retries: 3,
     );

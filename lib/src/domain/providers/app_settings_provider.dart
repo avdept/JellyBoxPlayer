@@ -92,6 +92,7 @@ enum AppSetting {
   ),
   downloadQuality('download_quality', defaultValue: 'original'),
   downloadSyncOnCellular('download_sync_on_cellular'),
+  downloadLocation('download_location', defaultValue: ''),
   offlineModeToggle('offline_mode_toggle'),
   manualOffline('manual_offline'),
   carTakesQueue('car_takes_queue'),
@@ -164,6 +165,13 @@ final manualOfflineProvider = Provider<bool>(
   (ref) =>
       ref.watch(settingProvider(AppSetting.offlineModeToggle)) &&
       ref.watch(settingProvider(AppSetting.manualOffline)),
+);
+
+final downloadLocationProvider = Provider<String>(
+  (ref) => _asString(
+    ref.watch(appSettingsProvider)[AppSetting.downloadLocation],
+    AppSetting.downloadLocation,
+  ),
 );
 
 final defaultBrowseTabProvider = Provider<ItemList>(
