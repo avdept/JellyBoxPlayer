@@ -7,12 +7,14 @@ import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/data/backend/server_type.dart';
 import 'package:jplayer/src/data/services/server_data_cleaner.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
 import 'package:jplayer/src/presentation/utils/server_logo.dart';
 import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
+import 'package:jplayer/src/providers/current_account_user_id_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 
 Future<void> showServerSwitcher(BuildContext context) => showFormModal<void>(
@@ -37,8 +39,11 @@ class ServerAccountList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final accounts = ref.watch(accountsProvider);
-    final activeId = ref.watch(currentServerIdProvider);
+    final accounts = ref.watch(settingProvider(AppSetting.multiUser))
+        ? ref.watch(activeProfileAccountsProvider)
+        : ref.watch(accountsProvider);
+    final activeServerId = ref.watch(currentServerIdProvider);
+    final activeUserId = ref.watch(currentAccountUserIdProvider);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -48,7 +53,7 @@ class ServerAccountList extends ConsumerWidget {
         for (final account in accounts)
           _AccountRow(
             account: account,
-            active: account.serverId == activeId,
+            active: account.isFor(activeServerId, activeUserId),
             onSelect: () => _select(context, ref, account),
             onRemove: removable
                 ? () => confirmRemoveAccount(context, ref, account)
@@ -81,7 +86,7 @@ class ServerAccountList extends ConsumerWidget {
     if (select != null) return select(account);
     final auth = ref.read(authProvider.notifier);
     if (inSheet) Navigator.of(context).pop();
-    unawaited(auth.switchTo(account.serverId));
+    unawaited(auth.switchTo(account.key));
   }
 }
 
@@ -91,8 +96,21 @@ Future<void> confirmRemoveAccount(
   ServerAccount account,
 ) async {
   final auth = ref.read(authProvider.notifier);
-  final summary = await ServerDataCleaner(account.serverId).downloads();
+  final shared = ref
+      .read(accountsProvider)
+      .any(
+        (other) =>
+            other.serverId == account.serverId &&
+            other.userId != account.userId,
+      );
+  final summary = await ServerDataCleaner(
+    account.serverId,
+    userId: account.userId,
+  ).downloads(wholeServer: !shared);
   if (!context.mounted) return;
+  final name = shared && account.userName != null
+      ? '${account.userName} on ${account.displayName}'
+      : account.displayName;
   final downloads = summary.songs == 0
       ? ''
       : ' Its ${summary.songs} downloaded '
@@ -103,7 +121,7 @@ Future<void> confirmRemoveAccount(
     context: context,
     builder: (context) => AlertDialog.adaptive(
       title: Text(
-        'Log out of ${account.displayName}?',
+        'Log out of $name?',
         textAlign: TextAlign.center,
       ),
       content: Text(
@@ -123,7 +141,7 @@ Future<void> confirmRemoveAccount(
       ],
     ),
   );
-  if (confirmed ?? false) await auth.removeAccount(account.serverId);
+  if (confirmed ?? false) await auth.removeAccount(account.key);
 }
 
 class _AccountRow extends StatelessWidget {

@@ -89,6 +89,23 @@ class _MainPageState extends ConsumerState<MainPage> {
     );
   }
 
+  Widget _switchUserButton(bool collapsed) {
+    final button = RailItemButton(
+      onPressed: () => context.go(Routes.profiles.path),
+      icon: const ActiveProfileAvatar(size: 24),
+      label: const Text('Switch user'),
+      foregroundColor: _theme.colorScheme.onPrimary,
+      fontSize: 16,
+      horizontalPadding: 30,
+    );
+
+    return RailTooltip(
+      message: 'Switch user',
+      enabled: collapsed,
+      child: button,
+    );
+  }
+
   Widget _devButton(bool collapsed) {
     final button = RailItemButton(
       onPressed: () => _pushOnce(Routes.devQueues),
@@ -382,6 +399,8 @@ class _MainPageState extends ConsumerState<MainPage> {
               child: UpdatifyBell(isDesktop: true, iconSize: 24, tapSize: 24),
             ),
           ],
+          if (ref.watch(settingProvider(AppSetting.multiUser)))
+            _switchUserButton(sidebarCollapsed),
           _supportButton(sidebarCollapsed),
           _logoutButton(sidebarCollapsed),
         ],

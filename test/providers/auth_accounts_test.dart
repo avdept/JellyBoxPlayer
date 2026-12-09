@@ -16,6 +16,8 @@ import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/data/backend/server_type.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
+import 'package:jplayer/src/providers/current_account_user_id_provider.dart';
+import 'package:jplayer/src/providers/profile_gate_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/download_service_provider.dart';
 import 'package:mocktail/mocktail.dart';
@@ -49,13 +51,18 @@ class StubPlayback extends StateNotifier<PlaybackState>
 }
 
 class RecordingCleaner extends ServerDataCleaner {
-  RecordingCleaner(this.id, this.log) : super(id);
+  RecordingCleaner(this.key, this.log)
+    : super(key.serverId, userId: key.userId);
 
-  final String id;
+  final AccountKey key;
   final List<String> log;
 
   @override
-  Future<void> deleteAll() async => log.add(id);
+  Future<void> deleteUser({bool generatedPlaylists = true}) async =>
+      log.add('user:${key.serverId}/${key.userId}');
+
+  @override
+  Future<void> deleteServer() async => log.add('server:${key.serverId}');
 }
 
 const accountA = ServerAccount(
@@ -77,6 +84,17 @@ const accountB = ServerAccount(
   libraryName: 'B music',
   relayUrl: 'https://b.tunnel.jellybox.app',
 );
+
+extension on ServerAccount {
+  ServerAccount copyWithUser({required String userId, required String token}) =>
+      ServerAccount(
+        serverId: serverId,
+        serverType: serverType,
+        url: url,
+        userId: userId,
+        token: token,
+      );
+}
 
 Map<String, String> signedInTo(
   ServerAccount active, {
@@ -102,6 +120,7 @@ void main() {
   late int status;
   late Map<String, int> hostStatus;
   late String signInServerId;
+  String? signInUserId;
 
   const storage = FlutterSecureStorage();
 
@@ -124,6 +143,7 @@ void main() {
     status = 200;
     hostStatus = {};
     signInServerId = 'B';
+    signInUserId = null;
     when(() => adapter.fetch(any(), any(), any())).thenAnswer((
       invocation,
     ) async {
@@ -142,7 +162,10 @@ void main() {
             })
           : options.path.contains('AuthenticateByName')
           ? jsonEncode({
-              'User': {'Id': 'user-$signInServerId', 'Name': 'alex'},
+              'User': {
+                'Id': signInUserId ?? 'user-${signInServerId.toLowerCase()}',
+                'Name': 'alex',
+              },
               'SessionInfo': {
                 'Id': 'session-1',
                 'PlayState': <String, dynamic>{},
@@ -175,7 +198,7 @@ void main() {
         downloadServiceProvider.overrideWithValue(downloads),
         playbackProvider.overrideWith((ref) => playback),
         serverDataCleanerProvider.overrideWith(
-          (ref, serverId) => RecordingCleaner(serverId, cleaned),
+          (ref, key) => RecordingCleaner(key, cleaned),
         ),
       ],
     );
@@ -212,14 +235,17 @@ void main() {
         signedInTo(accountA, accounts: [accountA, accountB]),
       );
 
-      await container.read(authProvider.notifier).rememberLibraries('B', const [
-        SavedLibrary(
-          id: 'lib-b',
-          name: 'B music',
-          imageUrl: 'http://b.local/Items/lib-b/Images/Primary',
-          imageKey: '/Items/lib-b/Images/Primary',
-        ),
-      ]);
+      await container.read(authProvider.notifier).rememberLibraries(
+        accountB.key,
+        const [
+          SavedLibrary(
+            id: 'lib-b',
+            name: 'B music',
+            imageUrl: 'http://b.local/Items/lib-b/Images/Primary',
+            imageKey: '/Items/lib-b/Images/Primary',
+          ),
+        ],
+      );
       final stored = await AccountStore(storage).load();
 
       final b = stored!.firstWhere((account) => account.serverId == 'B');
@@ -232,12 +258,12 @@ void main() {
         signedInTo(accountA, accounts: [accountA, accountB]),
         prefs: {
           'library_id': 'lib-a',
-          'pb_songs.A': '[]',
-          'pb_song_id.A': 's1',
+          'pb_songs.A.user-a': '[]',
+          'pb_song_id.A.user-a': 's1',
         },
       );
 
-      await container.read(authProvider.notifier).switchTo('B');
+      await container.read(authProvider.notifier).switchTo(accountB.key);
 
       expect(container.read(authProvider).value, isTrue);
       expect(playback.cleared, 1);
@@ -251,7 +277,7 @@ void main() {
       );
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('library_id'), 'lib-b');
-      expect(prefs.getString('pb_songs.A'), '[]');
+      expect(prefs.getString('pb_songs.A.user-a'), '[]');
       expect(accountOf(container, 'A').libraryId, 'lib-a');
     });
 
@@ -263,7 +289,7 @@ void main() {
       await container
           .read(authProvider.notifier)
           .switchTo(
-            'B',
+            accountB.key,
             library: const LibraryItem(
               id: 'lib-b2',
               name: 'B audiobooks',
@@ -376,9 +402,9 @@ void main() {
         signedInTo(accountA, accounts: [accountA, accountB]),
       );
 
-      await container.read(authProvider.notifier).removeAccount('B');
+      await container.read(authProvider.notifier).removeAccount(accountB.key);
 
-      expect(cleaned, ['B']);
+      expect(cleaned, ['user:B/user-b', 'server:B']);
       expect(
         container.read(accountsProvider).map((account) => account.serverId),
         ['A'],
@@ -392,9 +418,9 @@ void main() {
         signedInTo(accountA, accounts: [accountA, accountB]),
       );
 
-      await container.read(authProvider.notifier).removeAccount('A');
+      await container.read(authProvider.notifier).removeAccount(accountA.key);
 
-      expect(cleaned, ['A']);
+      expect(cleaned, ['user:A/user-a', 'server:A']);
       expect(
         container.read(accountsProvider).map((account) => account.serverId),
         ['B'],
@@ -419,7 +445,7 @@ void main() {
           prefs: {'library_id': 'lib-a'},
         );
 
-        await container.read(authProvider.notifier).removeAccount('A');
+        await container.read(authProvider.notifier).removeAccount(accountA.key);
 
         final prefs = await SharedPreferences.getInstance();
         expect(await storage.read(key: 'serverId'), 'C');
@@ -430,28 +456,103 @@ void main() {
     );
 
     test(
-      '- removing the last account signs out but keeps app-wide tokens',
+      '- removing the last account signs out but keeps app-wide keys',
       () async {
         final container = await start({
           ...signedInTo(accountA, accounts: [accountA]),
-          'listenbrainz_token': 'lb',
-          'lastfm_session_key': 'fm',
-          'lastfm_api_key': 'fmkey',
           'fanart_api_key': 'fakey',
         });
 
-        await container.read(authProvider.notifier).removeAccount('A');
+        await container.read(authProvider.notifier).removeAccount(accountA.key);
 
         expect(container.read(authProvider).value, isFalse);
         expect(container.read(accountsProvider), isEmpty);
         expect(await storage.read(key: 'serverId'), isNull);
         expect(await storage.read(key: 'authToken'), isNull);
-        expect(await storage.read(key: 'listenbrainz_token'), 'lb');
-        expect(await storage.read(key: 'lastfm_session_key'), 'fm');
-        expect(await storage.read(key: 'lastfm_api_key'), 'fmkey');
         expect(await storage.read(key: 'fanart_api_key'), 'fakey');
       },
     );
+
+    test(
+      '- moves the scrobbling and Link sign-ins to the existing profile',
+      () async {
+        final container = await start(
+          {
+            ...signedInTo(accountA, accounts: [accountA, accountB]),
+            'listenbrainz_token': 'lb',
+            'lastfm_api_key': 'fmkey',
+            'lastfm_api_secret': 'fmsecret',
+            'lastfm_session_key': 'fm',
+            'continuity_account': 'link',
+          },
+          prefs: {
+            'app_settings':
+                '{"listenbrainz_user":"lbuser","lastfm_user":"fmuser"}',
+            'scrobble_pending_listenbrainz': '[]',
+          },
+        );
+
+        final stored = await storage.readAll();
+        final profile = 'profile.${container.read(profilesProvider).single.id}';
+        {
+          expect(stored['listenbrainz_token.$profile'], 'lb');
+          expect(stored['listenbrainz_user.$profile'], 'lbuser');
+          expect(stored['lastfm_session_key.$profile'], 'fm');
+          expect(stored['lastfm_api_key.$profile'], 'fmkey');
+          expect(stored['lastfm_api_secret.$profile'], 'fmsecret');
+          expect(stored['lastfm_user.$profile'], 'fmuser');
+          expect(stored['continuity_account.$profile'], 'link');
+        }
+        for (final key in [
+          'listenbrainz_token',
+          'lastfm_api_key',
+          'lastfm_api_secret',
+          'lastfm_session_key',
+          'continuity_account',
+        ]) {
+          expect(stored, isNot(contains(key)));
+        }
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('scrobble_pending_listenbrainz'), isNull);
+        expect(
+          prefs.getString('scrobble_pending_listenbrainz.$profile'),
+          '[]',
+        );
+      },
+    );
+
+    test('- a person added later starts without those sign-ins', () async {
+      final container = await start({
+        ...signedInTo(accountA, accounts: [accountA]),
+        'listenbrainz_token': 'lb',
+      });
+      signInServerId = 'A';
+      signInUserId = 'user-z';
+      final first = container.read(profilesProvider).single.id;
+
+      await (container.read(authProvider.notifier)..addsProfile = true).login(
+        const UserCredentials(
+          username: 'zoe',
+          pw: 'pw',
+          serverUrl: 'http://a.local',
+        ),
+        serverType: ServerType.jellyfin,
+      );
+
+      final second = container
+          .read(profilesProvider)
+          .singleWhere((profile) => profile.id != first);
+      expect(second.name, 'zoe');
+      expect(container.read(activeProfileIdProvider), second.id);
+      expect(
+        await storage.read(key: 'listenbrainz_token.profile.$first'),
+        'lb',
+      );
+      expect(
+        await storage.read(key: 'listenbrainz_token.profile.${second.id}'),
+        isNull,
+      );
+    });
 
     test('- an expired session only signs that server out', () async {
       final container = await start({
@@ -470,7 +571,11 @@ void main() {
       expect(accountOf(container, 'A').needsReauth, isTrue);
       expect(accountOf(container, 'B').needsReauth, isFalse);
       expect(await storage.read(key: 'authToken'), isNull);
-      expect(await storage.read(key: 'listenbrainz_token'), 'lb');
+      final profile = container.read(profilesProvider).single.id;
+      expect(
+        await storage.read(key: 'listenbrainz_token.profile.$profile'),
+        'lb',
+      );
     });
 
     test(
@@ -582,5 +687,270 @@ void main() {
       expect(accountOf(container, 'A').token, 'fresh-token');
       expect(container.read(authProvider).value, isTrue);
     });
+
+    test(
+      '- adds a second person on a server that is already an account',
+      () async {
+        final container = await start(
+          signedInTo(accountA, accounts: [accountA, accountB]),
+        );
+        signInServerId = 'A';
+        signInUserId = 'user-a2';
+
+        final result = await container
+            .read(authProvider.notifier)
+            .login(
+              const UserCredentials(
+                username: 'sam',
+                pw: 'pw',
+                serverUrl: 'http://a.local',
+              ),
+              serverType: ServerType.jellyfin,
+            );
+
+        expect(result, isNull);
+        expect(
+          container
+              .read(accountsProvider)
+              .map((account) => '${account.serverId}/${account.userId}'),
+          ['A/user-a', 'B/user-b', 'A/user-a2'],
+        );
+        expect(await storage.read(key: 'serverId'), 'A');
+        expect(await storage.read(key: 'userId'), 'user-a2');
+        expect(container.read(currentAccountUserIdProvider), 'user-a2');
+        expect(container.read(authProvider).value, isTrue);
+      },
+    );
+
+    test('- switches between two people on the same server', () async {
+      final second = accountA.copyWithUser(
+        userId: 'user-a2',
+        token: 'token-a2',
+      );
+      final container = await start(
+        signedInTo(accountA, accounts: [accountA, second]),
+      );
+
+      await container.read(authProvider.notifier).switchTo(second.key);
+
+      expect(playback.cleared, 1);
+      expect(container.read(currentServerIdProvider), 'A');
+      expect(container.read(currentAccountUserIdProvider), 'user-a2');
+      expect(await storage.read(key: 'authToken'), 'token-a2');
+      expect(container.read(accountsProvider), hasLength(2));
+    });
+
+    test(
+      '- removing one of two people on a server keeps the server data',
+      () async {
+        final second = accountA.copyWithUser(
+          userId: 'user-a2',
+          token: 'token-a2',
+        );
+        final container = await start(
+          signedInTo(accountA, accounts: [accountA, second]),
+        );
+
+        await container.read(authProvider.notifier).removeAccount(second.key);
+
+        expect(cleaned, ['user:A/user-a2']);
+        expect(
+          container.read(accountsProvider).map((account) => account.userId),
+          ['user-a'],
+        );
+        expect(await storage.read(key: 'userId'), 'user-a');
+        expect(container.read(authProvider).value, isTrue);
+      },
+    );
+
+    test(
+      '- removing the active person moves to the other one on that server',
+      () async {
+        final second = accountA.copyWithUser(
+          userId: 'user-a2',
+          token: 'token-a2',
+        );
+        final container = await start(
+          signedInTo(accountA, accounts: [accountA, second]),
+        );
+
+        await container.read(authProvider.notifier).removeAccount(accountA.key);
+
+        expect(cleaned, ['user:A/user-a']);
+        expect(await storage.read(key: 'userId'), 'user-a2');
+        expect(await storage.read(key: 'authToken'), 'token-a2');
+        expect(container.read(authProvider).value, isTrue);
+      },
+    );
+  });
+
+  group('Who is listening', () {
+    final anna = accountA.copyWith(profileId: 'anna');
+    final ben = accountB.copyWith(profileId: 'ben');
+    Map<String, String> twoPeople({Map<String, String> extra = const {}}) => {
+      ...signedInTo(anna, accounts: [anna, ben]),
+      ProfileStore.storageKey: jsonEncode([
+        {'id': 'anna', 'name': 'Anna'},
+        {'id': 'ben', 'name': 'Ben'},
+      ]),
+      ...extra,
+    };
+
+    const loginToLastOff = {
+      'app_settings': '{"multi_user":true,"login_to_last_profile":false}',
+    };
+
+    test(
+      '- with the setting off, a restart opens the last profile and asks',
+      () async {
+        final container = await start(
+          twoPeople(),
+          prefs: loginToLastOff,
+        );
+
+        expect(container.read(authProvider).value, isTrue);
+        expect(container.read(activeAccountKeyProvider), anna.key);
+        expect(container.read(profilePickerPendingProvider), isTrue);
+      },
+    );
+
+    test('- picking another profile switches to it', () async {
+      final container = await start(
+        twoPeople(),
+        prefs: loginToLastOff,
+      );
+
+      await container.read(authProvider.notifier).switchTo(ben.key);
+
+      expect(container.read(profilePickerPendingProvider), isFalse);
+      expect(container.read(activeAccountKeyProvider), ben.key);
+    });
+
+    test('- picking the last profile keeps its session', () async {
+      final container = await start(
+        twoPeople(),
+        prefs: loginToLastOff,
+      );
+
+      await container.read(authProvider.notifier).switchTo(anna.key);
+
+      expect(container.read(profilePickerPendingProvider), isFalse);
+      expect(container.read(activeAccountKeyProvider), anna.key);
+      expect(await storage.read(key: 'authToken'), 'token-a');
+    });
+
+    test('- with the setting on, nobody is asked', () async {
+      final container = await start(
+        twoPeople(),
+      );
+
+      expect(container.read(profilePickerPendingProvider), isFalse);
+    });
+
+    test('- nobody is asked while multi-user usage is off', () async {
+      final container = await start(
+        twoPeople(),
+        prefs: {'app_settings': '{"login_to_last_profile":false}'},
+      );
+
+      expect(container.read(profilePickerPendingProvider), isFalse);
+    });
+
+    test('- a single profile is never asked', () async {
+      final container = await start(
+        signedInTo(accountA, accounts: [accountA]),
+        prefs: loginToLastOff,
+      );
+
+      expect(container.read(profilePickerPendingProvider), isFalse);
+    });
+
+    test(
+      "- removing a person's last server removes them and their sign-ins",
+      () async {
+        final container = await start(
+          twoPeople(extra: {'listenbrainz_token.profile.ben': 'lb'}),
+        );
+
+        await container.read(authProvider.notifier).removeAccount(ben.key);
+
+        expect(
+          container.read(profilesProvider).map((profile) => profile.id),
+          ['anna'],
+        );
+        expect(
+          await storage.read(key: 'listenbrainz_token.profile.ben'),
+          isNull,
+        );
+      },
+    );
+
+    test('- removing a person signs out all their servers', () async {
+      final container = await start(twoPeople());
+
+      await container.read(authProvider.notifier).removeProfile('anna');
+
+      expect(
+        container.read(accountsProvider).map((account) => account.profileId),
+        ['ben'],
+      );
+      expect(container.read(activeAccountKeyProvider), ben.key);
+    });
+  });
+
+  group('A person with several servers', () {
+    test('- existing servers become one profile', () async {
+      final container = await start(
+        signedInTo(accountA, accounts: [accountA, accountB]),
+      );
+
+      final profile = container.read(profilesProvider).single;
+      expect(
+        container.read(accountsProvider).map((account) => account.profileId),
+        [profile.id, profile.id],
+      );
+      expect(container.read(activeProfileIdProvider), profile.id);
+    });
+
+    test('- adding a server keeps it in the same profile', () async {
+      final container = await start(
+        signedInTo(accountA, accounts: [accountA]),
+      );
+
+      await container
+          .read(authProvider.notifier)
+          .login(
+            const UserCredentials(
+              username: 'alex',
+              pw: 'pw',
+              serverUrl: 'http://b.local',
+            ),
+            serverType: ServerType.jellyfin,
+          );
+
+      expect(container.read(profilesProvider), hasLength(1));
+      expect(
+        accountOf(container, 'B').profileId,
+        accountOf(container, 'A').profileId,
+      );
+    });
+
+    test(
+      '- switching servers keeps the profile and remembers the last one',
+      () async {
+        final container = await start(
+          signedInTo(accountA, accounts: [accountA, accountB]),
+        );
+        final profile = container.read(activeProfileIdProvider);
+
+        await container.read(authProvider.notifier).switchTo(accountB.key);
+
+        expect(container.read(activeProfileIdProvider), profile);
+        expect(
+          container.read(profilesProvider).single.lastAccount,
+          accountB.key,
+        );
+      },
+    );
   });
 }

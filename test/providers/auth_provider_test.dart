@@ -13,6 +13,7 @@ import 'package:jplayer/src/data/params/params.dart';
 import 'package:jplayer/src/data/dto/dto.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/services/server_probe_service.dart';
+import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
@@ -911,6 +912,8 @@ void main() {
       verify(
         () => mockStorage.write(key: 'serverType', value: 'jellyfin'),
       ).called(1);
+      expect(container.read(accountsProvider).single.userName, 'alex');
+      expect(container.read(profilesProvider).single.name, 'alex');
     });
 
     test('- reports an expired code', () async {

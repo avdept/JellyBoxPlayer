@@ -23,11 +23,24 @@ class TvLinkDialog extends ConsumerStatefulWidget {
 class _TvLinkDialogState extends ConsumerState<TvLinkDialog> {
   String? _code;
   bool _failed = false;
+  var _otherLinks = const <ProfileLink>[];
 
   @override
   void initState() {
     super.initState();
     unawaited(_start());
+    unawaited(_loadOtherLinks());
+  }
+
+  Future<void> _loadOtherLinks() async {
+    final links = await ref.read(cloudProvider.notifier).otherProfileLinks();
+    if (mounted) setState(() => _otherLinks = links);
+  }
+
+  Future<void> _continueAs(ProfileLink link) async {
+    final cloud = ref.read(cloudProvider.notifier)..cancelDeviceLink();
+    await cloud.continueAs(link);
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   @override
@@ -108,6 +121,21 @@ class _TvLinkDialogState extends ConsumerState<TvLinkDialog> {
                     style: TvTokens.caption,
                   ),
                 ),
+              if (_otherLinks.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                const Text(
+                  'Or use an account already on this TV:',
+                  style: TvTokens.caption,
+                ),
+                for (final link in _otherLinks) ...[
+                  const SizedBox(height: 10),
+                  TvButton(
+                    label: 'Continue as ${link.account.email}',
+                    icon: Icons.person_outline,
+                    onSelect: () => unawaited(_continueAs(link)),
+                  ),
+                ],
+              ],
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,

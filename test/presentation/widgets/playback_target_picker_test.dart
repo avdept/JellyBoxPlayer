@@ -1362,4 +1362,7 @@ class _FakeCloudNotifier extends StateNotifier<CloudState>
     with Mock
     implements CloudNotifier {
   _FakeCloudNotifier(super.state);
+
+  @override
+  Future<List<ProfileLink>> otherProfileLinks() async => const [];
 }

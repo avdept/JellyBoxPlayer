@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/providers/accounts_provider.dart';
 
 class TvSettingsPage extends ConsumerWidget {
   const TvSettingsPage({super.key});
@@ -27,6 +30,11 @@ class TvSettingsPage extends ConsumerWidget {
     final cloudAvailable = ref.watch(cloudAvailableProvider);
     final account = ref.watch(cloudProvider.select((state) => state.account));
     final deviceName = ref.watch(deviceNameProvider);
+    final profiles = ref.watch(accountsProvider).length;
+    final multiUser = ref.watch(settingProvider(AppSetting.multiUser));
+    final loginToLast = ref.watch(
+      settingProvider(AppSetting.loginToLastProfile),
+    );
 
     return ListView(
       padding: const EdgeInsets.symmetric(
@@ -96,6 +104,32 @@ class TvSettingsPage extends ConsumerWidget {
           onChanged: (tab) =>
               settings.setValue(AppSetting.defaultBrowseTab, tab.name),
         ),
+        const SizedBox(height: 24),
+        const Text('Profiles', style: TvTokens.sectionTitle),
+        const SizedBox(height: 8),
+        _TvSwitchRow(
+          label: 'Enable multi-user usage',
+          value: multiUser,
+          onChanged: (value) =>
+              settings.setEnabled(AppSetting.multiUser, value: value),
+        ),
+        if (multiUser) ...[
+          const SizedBox(height: 8),
+          _TvActionRow(
+            label: profiles > 1 ? 'Switch profile' : 'Add profile',
+            icon: Icons.people_outline,
+            onSelect: () => context.go(Routes.profiles.path),
+          ),
+          const SizedBox(height: 8),
+          _TvSwitchRow(
+            label: 'Login to last profile',
+            value: loginToLast,
+            onChanged: (value) => settings.setEnabled(
+              AppSetting.loginToLastProfile,
+              value: value,
+            ),
+          ),
+        ],
         if (cloudAvailable) ...[
           const SizedBox(height: 24),
           const Text('Jellybox Link', style: TvTokens.sectionTitle),

@@ -181,4 +181,15 @@ class PlayHistoryDatabase {
     await db.delete(_plays, where: 'ServerId = ?', whereArgs: [_serverId]);
     await db.delete(_songs, where: 'ServerId = ?', whereArgs: [_serverId]);
   }
+
+  Future<void> deleteForUser() async {
+    final userId = this.userId;
+    if (userId == null) return;
+    final db = await _database;
+    await db.delete(
+      _plays,
+      where: 'ServerId = ? AND UserId = ?',
+      whereArgs: [_serverId, userId],
+    );
+  }
 }

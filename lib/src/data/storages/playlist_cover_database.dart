@@ -74,6 +74,17 @@ class PlaylistCoverDatabase {
     await db.delete(_table, where: 'ServerId = ?', whereArgs: [serverId]);
   }
 
+  Future<void> deleteForUser() async {
+    final userId = this.userId;
+    if (userId == null) return;
+    final db = await _database;
+    await db.delete(
+      _table,
+      where: 'ServerId = ? AND UserId = ?',
+      whereArgs: [serverId, userId],
+    );
+  }
+
   static StoredPlaylistCover? _fromRow(Map<String, Object?> row) {
     try {
       return (

@@ -188,6 +188,15 @@ class ScreenFactory {
     );
   }
 
+  Page<void> profilesPage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    return const NoTransitionPage(
+      child: ProfilesPage(),
+    );
+  }
+
   Page<void> loginPage(
     BuildContext context,
     GoRouterState router,
@@ -201,8 +210,16 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const CupertinoPage(
-      child: LoginPage(addingServer: true),
+    final prefill = router.extra is Map<String, Object?>
+        ? router.extra! as Map<String, Object?>
+        : const <String, Object?>{};
+    return CupertinoPage(
+      child: LoginPage(
+        addingServer: true,
+        serverUrl: prefill['serverUrl'] as String?,
+        userName: prefill['userName'] as String?,
+        newProfile: prefill['newProfile'] == true,
+      ),
     );
   }
 

@@ -13,6 +13,7 @@ import 'package:jplayer/src/presentation/tv/pages/tv_library_page.dart';
 import 'package:jplayer/src/presentation/tv/pages/tv_main_page.dart';
 import 'package:jplayer/src/presentation/tv/pages/tv_now_playing_page.dart';
 import 'package:jplayer/src/presentation/tv/pages/tv_playlist_page.dart';
+import 'package:jplayer/src/presentation/tv/pages/tv_profiles_page.dart';
 import 'package:jplayer/src/presentation/tv/pages/tv_settings_page.dart';
 import 'package:jplayer/src/screen_factory.dart';
 
@@ -22,6 +23,10 @@ class TvScreenFactory extends ScreenFactory {
   @override
   Page<void> initialPage(BuildContext context, GoRouterState router) =>
       const NoTransitionPage(child: TvLaunchPage());
+
+  @override
+  Page<void> profilesPage(BuildContext context, GoRouterState router) =>
+      const NoTransitionPage(child: TvProfilesPage());
 
   @override
   Page<void> libraryPage(BuildContext context, GoRouterState router) =>

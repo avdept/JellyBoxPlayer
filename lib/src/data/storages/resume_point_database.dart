@@ -140,6 +140,17 @@ class ResumePointDatabase {
     await db.delete(_table, where: 'ServerId = ?', whereArgs: [_serverId]);
   }
 
+  Future<void> deleteForUser() async {
+    final userId = this.userId;
+    if (userId == null) return;
+    final db = await _database;
+    await db.delete(
+      _table,
+      where: 'ServerId = ? AND UserId = ?',
+      whereArgs: [_serverId, userId],
+    );
+  }
+
   static String _libraryClause(String? libraryId) => libraryId == null
       ? '1'
       : "(LibraryId = ? OR LibraryId = '$_unknownLibrary')";

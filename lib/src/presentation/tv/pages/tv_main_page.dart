@@ -13,6 +13,7 @@ import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
+import 'package:jplayer/src/presentation/widgets/profiles.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
@@ -216,6 +217,12 @@ class _TvMainPageState extends ConsumerState<TvMainPage> {
               onFocusChange: (focused) => _railFocused = focused,
               onExit: _onRailExit,
               items: [
+                if (ref.watch(settingProvider(AppSetting.multiUser)))
+                  TvRailItem(
+                    avatar: const ActiveProfileAvatar(size: 32),
+                    label: 'Switch profile',
+                    onSelect: () => context.go(Routes.profiles.path),
+                  ),
                 TvRailItem(
                   icon: Icons.home_outlined,
                   label: 'Home',

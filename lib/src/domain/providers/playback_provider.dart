@@ -29,8 +29,10 @@ import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
 import 'package:jplayer/src/domain/providers/review_prompt_provider.dart';
 import 'package:jplayer/src/domain/providers/stream_preference_provider.dart';
 import 'package:jplayer/src/domain/providers/volume_provider.dart';
+import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/current_account_user_id_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:jplayer/src/providers/network_type_provider.dart';
@@ -569,14 +571,31 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     );
   }
 
-  Future<void> _recordCastSession(PlaybackTarget target) async {
+  ({String serverId, String userId})? get _account {
     final serverId = _ref.read(currentServerIdProvider);
-    if (serverId == null || serverId.isEmpty) return;
+    final userId = _ref.read(currentAccountUserIdProvider);
+    if (serverId == null || serverId.isEmpty) return null;
+    if (userId == null || userId.isEmpty) return null;
+    return (serverId: serverId, userId: userId);
+  }
+
+  bool _onlyAccountOn(String serverId) =>
+      _ref
+          .read(accountsProvider)
+          .where((account) => account.serverId == serverId)
+          .length <=
+      1;
+
+  Future<void> _recordCastSession(PlaybackTarget target) async {
+    final account = _account;
+    if (account == null) return;
+    final (:serverId, :userId) = account;
     final storage = CastSessionStorage();
     if (target is UpnpPlaybackTarget) {
       final renderer = target.renderer;
       await storage.save(
         serverId: serverId,
+        userId: userId,
         session: CastSession(
           udn: renderer.id,
           location: renderer.device.location,
@@ -584,7 +603,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
         ),
       );
     } else {
-      await storage.clear(serverId);
+      await storage.clear(serverId, userId);
     }
   }
 
@@ -1642,9 +1661,9 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
 
   Future<void> clearQueue() async {
     await clear();
-    final serverId = _ref.read(currentServerIdProvider);
-    if (serverId != null && serverId.isNotEmpty) {
-      await PlaybackStorage().clear(serverId);
+    final account = _account;
+    if (account != null) {
+      await PlaybackStorage().clear(account.serverId, account.userId);
     }
   }
 
@@ -1802,15 +1821,14 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     bool resume = true,
     bool periodic = false,
   }) async {
-    final serverId = _ref.read(currentServerIdProvider);
+    final account = _account;
     final effectiveSongs = songs ?? state.songs;
     final effectiveAlbum = album ?? state.album;
-    if (serverId == null ||
-        serverId.isEmpty ||
-        effectiveSongs.isEmpty ||
-        effectiveAlbum == null) {
+    if (account == null || effectiveSongs.isEmpty || effectiveAlbum == null) {
       return;
     }
+    final (:serverId, :userId) = account;
+    final accountKey = '$serverId\n$userId';
     if (resume) {
       unawaited(
         _saveResumePoint(
@@ -1825,18 +1843,20 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     if (songs == null &&
         album == null &&
         !_queueDirty &&
-        _queueSavedFor == serverId) {
+        _queueSavedFor == accountKey) {
       await PlaybackStorage().savePosition(
         serverId: serverId,
+        userId: userId,
         songId: songId,
         positionMs: positionMs,
       );
       return;
     }
     _queueDirty = false;
-    _queueSavedFor = serverId;
+    _queueSavedFor = accountKey;
     await PlaybackStorage().save(
       serverId: serverId,
+      userId: userId,
       songs: effectiveSongs,
       album: effectiveAlbum,
       songId: songId,
@@ -1926,10 +1946,14 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
 
   Future<bool> tryRestore() async {
     final generation = _queueGeneration;
-    final serverId = _ref.read(currentServerIdProvider);
-    final snapshot = serverId == null || serverId.isEmpty
+    final account = _account;
+    final snapshot = account == null
         ? null
-        : await PlaybackStorage().load(serverId);
+        : await PlaybackStorage().load(
+            account.serverId,
+            account.userId,
+            adoptLegacy: _onlyAccountOn(account.serverId),
+          );
     if (snapshot == null || generation != _queueGeneration) {
       debugPrint(
         '[Playback] restore: ${snapshot == null ? 'nothing saved' : 'a queue '
@@ -1989,12 +2013,18 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   ) async {
     if (_target.kind != PlaybackTargetKind.local) return false;
     if (_ref.read(isOfflineProvider)) return false;
-    final serverId = _ref.read(currentServerIdProvider);
-    if (serverId == null || serverId.isEmpty) return false;
+    final account = _account;
+    if (account == null) return false;
 
     final ResumableCastSession? session;
     try {
-      session = await _ref.read(castSessionResumeProvider).find(serverId);
+      session = await _ref
+          .read(castSessionResumeProvider)
+          .find(
+            account.serverId,
+            account.userId,
+            adoptLegacy: _onlyAccountOn(account.serverId),
+          );
     } on Object catch (error) {
       debugPrint('[Playback] cast session lookup failed: $error');
       return false;

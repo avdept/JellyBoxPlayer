@@ -12,17 +12,27 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
+typedef DownloadSummary = ({int songs, int bytes});
+
 class DownloadDatabase {
   DownloadDatabase({
     this.serverId = '',
+    this.userId = '',
     @visibleForTesting Database? db,
   }) : _db = db;
 
-  static const _schemaVersion = 20;
+  static const _schemaVersion = 21;
+
+  static const _owners = 'DownloadOwners';
+  static const _songKind = 'song';
+  static const _albumKind = 'album';
+  static const _playlistKind = 'playlist';
 
   static String? databaseDirectory;
 
   final String serverId;
+
+  final String userId;
 
   Database? _db;
 
@@ -96,6 +106,7 @@ class DownloadDatabase {
     await _migrateToV18(db);
     await _migrateToV19(db);
     await _migrateToV20(db);
+    await _migrateToV21(db);
   }
 
   Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
@@ -118,6 +129,139 @@ class DownloadDatabase {
     if (oldVersion < 18) await _migrateToV18(db);
     if (oldVersion < 19) await _migrateToV19(db);
     if (oldVersion < 20) await _migrateToV20(db);
+    if (oldVersion < 21) await _migrateToV21(db);
+  }
+
+  Future<void> _migrateToV21(Database db) async {
+    await db.execute(
+      await rootBundle.loadString(DbMigrations.downloadOwnersV21),
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS DownloadOwnersByItem '
+      'ON $_owners (ServerId, Kind, ItemId)',
+    );
+    final tables = {
+      for (final row in await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table'",
+      ))
+        row['name']! as String,
+    };
+    if (!tables.containsAll(const [
+      'Downloads',
+      'Albums',
+      'Playlists',
+      'PlaylistSongs',
+    ])) {
+      return;
+    }
+    await db.execute(
+      'INSERT OR IGNORE INTO $_owners (ServerId, UserId, Kind, ItemId) '
+      "SELECT ServerId, '', '$_albumKind', Id FROM Albums",
+    );
+    await db.execute(
+      'INSERT OR IGNORE INTO $_owners (ServerId, UserId, Kind, ItemId) '
+      "SELECT ServerId, '', '$_playlistKind', Id FROM Playlists",
+    );
+    await db.execute(
+      'INSERT OR IGNORE INTO $_owners (ServerId, UserId, Kind, ItemId) '
+      "SELECT d.ServerId, '', '$_songKind', d.Id FROM Downloads d "
+      'WHERE d.Pending = 0 '
+      'AND NOT EXISTS (SELECT 1 FROM PlaylistSongs ps '
+      'WHERE ps.SongId = d.Id AND ps.ServerId = d.ServerId) '
+      'AND NOT EXISTS (SELECT 1 FROM Albums a '
+      'WHERE a.Id = d.AlbumId AND a.ServerId = d.ServerId)',
+    );
+  }
+
+  Future<void> claimUnowned({
+    required String serverId,
+    required String userId,
+  }) async {
+    if (serverId.isEmpty || userId.isEmpty) return;
+    final db = await database;
+    await db.rawUpdate(
+      'UPDATE OR IGNORE $_owners SET UserId = ? '
+      "WHERE ServerId = ? AND UserId = ''",
+      [userId, serverId],
+    );
+    await db.delete(
+      _owners,
+      where: "ServerId = ? AND UserId = ''",
+      whereArgs: [serverId],
+    );
+  }
+
+  static String _songReferenced(String alias, String userClause) =>
+      '(EXISTS (SELECT 1 FROM $_owners o WHERE o.ServerId = $alias.ServerId '
+      "AND o.Kind = '$_songKind' AND o.ItemId = $alias.Id AND $userClause) "
+      'OR EXISTS (SELECT 1 FROM $_owners o WHERE o.ServerId = $alias.ServerId '
+      "AND o.Kind = '$_albumKind' AND o.ItemId = $alias.AlbumId "
+      'AND $userClause) '
+      'OR EXISTS (SELECT 1 FROM PlaylistSongs ps JOIN $_owners o '
+      'ON o.ServerId = ps.ServerId '
+      "AND o.Kind = '$_playlistKind' AND o.ItemId = ps.PlaylistId "
+      'WHERE ps.ServerId = $alias.ServerId AND ps.SongId = $alias.Id '
+      'AND $userClause))';
+
+  static String _visibleTo(String alias) =>
+      _songReferenced(alias, 'o.UserId = ?');
+
+  static String _usedByOthers(String alias) =>
+      _songReferenced(alias, 'o.UserId <> ?');
+
+  List<String> get _userArgs => [userId, userId, userId];
+
+  Future<void> _own(DatabaseExecutor db, String kind, String itemId) =>
+      db.insert(_owners, {
+        'ServerId': serverId,
+        'UserId': userId,
+        'Kind': kind,
+        'ItemId': itemId,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+
+  Future<void> _disown(DatabaseExecutor db, String kind, String itemId) =>
+      db.delete(
+        _owners,
+        where: 'ServerId = ? AND UserId = ? AND Kind = ? AND ItemId = ?',
+        whereArgs: [serverId, userId, kind, itemId],
+      );
+
+  Future<bool> _ownedByAnyone(
+    DatabaseExecutor db,
+    String kind,
+    String itemId,
+  ) async {
+    final count = Sqflite.firstIntValue(
+      await db.rawQuery(
+        'SELECT COUNT(*) FROM $_owners '
+        'WHERE ServerId = ? AND Kind = ? AND ItemId = ?',
+        [serverId, kind, itemId],
+      ),
+    );
+    return count! > 0;
+  }
+
+  Future<bool> _owns(String kind, String itemId) async {
+    final db = await database;
+    final count = Sqflite.firstIntValue(
+      await db.rawQuery(
+        'SELECT COUNT(*) FROM $_owners '
+        'WHERE ServerId = ? AND UserId = ? AND Kind = ? AND ItemId = ?',
+        [serverId, userId, kind, itemId],
+      ),
+    );
+    return count! > 0;
+  }
+
+  Future<Set<String>> _ownedIds(String kind) async {
+    final db = await database;
+    final rows = await db.query(
+      _owners,
+      columns: ['ItemId'],
+      where: 'ServerId = ? AND UserId = ? AND Kind = ?',
+      whereArgs: [serverId, userId, kind],
+    );
+    return {for (final row in rows) row['ItemId']! as String};
   }
 
   Future<void> _migrateToV20(Database db) async {
@@ -284,6 +428,10 @@ class DownloadDatabase {
         whereArgs: [''],
       );
     }
+    batch.rawUpdate(
+      'UPDATE OR IGNORE $_owners SET ServerId = ? WHERE ServerId = ?',
+      [serverId, ''],
+    );
     await batch.commit(noResult: true);
   }
 
@@ -344,6 +492,7 @@ class DownloadDatabase {
     Lyrics? lyrics,
   }) async {
     final db = await database;
+    if (!pending) await _own(db, _songKind, song.id);
     return db.insert('Downloads', {
       'Id': song.id,
       'ServerId': serverId,
@@ -415,6 +564,13 @@ class DownloadDatabase {
       where: 'AlbumId = ? AND ServerId = ?',
       whereArgs: [album.id, serverId],
     );
+    await _own(db, _albumKind, album.id);
+    await db.rawDelete(
+      'DELETE FROM $_owners WHERE ServerId = ? AND UserId = ? AND Kind = ? '
+      'AND ItemId IN (SELECT Id FROM Downloads '
+      'WHERE AlbumId = ? AND ServerId = ?)',
+      [serverId, userId, _songKind, album.id, serverId],
+    );
     return db.insert('Albums', {
       'Id': album.id,
       'ServerId': serverId,
@@ -452,7 +608,13 @@ class DownloadDatabase {
         'PlaylistSongs',
         where: 'PlaylistId = ? AND ServerId = ?',
         whereArgs: [playlist.id, serverId],
-      );
+      )
+      ..insert(_owners, {
+        'ServerId': serverId,
+        'UserId': userId,
+        'Kind': _playlistKind,
+        'ItemId': playlist.id,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
     for (final (position, song) in songs.indexed) {
       batch
         ..insert('PlaylistSongs', {
@@ -466,6 +628,11 @@ class DownloadDatabase {
           {'Pending': 0},
           where: 'Id = ? AND ServerId = ?',
           whereArgs: [song.id, serverId],
+        )
+        ..delete(
+          _owners,
+          where: 'ServerId = ? AND UserId = ? AND Kind = ? AND ItemId = ?',
+          whereArgs: [serverId, userId, _songKind, song.id],
         );
     }
     await batch.commit(noResult: true);
@@ -473,10 +640,11 @@ class DownloadDatabase {
 
   Future<List<DownloadedPlaylist>> getDownloadedPlaylists() async {
     final db = await database;
-    final results = await db.query(
-      'Playlists',
-      where: 'ServerId = ?',
-      whereArgs: [serverId],
+    final results = await db.rawQuery(
+      'SELECT p.* FROM Playlists p JOIN $_owners o '
+      'ON o.ServerId = p.ServerId AND o.ItemId = p.Id '
+      'WHERE p.ServerId = ? AND o.UserId = ? AND o.Kind = ?',
+      [serverId, userId, _playlistKind],
     );
     return results.map(_downloadedPlaylistFromRow).toList();
   }
@@ -507,8 +675,10 @@ class DownloadDatabase {
     return rows.map((row) => row['SongId']! as String).toList();
   }
 
-  Future<void> deleteDownloadedPlaylist(String playlistId) async {
+  Future<bool> deleteDownloadedPlaylist(String playlistId) async {
     final db = await database;
+    await _disown(db, _playlistKind, playlistId);
+    if (await _ownedByAnyone(db, _playlistKind, playlistId)) return false;
     final songIds = await getPlaylistSongIds(playlistId);
 
     final batch = db.batch()
@@ -525,6 +695,7 @@ class DownloadDatabase {
     await batch.commit(noResult: true);
 
     await pruneSongs(songIds);
+    return true;
   }
 
   Future<void> pruneSongs(Iterable<String> songIds) async {
@@ -538,6 +709,7 @@ class DownloadDatabase {
         ),
       )!;
       if (refs > 0) continue;
+      if (await _ownedByAnyone(db, _songKind, songId)) continue;
 
       final songRows = await db.query(
         'Downloads',
@@ -547,38 +719,25 @@ class DownloadDatabase {
       );
       if (songRows.isEmpty) continue;
       final albumId = songRows.first['AlbumId'] as String?;
-      if (albumId != null && await isAlbumDownloaded(albumId)) continue;
+      if (albumId != null && await _albumStored(db, albumId)) continue;
 
-      await deleteDownloadedSong(songId);
+      await _deleteSongFile(db, songId);
     }
   }
 
-  Future<bool> isPlaylistDownloaded(String playlistId) async {
-    final db = await database;
-    final count = Sqflite.firstIntValue(
-      await db.rawQuery(
-        'SELECT COUNT(*) FROM Playlists WHERE Id = ? AND ServerId = ?',
-        [playlistId, serverId],
-      ),
-    );
-    return count! > 0;
-  }
+  Future<bool> isPlaylistDownloaded(String playlistId) =>
+      _owns(_playlistKind, playlistId);
 
   Future<List<DownloadedSong>> getDownloadedSongs([
     String? albumId,
   ]) async {
     final db = await database;
-    final results = (albumId == null)
-        ? await db.query(
-            'Downloads',
-            where: 'ServerId = ?',
-            whereArgs: [serverId],
-          )
-        : await db.query(
-            'Downloads',
-            where: 'AlbumId = ? AND ServerId = ?',
-            whereArgs: [albumId, serverId],
-          );
+    final results = await db.rawQuery(
+      'SELECT d.* FROM Downloads d WHERE d.ServerId = ? '
+      '${albumId == null ? '' : 'AND d.AlbumId = ? '}'
+      'AND ${_visibleTo('d')}',
+      [serverId, ?albumId, ..._userArgs],
+    );
     return _songsFromRows(results);
   }
 
@@ -587,12 +746,17 @@ class DownloadDatabase {
     final results = await db.rawQuery(
       'SELECT d.* FROM Downloads d '
       'WHERE d.ServerId = ? AND d.Pending = 0 '
-      'AND NOT EXISTS (SELECT 1 FROM PlaylistSongs ps '
-      'WHERE ps.SongId = d.Id AND ps.ServerId = d.ServerId) '
-      'AND NOT EXISTS (SELECT 1 FROM Albums a '
-      'WHERE a.Id = d.AlbumId AND a.ServerId = d.ServerId) '
+      'AND EXISTS (SELECT 1 FROM $_owners o WHERE o.ServerId = d.ServerId '
+      "AND o.UserId = ? AND o.Kind = '$_songKind' AND o.ItemId = d.Id) "
+      'AND NOT EXISTS (SELECT 1 FROM PlaylistSongs ps JOIN $_owners o '
+      'ON o.ServerId = ps.ServerId '
+      "AND o.Kind = '$_playlistKind' AND o.ItemId = ps.PlaylistId "
+      'WHERE ps.SongId = d.Id AND ps.ServerId = d.ServerId '
+      'AND o.UserId = ?) '
+      'AND NOT EXISTS (SELECT 1 FROM $_owners o WHERE o.ServerId = d.ServerId '
+      "AND o.UserId = ? AND o.Kind = '$_albumKind' AND o.ItemId = d.AlbumId) "
       'ORDER BY d.DownloadDate DESC',
-      [serverId],
+      [serverId, ..._userArgs],
     );
     return _songsFromRows(results);
   }
@@ -616,24 +780,35 @@ class DownloadDatabase {
 
   Future<List<DownloadedAlbum>> getDownloadedAlbums() async {
     final db = await database;
-    final results = await db.query(
-      'Albums',
-      where: 'ServerId = ?',
-      whereArgs: [serverId],
+    final results = await db.rawQuery(
+      'SELECT a.* FROM Albums a JOIN $_owners o '
+      'ON o.ServerId = a.ServerId AND o.ItemId = a.Id '
+      'WHERE a.ServerId = ? AND o.UserId = ? AND o.Kind = ?',
+      [serverId, userId, _albumKind],
     );
     return results.map(_downloadedAlbumFromRow).toList();
   }
 
   Future<int> deleteDownloadedSong(String id) async {
     final db = await database;
-    final filePath = await getDownloadedSongPath(id);
+    await _disown(db, _songKind, id);
+    final shared = Sqflite.firstIntValue(
+      await db.rawQuery(
+        'SELECT COUNT(*) FROM Downloads d WHERE d.Id = ? AND d.ServerId = ? '
+        'AND ${_usedByOthers('d')}',
+        [id, serverId, ..._userArgs],
+      ),
+    );
+    if (shared! > 0) return 0;
+    return _deleteSongFile(db, id);
+  }
 
+  Future<int> _deleteSongFile(DatabaseExecutor db, String id) async {
+    final filePath = await getDownloadedSongPath(id);
     if (filePath != null) {
-      // Delete file
       final file = File(filePath);
       if (file.existsSync()) await file.delete();
     }
-
     return db.delete(
       'Downloads',
       where: 'Id = ? AND ServerId = ?',
@@ -641,47 +816,32 @@ class DownloadDatabase {
     );
   }
 
-  Future<void> deleteDownloadedAlbum(String albumId) async {
+  Future<bool> deleteDownloadedAlbum(String albumId) async {
     final db = await database;
-    final songs = await getDownloadedSongs(albumId);
-    final files = songs.map((song) => File(song.filePath));
-
-    await Future.wait([
-      // Delete each song file
-      for (final file in files)
-        if (file.existsSync()) file.delete(),
-    ]);
-
-    final batch = db.batch()
-      // Delete the album entry
-      ..delete(
-        'Albums',
-        where: 'Id = ? AND ServerId = ?',
-        whereArgs: [albumId, serverId],
-      )
-      // Delete all songs from this album
-      ..delete(
-        'Downloads',
-        where: 'AlbumId = ? AND ServerId = ?',
-        whereArgs: [albumId, serverId],
-      );
-
-    await batch.commit();
-  }
-
-  Future<bool> isSongDownloaded(String id) async {
-    final db = await database;
-    final count = Sqflite.firstIntValue(
+    await _disown(db, _albumKind, albumId);
+    if (await _ownedByAnyone(db, _albumKind, albumId)) return false;
+    await db.delete(
+      'Albums',
+      where: 'Id = ? AND ServerId = ?',
+      whereArgs: [albumId, serverId],
+    );
+    final rows = await db.query(
+      'Downloads',
+      columns: ['Id'],
+      where: 'AlbumId = ? AND ServerId = ?',
+      whereArgs: [albumId, serverId],
+    );
+    await pruneSongs([for (final row in rows) row['Id']! as String]);
+    final left = Sqflite.firstIntValue(
       await db.rawQuery(
-        'SELECT COUNT(*) FROM Downloads WHERE Id = ? AND ServerId = ?',
-        [id, serverId],
+        'SELECT COUNT(*) FROM Downloads WHERE AlbumId = ? AND ServerId = ?',
+        [albumId, serverId],
       ),
     );
-    return count! > 0;
+    return left == 0;
   }
 
-  Future<bool> isAlbumDownloaded(String albumId) async {
-    final db = await database;
+  Future<bool> _albumStored(DatabaseExecutor db, String albumId) async {
     final count = Sqflite.firstIntValue(
       await db.rawQuery(
         'SELECT COUNT(*) FROM Albums WHERE Id = ? AND ServerId = ?',
@@ -691,19 +851,104 @@ class DownloadDatabase {
     return count! > 0;
   }
 
-  Future<Set<String>> albumIds() => _ids('Albums');
-
-  Future<Set<String>> playlistIds() => _ids('Playlists');
-
-  Future<Set<String>> _ids(String table) async {
+  Future<bool> isSongDownloaded(String id) async {
     final db = await database;
-    final rows = await db.query(
-      table,
+    final count = Sqflite.firstIntValue(
+      await db.rawQuery(
+        'SELECT COUNT(*) FROM Downloads d WHERE d.Id = ? AND d.ServerId = ? '
+        'AND ${_visibleTo('d')}',
+        [id, serverId, ..._userArgs],
+      ),
+    );
+    return count! > 0;
+  }
+
+  Future<bool> isAlbumDownloaded(String albumId) => _owns(_albumKind, albumId);
+
+  Future<Set<String>> albumIds() => _ownedIds(_albumKind);
+
+  Future<Set<String>> playlistIds() => _ownedIds(_playlistKind);
+
+  Future<List<String>> deleteForUser() async {
+    final directories = <String>[];
+    for (final albumId in await _ownedIds(_albumKind)) {
+      if (await deleteDownloadedAlbum(albumId)) directories.add(albumId);
+    }
+    for (final playlistId in await _ownedIds(_playlistKind)) {
+      if (await deleteDownloadedPlaylist(playlistId)) {
+        directories.add(playlistId);
+      }
+    }
+    for (final songId in await _ownedIds(_songKind)) {
+      await deleteDownloadedSong(songId);
+    }
+    final db = await database;
+    await db.delete(
+      _owners,
+      where: 'ServerId = ? AND UserId = ?',
+      whereArgs: [serverId, userId],
+    );
+    return directories;
+  }
+
+  Future<List<String>> deleteServerDownloads() async {
+    final db = await database;
+    final directories = <String>{
+      for (final table in const ['Albums', 'Playlists'])
+        for (final row in await db.query(
+          table,
+          columns: ['Id'],
+          where: 'ServerId = ?',
+          whereArgs: [serverId],
+        ))
+          row['Id']! as String,
+      for (final row in await db.query(
+        'Downloads',
+        columns: ['AlbumId'],
+        distinct: true,
+        where: 'ServerId = ? AND AlbumId IS NOT NULL',
+        whereArgs: [serverId],
+      ))
+        row['AlbumId']! as String,
+    };
+    final songs = await db.query(
+      'Downloads',
       columns: ['Id'],
       where: 'ServerId = ?',
       whereArgs: [serverId],
     );
-    return {for (final row in rows) row['Id']! as String};
+    for (final row in songs) {
+      await _deleteSongFile(db, row['Id']! as String);
+    }
+    for (final table in const ['Albums', 'Playlists', 'PlaylistSongs']) {
+      await db.delete(table, where: 'ServerId = ?', whereArgs: [serverId]);
+    }
+    await db.delete(_owners, where: 'ServerId = ?', whereArgs: [serverId]);
+    return directories.toList();
+  }
+
+  Future<DownloadSummary> removableDownloads({
+    required bool wholeServer,
+  }) async {
+    final db = await database;
+    final rows = wholeServer
+        ? await db.rawQuery(
+            'SELECT COUNT(*) AS Songs, COALESCE(SUM(SizeInBytes), 0) AS Bytes '
+            'FROM Downloads WHERE ServerId = ?',
+            [serverId],
+          )
+        : await db.rawQuery(
+            'SELECT COUNT(*) AS Songs, '
+            'COALESCE(SUM(d.SizeInBytes), 0) AS Bytes '
+            'FROM Downloads d WHERE d.ServerId = ? '
+            'AND ${_visibleTo('d')} AND NOT ${_usedByOthers('d')}',
+            [serverId, ..._userArgs, ..._userArgs],
+          );
+    final row = rows.first;
+    return (
+      songs: (row['Songs'] as int?) ?? 0,
+      bytes: (row['Bytes'] as int?) ?? 0,
+    );
   }
 
   Future<Set<String>> downloadedAlbumIds() async {

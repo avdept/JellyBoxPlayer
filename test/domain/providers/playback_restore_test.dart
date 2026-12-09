@@ -21,7 +21,12 @@ import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
 import 'package:jplayer/src/domain/playback/upnp_playback_target.dart';
 import 'package:jplayer/src/domain/providers/pending_media_play_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/data/backend/server_type.dart';
+import 'package:jplayer/src/data/storages/account_store.dart';
+import 'package:jplayer/src/domain/providers/current_user_provider.dart';
+import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/current_account_user_id_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' hide equals;
@@ -188,6 +193,7 @@ void main() {
       ],
     );
     container.read(currentServerIdProvider.notifier).state = 'srv';
+    container.read(currentAccountUserIdProvider.notifier).state = 'user';
     addTearDown(() async {
       await container.read(playbackProvider.notifier).clear();
       container.dispose();
@@ -203,6 +209,7 @@ void main() {
     List<String>? unshuffledOrder,
   }) => PlaybackStorage().save(
     serverId: serverId,
+    userId: 'user',
     songs: queue ?? songs,
     album: album,
     songId: 'b',
@@ -321,7 +328,57 @@ void main() {
 
     expect(restored, isFalse);
     expect(target.loads, isEmpty);
-    expect((await PlaybackStorage().load('other'))?.songId, 'b');
+    expect((await PlaybackStorage().load('other', 'user'))?.songId, 'b');
+  });
+
+  test(
+    "- a second person on the server does not get the first one's queue",
+    () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'pb_songs.srv',
+        jsonEncode(songs.map((s) => s.toJson()).toList()),
+      );
+      await prefs.setString('pb_album.srv', jsonEncode(album.toJson()));
+      await prefs.setString('pb_song_id.srv', 'b');
+      final container = containerWith(pendingPress: false);
+      container.read(accountsProvider.notifier).state = const [
+        ServerAccount(
+          serverId: 'srv',
+          serverType: ServerType.jellyfin,
+          url: 'http://srv',
+          userId: 'other-user',
+          token: 't1',
+        ),
+        ServerAccount(
+          serverId: 'srv',
+          serverType: ServerType.jellyfin,
+          url: 'http://srv',
+          userId: 'user',
+          token: 't2',
+        ),
+      ];
+
+      final restored = await container
+          .read(playbackProvider.notifier)
+          .tryRestore();
+
+      expect(restored, isFalse);
+      expect(prefs.getString('pb_song_id.srv'), 'b');
+    },
+  );
+
+  test('- restores the queue of the account being opened', () async {
+    await saveQueue();
+    final container = containerWith(pendingPress: false);
+
+    final restored = await container
+        .read(playbackProvider.notifier)
+        .tryRestore();
+
+    expect(restored, isTrue);
+    expect(container.read(currentUserProvider), isNull);
+    expect(target.loads, hasLength(1));
   });
 
   test('- adopts a pre-multi-server snapshot for the active server', () async {
@@ -334,32 +391,33 @@ void main() {
     await prefs.setString('pb_song_id', 'b');
     await prefs.setInt('pb_position_ms', 90000);
 
-    final snapshot = await PlaybackStorage().load('srv');
+    final snapshot = await PlaybackStorage().load('srv', 'user');
 
     expect(snapshot?.songId, 'b');
     expect(snapshot?.positionMs, 90000);
     expect(snapshot?.shuffle, isFalse);
     expect(prefs.getString('pb_songs'), isNull);
-    expect(await PlaybackStorage().load('other'), isNull);
+    expect(await PlaybackStorage().load('other', 'user'), isNull);
   });
 
   test('- each server keeps its own snapshot', () async {
     await saveQueue();
     await PlaybackStorage().save(
       serverId: 'other',
+      userId: 'user',
       songs: [songs.first],
       album: album,
       songId: 'a',
       positionMs: 1000,
     );
 
-    expect((await PlaybackStorage().load('srv'))?.songId, 'b');
-    expect((await PlaybackStorage().load('other'))?.songId, 'a');
+    expect((await PlaybackStorage().load('srv', 'user'))?.songId, 'b');
+    expect((await PlaybackStorage().load('other', 'user'))?.songId, 'a');
 
-    await PlaybackStorage().clear('other');
+    await PlaybackStorage().clear('other', 'user');
 
-    expect(await PlaybackStorage().load('other'), isNull);
-    expect((await PlaybackStorage().load('srv'))?.songId, 'b');
+    expect(await PlaybackStorage().load('other', 'user'), isNull);
+    expect((await PlaybackStorage().load('srv', 'user'))?.songId, 'b');
   });
 
   test('- restores shuffle and the order it goes back to', () async {
@@ -380,7 +438,7 @@ void main() {
       container.read(playbackProvider).songs.map((s) => s.id),
       ['b', 'c', 'a'],
     );
-    final saved = await PlaybackStorage().load('srv');
+    final saved = await PlaybackStorage().load('srv', 'user');
     expect(saved?.shuffle, isTrue);
     expect(saved?.unshuffledOrder, ['a', 'b', 'c']);
 
@@ -392,7 +450,7 @@ void main() {
       ['a', 'b', 'c'],
     );
     expect(container.read(playbackProvider).currentMediaIndex, 1);
-    expect((await PlaybackStorage().load('srv'))?.shuffle, isFalse);
+    expect((await PlaybackStorage().load('srv', 'user'))?.shuffle, isFalse);
   });
 
   test('- saves only the position until the queue changes', () async {
@@ -401,11 +459,11 @@ void main() {
 
     await playback.play(songs.first, songs, album);
     await pumpEventQueue();
-    expect((await PlaybackStorage().load('srv'))?.songs, hasLength(3));
+    expect((await PlaybackStorage().load('srv', 'user'))?.songs, hasLength(3));
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      'pb_songs.srv',
+      'pb_songs.srv.user',
       jsonEncode([songs.first.toJson()]),
     );
 
@@ -418,7 +476,7 @@ void main() {
     );
     await pumpEventQueue();
 
-    var saved = await PlaybackStorage().load('srv');
+    var saved = await PlaybackStorage().load('srv', 'user');
     expect(saved?.songs, hasLength(1));
     expect(saved?.songId, 'b');
 
@@ -432,7 +490,7 @@ void main() {
     );
     await pumpEventQueue();
 
-    saved = await PlaybackStorage().load('srv');
+    saved = await PlaybackStorage().load('srv', 'user');
     expect(saved?.songs.map((s) => s.name), ['song a', 'song b', 'renamed']);
     expect(saved?.songId, 'c');
   });
@@ -482,13 +540,13 @@ void main() {
 
       await playback.play(songs.first, songs, album, sourceId: 'album');
       await pumpEventQueue();
-      expect((await PlaybackStorage().load('srv'))?.sourceId, 'album');
+      expect((await PlaybackStorage().load('srv', 'user'))?.sourceId, 'album');
 
       await playback.play(songs.last, songs, album);
 
       expect(container.read(playbackProvider).sourceId, isNull);
       await pumpEventQueue();
-      expect((await PlaybackStorage().load('srv'))?.sourceId, isNull);
+      expect((await PlaybackStorage().load('srv', 'user'))?.sourceId, isNull);
     },
   );
 
@@ -567,7 +625,13 @@ void main() {
       when(transport.positionInfo).thenAnswer(
         (_) async => const AvPositionInfo(position: Duration(seconds: 95)),
       );
-      when(() => castResume.find(any())).thenAnswer((_) async => null);
+      when(
+        () => castResume.find(
+          any(),
+          any(),
+          adoptLegacy: any(named: 'adoptLegacy'),
+        ),
+      ).thenAnswer((_) async => null);
       when(
         () => client.resolveStreamSource(
           any(),
@@ -590,7 +654,13 @@ void main() {
       Duration position = const Duration(seconds: 95),
       bool playing = true,
     }) {
-      when(() => castResume.find('srv')).thenAnswer(
+      when(
+        () => castResume.find(
+          'srv',
+          'user',
+          adoptLegacy: any(named: 'adoptLegacy'),
+        ),
+      ).thenAnswer(
         (_) async => ResumableCastSession(
           renderer: renderer(),
           playing: playing,
@@ -715,7 +785,13 @@ void main() {
           .tryRestore();
 
       expect(restored, isTrue);
-      verifyNever(() => castResume.find(any()));
+      verifyNever(
+        () => castResume.find(
+          any(),
+          any(),
+          adoptLegacy: any(named: 'adoptLegacy'),
+        ),
+      );
       expect(target.loads, hasLength(1));
     });
   });

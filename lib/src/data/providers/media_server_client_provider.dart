@@ -22,3 +22,9 @@ final mediaServerClientProvider = Provider<MediaServerClient>((ref) {
     deviceId: deviceId,
   );
 });
+
+final hasServerSessionProvider = Provider<bool>(
+  (ref) =>
+      (ref.watch(baseUrlProvider) ?? '').isNotEmpty &&
+      ref.watch(currentUserProvider) != null,
+);

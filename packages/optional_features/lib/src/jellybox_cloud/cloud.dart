@@ -78,7 +78,7 @@ class JellyboxCloud<S> {
     required String password,
   }) async => false;
 
-  Future<void> signOut() async {}
+  Future<void> signOut({bool revoke = true}) async {}
 
   Future<bool> linkDevice({
     required String address,
@@ -88,6 +88,8 @@ class JellyboxCloud<S> {
   void cancelDeviceLink() {}
 
   Future<String?> approveDevice(String code) async => null;
+
+  Future<void> reloadAccount({String? benchUrl}) async {}
 
   void forgetAccount() {}
 

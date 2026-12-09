@@ -28,11 +28,30 @@ class _JellyboxCloudConnectFormState
   final _password = TextEditingController();
   late final TextEditingController _address;
   var _submitting = false;
+  var _otherLinks = const <ProfileLink>[];
 
   @override
   void initState() {
     super.initState();
     _address = TextEditingController(text: ref.read(conductorUrlProvider));
+    unawaited(_loadOtherLinks());
+  }
+
+  Future<void> _loadOtherLinks() async {
+    final links = await ref.read(cloudProvider.notifier).otherProfileLinks();
+    if (mounted) setState(() => _otherLinks = links);
+  }
+
+  Future<void> _continueAs(ProfileLink link) async {
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    await ref.read(cloudProvider.notifier).continueAs(link);
+    if (!mounted) return;
+    if (ref.read(cloudProvider).account != null) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() => _submitting = false);
   }
 
   @override
@@ -143,6 +162,16 @@ class _JellyboxCloudConnectFormState
               style: TextStyle(fontSize: 14, color: muted),
             ),
             const SizedBox(height: 16),
+            for (final link in _otherLinks) ...[
+              OutlinedButton(
+                onPressed: _submitting
+                    ? null
+                    : () => unawaited(_continueAs(link)),
+                child: Text('Continue as ${link.account.email}'),
+              ),
+              const SizedBox(height: 8),
+            ],
+            if (_otherLinks.isNotEmpty) const SizedBox(height: 8),
             if (kDebugMode) ...[
               LabeledTextField(
                 controller: _address,

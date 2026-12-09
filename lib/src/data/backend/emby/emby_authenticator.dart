@@ -1,13 +1,13 @@
-import 'package:dio/dio.dart';
 import 'package:jplayer/src/data/api/api.dart';
 import 'package:jplayer/src/data/backend/mediabrowser_authenticator.dart';
 import 'package:jplayer/src/data/dto/dto.dart';
 import 'package:jplayer/src/data/params/params.dart';
 
 class EmbyAuthenticator extends MediaBrowserAuthenticator {
-  const EmbyAuthenticator(this._client);
+  const EmbyAuthenticator(super.dio);
 
-  final Dio _client;
+  @override
+  String userImagePath(String userId) => '/Users/$userId/Images/Primary';
 
   @override
   Future<SignInResultDTO> authenticate(
@@ -15,7 +15,7 @@ class EmbyAuthenticator extends MediaBrowserAuthenticator {
     required String serverUrl,
   }) async {
     final response = await EmbyApi(
-      _client,
+      dio,
       baseUrl: serverUrl,
     ).signIn(credentials: credentials);
     return response.data;

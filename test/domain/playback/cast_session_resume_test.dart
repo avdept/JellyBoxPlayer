@@ -49,6 +49,7 @@ void main() {
 
   Future<void> saveSession() => CastSessionStorage().save(
     serverId: 'srv',
+    userId: 'user',
     session: CastSession(
       udn: 'uuid:kef',
       location: location,
@@ -124,22 +125,22 @@ void main() {
     );
     await saveSession();
 
-    final session = await resume.find('srv');
+    final session = await resume.find('srv', 'user');
 
     expect(session?.renderer.id, living.id);
   });
 
   test('- returns nothing without a saved session', () async {
-    expect(await resume.find('srv'), isNull);
+    expect(await resume.find('srv', 'user'), isNull);
     verifyNever(() => controlPoint.describe(any()));
   });
 
   test("- leaves another server's session alone", () async {
     await saveSession();
 
-    expect(await resume.find('other'), isNull);
+    expect(await resume.find('other', 'user'), isNull);
     verifyNever(() => controlPoint.describe(any()));
-    expect(await CastSessionStorage().load('srv'), isNotNull);
+    expect(await CastSessionStorage().load('srv', 'user'), isNotNull);
   });
 
   test('- finds the renderer still playing and keeps the session', () async {
@@ -150,14 +151,14 @@ void main() {
       position: const Duration(seconds: 42),
     );
 
-    final session = await resume.find('srv');
+    final session = await resume.find('srv', 'user');
 
     expect(session, isNotNull);
     expect(session!.playing, isTrue);
     expect(session.trackUri.path, '/Audio/song-1/universal');
     expect(session.position, const Duration(seconds: 42));
     expect(session.renderer.id, 'uuid:kef');
-    expect(await CastSessionStorage().load('srv'), isNotNull);
+    expect(await CastSessionStorage().load('srv', 'user'), isNotNull);
   });
 
   test('- reports a paused renderer as paused', () async {
@@ -167,7 +168,7 @@ void main() {
       trackUri: 'http://192.168.0.9:8096/Audio/song-1/universal',
     );
 
-    final session = await resume.find('srv');
+    final session = await resume.find('srv', 'user');
 
     expect(session, isNotNull);
     expect(session!.playing, isFalse);
@@ -177,16 +178,16 @@ void main() {
     await saveSession();
     deviceReports(AvTransportState.stopped);
 
-    expect(await resume.find('srv'), isNull);
-    expect(await CastSessionStorage().load('srv'), isNull);
+    expect(await resume.find('srv', 'user'), isNull);
+    expect(await CastSessionStorage().load('srv', 'user'), isNull);
   });
 
   test('- drops the session when the renderer plays nothing', () async {
     await saveSession();
     deviceReports(AvTransportState.playing);
 
-    expect(await resume.find('srv'), isNull);
-    expect(await CastSessionStorage().load('srv'), isNull);
+    expect(await resume.find('srv', 'user'), isNull);
+    expect(await CastSessionStorage().load('srv', 'user'), isNull);
   });
 
   test('- searches the network when the saved address answers as a '
@@ -205,7 +206,7 @@ void main() {
       trackUri: 'http://192.168.0.9:8096/Audio/song-1/universal',
     );
 
-    final session = await resume.find('srv');
+    final session = await resume.find('srv', 'user');
 
     expect(session, isNotNull);
     expect(session!.renderer.id, 'uuid:kef');
@@ -215,15 +216,15 @@ void main() {
     await saveSession();
     when(() => controlPoint.describe(location)).thenAnswer((_) async => null);
 
-    expect(await resume.find('srv'), isNull);
-    expect(await CastSessionStorage().load('srv'), isNull);
+    expect(await resume.find('srv', 'user'), isNull);
+    expect(await CastSessionStorage().load('srv', 'user'), isNull);
   });
 
   test('- drops the session when probing the renderer fails', () async {
     await saveSession();
     when(transport.transportInfo).thenThrow(StateError('no route'));
 
-    expect(await resume.find('srv'), isNull);
-    expect(await CastSessionStorage().load('srv'), isNull);
+    expect(await resume.find('srv', 'user'), isNull);
+    expect(await CastSessionStorage().load('srv', 'user'), isNull);
   });
 }

@@ -87,6 +87,17 @@ class PinsDatabase {
     await db.delete(_table, where: 'ServerId = ?', whereArgs: [_serverId]);
   }
 
+  Future<void> deleteForUser() async {
+    final userId = this.userId;
+    if (userId == null) return;
+    final db = await _database;
+    await db.delete(
+      _table,
+      where: 'ServerId = ? AND UserId = ?',
+      whereArgs: [_serverId, userId],
+    );
+  }
+
   static PinnedItem _pinFromRow(Map<String, Object?> row) {
     final imageUrl = row['ImageUrl'] as String?;
     return (

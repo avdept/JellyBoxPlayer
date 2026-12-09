@@ -23,6 +23,7 @@ import 'package:jplayer/src/domain/providers/pending_media_play_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/current_account_user_id_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' hide equals;
@@ -203,6 +204,7 @@ void main() {
       ],
     );
     container.read(currentServerIdProvider.notifier).state = 'srv';
+    container.read(currentAccountUserIdProvider.notifier).state = 'user';
     addTearDown(() async {
       await container.read(playbackProvider.notifier).clear();
       container.dispose();
@@ -406,7 +408,7 @@ void main() {
       await pumpEventQueue();
       expect(container.read(playbackProvider).songs, hasLength(5));
       expect(
-        (await PlaybackStorage().load('srv'))?.setSongIds,
+        (await PlaybackStorage().load('srv', 'user'))?.setSongIds,
         unorderedEquals(['a', 'b', 'c']),
       );
 
@@ -449,6 +451,7 @@ void main() {
     ));
     await PlaybackStorage().save(
       serverId: 'srv',
+      userId: 'user',
       songs: [...songs, mix],
       album: album,
       songId: 'c',
@@ -488,6 +491,7 @@ void main() {
     ));
     await PlaybackStorage().save(
       serverId: 'srv',
+      userId: 'user',
       songs: songs,
       album: album,
       songId: 'b',

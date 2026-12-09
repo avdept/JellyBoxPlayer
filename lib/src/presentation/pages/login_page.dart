@@ -20,9 +20,18 @@ import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({this.addingServer = false, super.key});
+  const LoginPage({
+    this.addingServer = false,
+    this.serverUrl,
+    this.userName,
+    this.newProfile = false,
+    super.key,
+  });
 
   final bool addingServer;
+  final String? serverUrl;
+  final String? userName;
+  final bool newProfile;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() => LoginPageState();
@@ -47,6 +56,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
   DiscoveredServer? _selectedServer;
   bool _manualEntry = false;
   bool _submitting = false;
+  late final AuthNotifier _auth;
 
   TextEditingController get serverUrlController => _serverUrlInputController;
   TextEditingController get loginController => _emailInputController;
@@ -64,8 +74,20 @@ class LoginPageState extends ConsumerState<LoginPage> {
   @override
   void initState() {
     super.initState();
+    _auth = ref.read(authProvider.notifier)..addsProfile = widget.newProfile;
+    final serverUrl = widget.serverUrl;
+    if (serverUrl != null) {
+      _manualEntry = true;
+      _mode = ServerUrlFieldMode.manual;
+      _serverUrlInputController.text = serverUrl;
+      _emailInputController.text = widget.userName ?? '';
+    }
     _serverUrlFocusNode.addListener(_onServerUrlFocusChange);
     _serverUrlInputController.addListener(_onServerUrlChanged);
+    if (serverUrl != null) {
+      unawaited(_probeServer());
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(ref.read(serverDiscoveryProvider.notifier).scan());
     });
@@ -82,6 +104,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   void dispose() {
+    _auth.addsProfile = false;
     _serverUrlFocusNode
       ..removeListener(_onServerUrlFocusChange)
       ..dispose();
@@ -240,7 +263,11 @@ class LoginPageState extends ConsumerState<LoginPage> {
       builder: (context) => QuickConnectDialog(code: request.code),
     );
     if (!mounted) return;
-    if (result == null || result == AuthNotifier.quickConnectCancelled) return;
+    if (result == null) {
+      if (widget.addingServer) context.go('/');
+      return;
+    }
+    if (result == AuthNotifier.quickConnectCancelled) return;
     setState(() => error = result);
   }
 
@@ -387,9 +414,9 @@ class LoginPageState extends ConsumerState<LoginPage> {
                       _signInButton(),
                       if (widget.addingServer) ...[
                         const SizedBox(height: 12),
-                        TextButton(
+                        UnderlineTextButton(
+                          label: 'Cancel',
                           onPressed: context.pop,
-                          child: const Text('Cancel'),
                         ),
                       ] else ...[
                         ?_savedServers(),
@@ -431,7 +458,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
 
   void _useSavedServer(ServerAccount account) {
     if (!account.needsReauth) {
-      unawaited(ref.read(authProvider.notifier).switchTo(account.serverId));
+      unawaited(ref.read(authProvider.notifier).switchTo(account.key));
       return;
     }
     _startManualEntry();

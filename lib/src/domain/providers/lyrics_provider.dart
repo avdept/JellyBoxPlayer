@@ -18,7 +18,8 @@ final lrclibClientProvider = Provider<LrclibClient>(
 
 final lyricsSourcesProvider = Provider<List<LyricsSource>>(
   (ref) => [
-    if (ref.watch(serverCapabilitiesProvider).lyrics)
+    if (ref.watch(hasServerSessionProvider) &&
+        ref.watch(serverCapabilitiesProvider).lyrics)
       ServerLyricsSource(ref.watch(mediaServerClientProvider)),
     if (ref.watch(settingProvider(AppSetting.lrclibLyrics)))
       LrclibLyricsSource(ref.watch(lrclibClientProvider)),

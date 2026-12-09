@@ -38,6 +38,7 @@ import 'package:jplayer/src/presentation/widgets/volume_hud.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
 import 'package:jplayer/src/providers/player_provider.dart';
+import 'package:jplayer/src/providers/profile_gate_provider.dart';
 import 'package:jplayer/src/screen_factory.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -80,6 +81,7 @@ class _AppState extends ConsumerState<App>
   final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
   final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
   final _authState = ValueNotifier<bool?>(null);
+  final _profilePending = ValueNotifier<bool>(false);
   LibraryItem? _selectedLibrary;
   Timer? _resizeTimer;
   Timer? _moveTimer;
@@ -93,6 +95,7 @@ class _AppState extends ConsumerState<App>
     MediaKeyHandler.initialize(ref);
     final auth = ref.read(authProvider);
     _authState.value = auth.hasError ? false : auth.valueOrNull;
+    _profilePending.value = ref.read(profilePickerPendingProvider);
     _selectedLibrary = ref.read(currentLibraryProvider).valueOrNull;
     if (_selectedLibrary != null) {
       _maybeRestorePlayback();
@@ -237,6 +240,11 @@ class _AppState extends ConsumerState<App>
           path: Routes.addServer.path,
           name: Routes.addServer.name,
           pageBuilder: widget.screenFactory.addServerPage,
+        ),
+        GoRoute(
+          path: Routes.profiles.path,
+          name: Routes.profiles.name,
+          pageBuilder: widget.screenFactory.profilesPage,
         ),
         GoRoute(
           path: Routes.library.path,
@@ -429,6 +437,12 @@ class _AppState extends ConsumerState<App>
         final loginRoute = Routes.login.path;
         if (authenticated == null) return '/'; // If auth state is unknown
         if (!authenticated && location != loginRoute) return loginRoute;
+        if (authenticated &&
+            _profilePending.value &&
+            location != Routes.profiles.path &&
+            location != Routes.addServer.path) {
+          return Routes.profiles.path;
+        }
         if (authenticated && (location == loginRoute || location == '/')) {
           final initialRoute = widget.initialRoute ?? '/';
           if (initialRoute != '/' && initialRoute != loginRoute) {
@@ -445,7 +459,7 @@ class _AppState extends ConsumerState<App>
 
         return null;
       },
-      refreshListenable: _authState,
+      refreshListenable: Listenable.merge([_authState, _profilePending]),
     );
   }
 
@@ -459,6 +473,10 @@ class _AppState extends ConsumerState<App>
           _authState.value = next.value;
         }
       })
+      ..listen(
+        profilePickerPendingProvider,
+        (_, pending) => _profilePending.value = pending,
+      )
       ..listen(currentLibraryProvider, (previous, next) {
         _selectedLibrary = next.valueOrNull;
         if (next.valueOrNull != null) {
@@ -533,6 +551,7 @@ class _AppState extends ConsumerState<App>
     _resizeTimer?.cancel();
     _moveTimer?.cancel();
     _authState.dispose();
+    _profilePending.dispose();
     super.dispose();
   }
 }

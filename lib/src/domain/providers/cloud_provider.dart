@@ -9,6 +9,7 @@ import 'package:jplayer/src/config/constants.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/data/cloud/cloud_host_adapter.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/storages/profile_secrets.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/playback/play_request.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
@@ -65,6 +66,8 @@ final deviceNameProvider = Provider<String>((ref) {
   return trimmed.isEmpty ? continuityDeviceName() : trimmed;
 });
 
+typedef ProfileLink = ({String stored, ContinuityAccount account});
+
 final cloudProvider = StateNotifierProvider<CloudNotifier, CloudState>((ref) {
   final notifier = CloudNotifier(ref);
   ref.onDispose(notifier.shutdown);
@@ -93,12 +96,11 @@ class CloudNotifier extends StateNotifier<CloudState> {
     _ref
       ..listen(conductorUrlProvider, (_, _) => unawaited(_refresh()))
       ..listen(deviceNameProvider, (_, _) => unawaited(_refresh()))
-      ..listen(currentUserProvider, (_, next) {
-        if (next == null && _ref.read(accountsProvider).isEmpty) {
-          _cloud.forgetAccount();
-        }
-        unawaited(_refresh());
-      })
+      ..listen(
+        activeProfileIdProvider,
+        (_, _) => unawaited(_cloud.reloadAccount(benchUrl: _benchUrl())),
+      )
+      ..listen(currentUserProvider, (_, _) => unawaited(_refresh()))
       ..listen(appSettingsProvider, (_, _) => track(const {'k': 'settings'}))
       ..listen(
         playHistoryChangedProvider,
@@ -165,7 +167,43 @@ class CloudNotifier extends StateNotifier<CloudState> {
     return signedIn;
   }
 
-  Future<void> signOut() => _cloud.signOut();
+  Future<void> signOut() async {
+    final token = state.account?.token;
+    final shared =
+        token != null &&
+        (await otherProfileLinks()).any((link) => link.account.token == token);
+    await _cloud.signOut(revoke: !shared);
+  }
+
+  Future<List<ProfileLink>> otherProfileLinks() async {
+    final active = _ref.read(activeProfileIdProvider);
+    final stored = await ProfileSecrets.storedLinkAccounts(
+      _ref.read(secureStorageProvider),
+      [
+        for (final profile in _ref.read(profilesProvider))
+          if (profile.id != active) profile.id,
+      ],
+    );
+    final links = <ProfileLink>[];
+    for (final raw in stored) {
+      final account = ContinuityAccount.decode(raw);
+      if (account == null) continue;
+      if (links.any(
+        (link) =>
+            link.account.userId == account.userId &&
+            link.account.serverUrl == account.serverUrl,
+      )) {
+        continue;
+      }
+      links.add((stored: raw, account: account));
+    }
+    return links;
+  }
+
+  Future<void> continueAs(ProfileLink link) async {
+    await _host.writeSecret(JellyboxCloud.accountStorageKey, link.stored);
+    await _cloud.reloadAccount(benchUrl: _benchUrl());
+  }
 
   Future<bool> linkDevice({
     required String address,

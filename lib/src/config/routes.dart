@@ -5,6 +5,7 @@ enum Routes {
   login('/login'),
   addServer('/add-server'),
   library('/library'),
+  profiles('/profiles'),
   settings('/settings'),
   settingsSection('section/:section'),
   downloads('/downloads'),

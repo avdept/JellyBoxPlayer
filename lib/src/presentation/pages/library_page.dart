@@ -4,14 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
-import 'package:jplayer/src/providers/accounts_provider.dart';
-import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 class LibraryPage extends ConsumerStatefulWidget {
@@ -86,24 +83,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             navigationBar: PageNavigationBar(
               height: _device.isMobile ? 48 : 100,
               horizontalPadding: _device.isMobile ? 16 : 30,
-              child: Row(
-                children: [
-                  CircleAvatar(radius: _device.isDesktop ? 22.5 : 13),
-                  const SizedBox(width: 10),
-                  _titleText(),
-                  const Spacer(),
-                  _searchButton(),
-                  if (ref.watch(accountsProvider).length > 1)
-                    TextButton(
-                      onPressed: () => unawaited(showServerSwitcher(context)),
-                      child: const Text('Switch server'),
-                    ),
-                  TextButton(
-                    onPressed: ref.read(authProvider.notifier).logout,
-                    child: const Text('Logout'),
-                  ),
-                ],
-              ),
+              child: Row(children: [_titleText()]),
             ),
             contentPadding: EdgeInsets.only(
               left: _device.isMobile ? 16 : 30,
@@ -114,18 +94,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               if (libraries.isEmpty)
                 _noLibrariesMessage()
               else
-                SliverPadding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: _device.isMobile ? 16 : 30,
+                SliverGrid.builder(
+                  gridDelegate: _gridDelegate,
+                  itemBuilder: (context, index) => LibraryView(
+                    library: choices[index],
+                    onTap: () => _onLibraryTap(choices[index]),
                   ),
-                  sliver: SliverGrid.builder(
-                    gridDelegate: _gridDelegate,
-                    itemBuilder: (context, index) => LibraryView(
-                      library: choices[index],
-                      onTap: () => _onLibraryTap(choices[index]),
-                    ),
-                    itemCount: choices.length,
-                  ),
+                  itemCount: choices.length,
                 ),
             ],
           ),
@@ -180,7 +155,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         )
       : const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 1,
-          mainAxisExtent: 250,
+          mainAxisSpacing: 13,
+          childAspectRatio: 370 / 255,
         );
 
   Widget _loadingScaffold() => Scaffold(
@@ -210,10 +186,5 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       fontWeight: FontWeight.w600,
       height: 1.2,
     ),
-  );
-
-  Widget _searchButton() => IconButton(
-    onPressed: () {},
-    icon: const Icon(JPlayer.search),
   );
 }

@@ -64,6 +64,7 @@ void main() {
   }) => createProviderContainer(
     overrides: [
       mediaServerClientProvider.overrideWithValue(mockClient),
+      hasServerSessionProvider.overrideWithValue(true),
       remoteRendererProvider.overrideWithValue(null),
       playbackProvider.overrideWith(
         (_) => playback ?? FakePlaybackNotifier(PlaybackState.initial()),

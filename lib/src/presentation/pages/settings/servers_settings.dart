@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
+import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
@@ -21,6 +23,22 @@ class ServersSettings extends ConsumerWidget {
       children: [
         const SettingsGroupHeader('Accounts'),
         const ServerAccountList(),
+        const SettingCheckbox(
+          setting: AppSetting.multiUser,
+          label: 'Enable multi-user usage',
+        ),
+        if (ref.watch(settingProvider(AppSetting.multiUser))) ...[
+          const SettingCheckbox(
+            setting: AppSetting.loginToLastProfile,
+            label: 'Login to last profile',
+          ),
+          TextButton.icon(
+            onPressed: () => context.go(Routes.profiles.path),
+            style: settingsButtonStyle(),
+            icon: const Icon(Icons.people_outline),
+            label: const Text("Who's listening?"),
+          ),
+        ],
         const SettingsGroupHeader('Addresses'),
         const ServerAddressSettings(),
         const SettingsGroupHeader('Libraries'),

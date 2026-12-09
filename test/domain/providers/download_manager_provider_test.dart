@@ -476,7 +476,7 @@ void main() {
     test('- deletes an album and announces the change', () async {
       when(
         () => database.deleteDownloadedAlbum(mockAlbum.id),
-      ).thenAnswer((_) async {});
+      ).thenAnswer((_) async => true);
 
       await manager().deleteAlbum(mockAlbum.id);
 
@@ -598,7 +598,7 @@ void main() {
       );
       when(
         () => database.deleteDownloadedPlaylist(any()),
-      ).thenAnswer((_) async {});
+      ).thenAnswer((_) async => true);
       when(
         () => service.downloadSong(
           first,
@@ -655,7 +655,7 @@ void main() {
       );
       when(
         () => database.deleteDownloadedPlaylist(any()),
-      ).thenAnswer((_) async {});
+      ).thenAnswer((_) async => true);
       when(
         () => service.downloadSong(
           first,
