@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:jplayer/src/core/window/close_behavior.dart';
 
 enum SettingsSection {
+  general('General', Icons.settings_outlined),
   servers('Servers', Icons.dns_outlined),
   connection('Connection', Icons.wifi),
   home('Home', Icons.home_outlined),
@@ -15,7 +17,13 @@ enum SettingsSection {
   final String title;
   final IconData icon;
 
+  static List<SettingsSection> get visible => [
+    for (final section in values)
+      if (section != general || CloseBehavior.supported) section,
+  ];
+
   String summary({required bool mobile}) => switch (this) {
+    general => 'Closing the window',
     servers => 'Accounts and addresses',
     connection => 'Jellybox Link, streaming quality, cache, downloads',
     home => 'Rows and pins on the home page',
@@ -27,5 +35,5 @@ enum SettingsSection {
   };
 
   static SettingsSection? byName(String? name) =>
-      name == null ? null : values.asNameMap()[name];
+      name == null ? null : visible.asNameMap()[name];
 }

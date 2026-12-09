@@ -95,6 +95,7 @@ dependencies:
   web_socket_channel: ^3.0.3
   flutter_volume_controller: ^2.0.2
   video_player: ^2.14.1
+  tray_manager: ^0.5.3
 
 dev_dependencies:
   flutter_test:
@@ -128,6 +129,7 @@ flutter:
     - assets/db/migrations/
     - assets/icons/
     - assets/images/
+    - assets/tray/
 
   shaders:
     - shaders/studio_aurora.frag

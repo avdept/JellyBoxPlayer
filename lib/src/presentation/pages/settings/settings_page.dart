@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/presentation/pages/settings/about_settings.dart';
 import 'package:jplayer/src/presentation/pages/settings/connection_settings.dart';
+import 'package:jplayer/src/presentation/pages/settings/general_settings.dart';
 import 'package:jplayer/src/presentation/pages/settings/home_settings.dart';
 import 'package:jplayer/src/presentation/pages/settings/integrations_settings.dart';
 import 'package:jplayer/src/presentation/pages/settings/interface_settings.dart';
@@ -16,6 +17,7 @@ import 'package:jplayer/src/presentation/widgets/widgets.dart';
 export 'settings_section.dart';
 
 Widget settingsSectionBody(SettingsSection section) => switch (section) {
+  SettingsSection.general => const GeneralSettings(),
   SettingsSection.servers => const ServersSettings(),
   SettingsSection.connection => const ConnectionSettings(),
   SettingsSection.home => const HomeSettings(),
@@ -34,7 +36,7 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  SettingsSection _selected = SettingsSection.servers;
+  SettingsSection _selected = SettingsSection.visible.first;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +96,7 @@ class _SettingsPageState extends State<SettingsPage> {
       bottom: contentPadding.bottom,
     ),
     children: [
-      for (final section in SettingsSection.values)
+      for (final section in SettingsSection.visible)
         SettingsSectionTile(
           section: section,
           subtitle: section.summary(mobile: device.isMobile),
@@ -118,7 +120,7 @@ class _SettingsPageState extends State<SettingsPage> {
             bottom: contentPadding.bottom,
           ),
           children: [
-            for (final section in SettingsSection.values)
+            for (final section in SettingsSection.visible)
               SettingsSectionTile(
                 section: section,
                 selected: section == _selected,

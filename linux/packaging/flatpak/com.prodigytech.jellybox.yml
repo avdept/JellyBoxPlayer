@@ -19,6 +19,8 @@ finish-args:
   - --device=dri
   # flutter_secure_storage keeps the server token in the keyring via libsecret.
   - --talk-name=org.freedesktop.secrets
+  # tray_manager's "Hide to tray" icon is a StatusNotifierItem.
+  - --talk-name=org.kde.StatusNotifierWatcher
   # connectivity_plus watches interface changes via NetworkManager on the system bus.
   - --system-talk-name=org.freedesktop.NetworkManager
   # audio_service_mpris registers as org.mpris.MediaPlayer2.<channel id>.instance<pid>.
