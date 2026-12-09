@@ -92,6 +92,36 @@ void main() {
     expect(restarted.state, isTrue);
   });
 
+  test(
+    'starts due when the saved count already passed the threshold',
+    () async {
+      final first = await build();
+      now = now.add(const Duration(days: 10));
+      for (var i = 0; i < 3; i++) {
+        first.recordTrackCompleted();
+      }
+      expect(first.state, isTrue);
+
+      final prefs = await SharedPreferences.getInstance();
+      final restarted = ReviewPromptNotifier(
+        prefs,
+        policy: policy,
+        supported: true,
+        now: () => now,
+      );
+      expect(restarted.state, isTrue);
+
+      await restarted.markPrompted();
+      final afterPrompt = ReviewPromptNotifier(
+        prefs,
+        policy: policy,
+        supported: true,
+        now: () => now,
+      );
+      expect(afterPrompt.state, isFalse);
+    },
+  );
+
   test('does nothing on unsupported builds', () async {
     final notifier = await build(supported: false);
     now = now.add(const Duration(days: 10));

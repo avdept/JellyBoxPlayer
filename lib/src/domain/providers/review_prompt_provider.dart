@@ -33,8 +33,12 @@ class ReviewPromptNotifier extends StateNotifier<bool> {
        _now = now ?? DateTime.now,
        super(false) {
     final prefs = _prefs;
-    if (prefs != null && !prefs.containsKey(_firstSeenKey)) {
+    if (prefs == null) return;
+    if (!prefs.containsKey(_firstSeenKey)) {
       unawaited(prefs.setInt(_firstSeenKey, _now().millisecondsSinceEpoch));
+    }
+    if (_supported && _isDue(prefs, prefs.getInt(_completedKey) ?? 0)) {
+      state = true;
     }
   }
 

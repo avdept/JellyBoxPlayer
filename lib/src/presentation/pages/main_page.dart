@@ -40,6 +40,7 @@ class _MainPageState extends ConsumerState<MainPage> {
   late DeviceType _device;
   late final AppLifecycleListener _lifecycle;
   bool _reviewRequesting = false;
+  bool _changelogPending = true;
   String? _libraryScope;
   final _staleBranches = <int>{};
 
@@ -190,19 +191,36 @@ class _MainPageState extends ConsumerState<MainPage> {
   }
 
   Future<void> _maybeShowUpdates() async {
-    if (!mounted) return;
-    final isDesktop = _device.isDesktop;
-    await maybeShowUpdatifyPopup(
-      context,
-      projectId: updatifyProjectId,
-      popupType: isDesktop
-          ? UpdatifyPopupType.modal
-          : UpdatifyPopupType.bottomSheet,
-      backgroundColor: AppColors.from(context).surface,
-      title: changelogTitle,
-      borderRadius: BorderRadius.circular(8),
-      width: isDesktop ? MediaQuery.sizeOf(context).width / 2 : null,
-    );
+    try {
+      if (!mounted) return;
+      if (!await shouldAutoShowUpdatify(updatifyProjectId)) return;
+      if (!mounted) return;
+      final backgroundColor = AppColors.from(context).surface;
+      final borderRadius = BorderRadius.circular(8);
+      if (_device.isDesktop) {
+        await showUpdatifyDialog(
+          context,
+          projectId: updatifyProjectId,
+          backgroundColor: backgroundColor,
+          title: changelogTitle,
+          borderRadius: borderRadius,
+          width: MediaQuery.sizeOf(context).width / 2,
+        );
+      } else {
+        await showUpdatifyBottomSheet(
+          context,
+          projectId: updatifyProjectId,
+          backgroundColor: backgroundColor,
+          title: changelogTitle,
+          borderRadius: borderRadius,
+        );
+      }
+    } on Object {
+      return;
+    } finally {
+      _changelogPending = false;
+      if (mounted) _requestReviewIfDue();
+    }
   }
 
   void _requestReviewIfDue() {
@@ -210,7 +228,7 @@ class _MainPageState extends ConsumerState<MainPage> {
   }
 
   Future<void> _requestReview() async {
-    if (_reviewRequesting) return;
+    if (_reviewRequesting || _changelogPending) return;
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       return;
     }
