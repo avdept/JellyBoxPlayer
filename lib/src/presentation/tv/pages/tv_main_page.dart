@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +17,7 @@ import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
 import 'package:jplayer/src/presentation/widgets/profiles.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:window_manager/window_manager.dart';
 
 class TvMainPage extends ConsumerStatefulWidget {
   const TvMainPage({required this.shell, super.key});
@@ -196,7 +198,9 @@ class _TvMainPageState extends ConsumerState<TvMainPage> {
   void _onBack(bool didPop, Object? result) {
     if (didPop) return;
     if (_railFocused) {
-      unawaited(SystemNavigator.pop());
+      unawaited(
+        Platform.isAndroid ? SystemNavigator.pop() : windowManager.close(),
+      );
     } else {
       _homeNode.requestFocus();
     }

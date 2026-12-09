@@ -69,7 +69,11 @@ Future<void> main() async {
 
   deviceId = (await FlutterUdid.udid).trim();
   appInfo = await PackageInfo.fromPlatform();
-  await TvMode.init();
+  await TvMode.init(
+    preference: AppSettingsNotifier.storedTvMode(
+      await SharedPreferences.getInstance(),
+    ),
+  );
 
   DeviceLog.configure(
     DeviceLog(

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
@@ -35,6 +36,7 @@ class TvSettingsPage extends ConsumerWidget {
     final loginToLast = ref.watch(
       settingProvider(AppSetting.loginToLastProfile),
     );
+    final tvMode = ref.watch(tvModePreferenceProvider);
 
     return ListView(
       padding: const EdgeInsets.symmetric(
@@ -128,6 +130,27 @@ class TvSettingsPage extends ConsumerWidget {
               AppSetting.loginToLastProfile,
               value: value,
             ),
+          ),
+        ],
+        if (TvMode.isChoosable) ...[
+          const SizedBox(height: 24),
+          const Text('TV', style: TvTokens.sectionTitle),
+          const SizedBox(height: 8),
+          _TvChoiceRow<TvModePreference>(
+            label: 'TV mode',
+            value: tvMode,
+            options: TvModePreference.values,
+            labelFor: (mode) => switch (mode) {
+              TvModePreference.auto => 'Auto',
+              TvModePreference.enabled => 'Enabled',
+              TvModePreference.disabled => 'Disabled',
+            },
+            onChanged: (mode) {
+              settings.setValue(AppSetting.tvMode, mode.name);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Restart JellyBox to apply')),
+              );
+            },
           ),
         ],
         if (cloudAvailable) ...[
