@@ -1,13 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/providers/animated_cover_database_provider.dart';
 import 'package:jplayer/src/data/storages/animated_cover_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/now_playing_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
-import 'package:jplayer/src/providers/network_type_provider.dart';
 
 const animatedCoverRetryAfter = Duration(days: 30);
 
@@ -45,38 +43,38 @@ animatedCoverSearchProvider = FutureProvider.autoDispose
       }
     });
 
-final animatedCoversAllowedProvider = Provider<bool>(
-  (ref) => switch (ref.watch(animatedCoversProvider)) {
-    AnimatedCovers.always => true,
-    AnimatedCovers.wifi => ref.watch(networkTypeProvider) == NetworkType.wifi,
-    AnimatedCovers.never => false,
-  },
-);
-
-Future<Uri?> _albumAnimatedCover(Ref<Object?> ref, LibraryItem album) async {
-  final artist = album.albumArtist ?? album.albumArtists.firstOrNull?.name;
-  if (artist == null || artist.isEmpty || album.name.isEmpty) return null;
-  return ref.watch(
-    animatedCoverSearchProvider((artist: artist, album: album.name)).future,
-  );
-}
-
 final AutoDisposeFutureProviderFamily<Uri?, LibraryItem> animatedCoverProvider =
     FutureProvider.autoDispose.family<Uri?, LibraryItem>((
       ref,
       album,
     ) async {
-      if (!ref.watch(animatedCoversAllowedProvider)) return null;
-      return _albumAnimatedCover(ref, album);
-    });
-
-final AutoDisposeFutureProviderFamily<Uri?, LibraryItem>
-desktopAnimatedCoverProvider = FutureProvider.autoDispose
-    .family<Uri?, LibraryItem>((ref, album) async {
-      if (!ref.watch(settingProvider(AppSetting.desktopAnimatedCovers))) {
+      if (!ref.watch(settingProvider(AppSetting.animatedCoversAlbum))) {
         return null;
       }
-      return _albumAnimatedCover(ref, album);
+      final artist = album.albumArtist ?? album.albumArtists.firstOrNull?.name;
+      if (artist == null || artist.isEmpty || album.name.isEmpty) return null;
+      return ref.watch(
+        animatedCoverSearchProvider((artist: artist, album: album.name)).future,
+      );
+    });
+
+typedef PlayerAnimatedCoverQuery = ({
+  AppSetting setting,
+  String? artist,
+  String? album,
+});
+
+final AutoDisposeFutureProviderFamily<Uri?, PlayerAnimatedCoverQuery>
+playerAnimatedCoverProvider = FutureProvider.autoDispose
+    .family<Uri?, PlayerAnimatedCoverQuery>((ref, query) async {
+      if (!ref.watch(settingProvider(query.setting))) return null;
+      final (:artist, :album, setting: _) = query;
+      if (artist == null || artist.isEmpty || album == null || album.isEmpty) {
+        return null;
+      }
+      return ref.watch(
+        animatedCoverSearchProvider((artist: artist, album: album)).future,
+      );
     });
 
 final AutoDisposeFutureProvider<Uri?> nowPlayingAnimatedCoverProvider =

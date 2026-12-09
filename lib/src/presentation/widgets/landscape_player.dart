@@ -21,6 +21,7 @@ import 'package:jplayer/src/presentation/widgets/keep_screen_awake.dart';
 import 'package:jplayer/src/presentation/widgets/lyrics_overlay.dart';
 import 'package:jplayer/src/presentation/widgets/now_playing_queue_view.dart';
 import 'package:jplayer/src/presentation/widgets/play_pause_button.dart';
+import 'package:jplayer/src/presentation/widgets/player_animated_cover.dart';
 import 'package:jplayer/src/presentation/widgets/position_labels.dart';
 import 'package:jplayer/src/presentation/widgets/position_slider.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
@@ -285,12 +286,18 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image(
+            child: PlayerAnimatedCover(
               key: ValueKey(song?.id),
-              image: ref.watch(imageServiceProvider).artworkImage(song?.artUri),
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) =>
-                  Image.asset(Images.album, fit: BoxFit.cover),
+              song: song,
+              setting: AppSetting.animatedCoversLandscape,
+              child: Image(
+                image: ref
+                    .watch(imageServiceProvider)
+                    .artworkImage(song?.artUri),
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    Image.asset(Images.album, fit: BoxFit.cover),
+              ),
             ),
           ),
         ),

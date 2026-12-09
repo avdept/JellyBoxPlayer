@@ -42,8 +42,7 @@ class _DesktopAlbumPageState extends ConsumerState<DesktopAlbumPage>
   @override
   double get sectionTitleFontSize => 24;
 
-  Uri? _animatedCover() =>
-      ref.watch(desktopAnimatedCoverProvider(album)).valueOrNull;
+  Uri? _animatedCover() => ref.watch(animatedCoverProvider(album)).valueOrNull;
 
   @override
   Widget build(BuildContext context) {

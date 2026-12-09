@@ -1,87 +1,93 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jplayer/src/core/enums/enums.dart';
-import 'package:jplayer/src/data/providers/shared_preferences_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/animated_cover_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
-import 'package:jplayer/src/providers/network_type_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../provider_container.dart';
 
-class _FixedNetwork extends NetworkTypeNotifier {
-  _FixedNetwork(NetworkType type) : super(hasCellular: false) {
-    state = type;
-  }
-}
-
 void main() {
-  Future<AppSettingsNotifier> notifierWith(Map<String, Object> prefs) async {
-    SharedPreferences.setMockInitialValues(prefs);
-    return AppSettingsNotifier(await SharedPreferences.getInstance());
+  const liveCoverSettings = [
+    AppSetting.animatedCoversAlbum,
+    AppSetting.animatedCoversNowPlaying,
+    AppSetting.animatedCoversLandscape,
+  ];
+
+  Future<Map<AppSetting, bool>> settingsFrom(Map<String, Object> blob) async {
+    SharedPreferences.setMockInitialValues({
+      if (blob.isNotEmpty) 'app_settings': jsonEncode(blob),
+    });
+    final notifier = AppSettingsNotifier(await SharedPreferences.getInstance());
+    return {
+      for (final setting in liveCoverSettings)
+        setting: notifier.isEnabled(setting),
+    };
   }
 
-  group('animatedCoversProvider', () {
-    test('- defaults to always', () async {
-      final notifier = await notifierWith({});
-      final container = createProviderContainer(
-        overrides: [appSettingsProvider.overrideWith((_) => notifier)],
-      );
-
-      expect(container.read(animatedCoversProvider), AnimatedCovers.always);
+  group('live cover art settings', () {
+    test('- all on by default', () async {
+      expect((await settingsFrom({})).values, everyElement(isTrue));
     });
 
-    test('- maps the legacy checkbox to Wi-Fi only', () async {
-      final notifier = await notifierWith({
-        'app_settings': jsonEncode({'animated_covers': true}),
+    test('- Always and On Wi-Fi keep everything on', () async {
+      for (final old in ['always', 'wifi', true]) {
+        expect(
+          (await settingsFrom({'animated_covers': old})).values,
+          everyElement(isTrue),
+        );
+      }
+    });
+
+    test('- Never turns everything off', () async {
+      for (final old in ['never', false]) {
+        expect(
+          (await settingsFrom({'animated_covers': old})).values,
+          everyElement(isFalse),
+        );
+      }
+    });
+
+    test('- the old desktop checkbox only turns off the album page', () async {
+      expect(await settingsFrom({'desktop_animated_covers': false}), {
+        AppSetting.animatedCoversAlbum: false,
+        AppSetting.animatedCoversNowPlaying: true,
+        AppSetting.animatedCoversLandscape: true,
       });
-      final container = createProviderContainer(
-        overrides: [appSettingsProvider.overrideWith((_) => notifier)],
-      );
-
-      expect(container.read(animatedCoversProvider), AnimatedCovers.wifi);
     });
 
-    test('- reads the stored choice', () async {
-      final notifier = await notifierWith({
+    test('- stored new values win over the old option', () async {
+      expect(
+        await settingsFrom({
+          'animated_covers': 'never',
+          'animated_covers_album': true,
+        }),
+        containsPair(AppSetting.animatedCoversAlbum, true),
+      );
+    });
+
+    test('- the migrated values replace the old keys once saved', () async {
+      SharedPreferences.setMockInitialValues({
         'app_settings': jsonEncode({'animated_covers': 'never'}),
       });
-      final container = createProviderContainer(
-        overrides: [appSettingsProvider.overrideWith((_) => notifier)],
-      );
+      final prefs = await SharedPreferences.getInstance();
+      AppSettingsNotifier(
+        prefs,
+      ).setEnabled(AppSetting.animatedCoversLandscape, value: true);
+      await Future<void>.delayed(Duration.zero);
 
-      expect(container.read(animatedCoversProvider), AnimatedCovers.never);
+      final saved =
+          jsonDecode(prefs.getString('app_settings')!) as Map<String, dynamic>;
+      expect(saved, {
+        'animated_covers_album': false,
+        'animated_covers_now_playing': false,
+        'animated_covers_landscape': true,
+      });
     });
   });
 
-  group('animatedCoversAllowedProvider', () {
-    bool allowedFor(AnimatedCovers choice, NetworkType network) =>
-        createProviderContainer(
-          overrides: [
-            animatedCoversProvider.overrideWithValue(choice),
-            networkTypeProvider.overrideWith((_) => _FixedNetwork(network)),
-          ],
-        ).read(animatedCoversAllowedProvider);
-
-    test('- always plays on any network', () {
-      expect(allowedFor(AnimatedCovers.always, NetworkType.cellular), isTrue);
-      expect(allowedFor(AnimatedCovers.always, NetworkType.wifi), isTrue);
-    });
-
-    test('- wifi plays on Wi-Fi only', () {
-      expect(allowedFor(AnimatedCovers.wifi, NetworkType.wifi), isTrue);
-      expect(allowedFor(AnimatedCovers.wifi, NetworkType.cellular), isFalse);
-    });
-
-    test('- never blocks everywhere', () {
-      expect(allowedFor(AnimatedCovers.never, NetworkType.wifi), isFalse);
-      expect(allowedFor(AnimatedCovers.never, NetworkType.cellular), isFalse);
-    });
-  });
-
-  group('desktopAnimatedCoverProvider', () {
+  group('animatedCoverProvider', () {
     final cover = Uri.parse('https://example.com/cover.m3u8');
     const album = LibraryItem(
       id: 'a1',
@@ -90,22 +96,58 @@ void main() {
       albumArtist: 'Artist',
     );
 
-    Future<Uri?> lookup({required bool desktop}) => createProviderContainer(
+    Future<Uri?> lookup({required bool enabled}) => createProviderContainer(
       overrides: [
         settingProvider(
-          AppSetting.desktopAnimatedCovers,
-        ).overrideWithValue(desktop),
-        animatedCoversProvider.overrideWithValue(AnimatedCovers.never),
+          AppSetting.animatedCoversAlbum,
+        ).overrideWithValue(enabled),
         animatedCoverSearchProvider.overrideWith((_, _) async => cover),
       ],
-    ).read(desktopAnimatedCoverProvider(album).future);
+    ).read(animatedCoverProvider(album).future);
 
-    test('- ignores the mobile choice when enabled', () async {
-      expect(await lookup(desktop: true), cover);
+    test('- finds the cover when enabled', () async {
+      expect(await lookup(enabled: true), cover);
     });
 
     test('- returns nothing when disabled', () async {
-      expect(await lookup(desktop: false), isNull);
+      expect(await lookup(enabled: false), isNull);
+    });
+  });
+
+  group('playerAnimatedCoverProvider', () {
+    final cover = Uri.parse('https://example.com/cover.m3u8');
+
+    Future<Uri?> lookup({
+      required bool nowPlaying,
+      String? artist = 'Artist',
+      String? album = 'Album',
+    }) =>
+        createProviderContainer(
+          overrides: [
+            settingProvider(
+              AppSetting.animatedCoversNowPlaying,
+            ).overrideWithValue(nowPlaying),
+            settingProvider(
+              AppSetting.animatedCoversLandscape,
+            ).overrideWithValue(!nowPlaying),
+            animatedCoverSearchProvider.overrideWith((_, _) async => cover),
+          ],
+        ).read(
+          playerAnimatedCoverProvider((
+            setting: AppSetting.animatedCoversNowPlaying,
+            artist: artist,
+            album: album,
+          )).future,
+        );
+
+    test('- follows its own setting', () async {
+      expect(await lookup(nowPlaying: true), cover);
+      expect(await lookup(nowPlaying: false), isNull);
+    });
+
+    test('- needs artist and album', () async {
+      expect(await lookup(nowPlaying: true, artist: null), isNull);
+      expect(await lookup(nowPlaying: true, album: ''), isNull);
     });
   });
 }

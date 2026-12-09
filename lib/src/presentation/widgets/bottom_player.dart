@@ -184,7 +184,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
         queue: ref.watch(barMediaQueueProvider),
         currentIndex: ref.watch(barQueueIndexProvider),
         borderRadius: _isMobile ? 12 : 16,
-        artworkBuilder: _artwork,
+        artworkBuilder: _sheetArtwork,
         horizontalPadding: _sheetHorizontalPadding,
         scale: isPlaying ? 1 : 0.82,
       ),
@@ -662,6 +662,19 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       ),
     );
   }
+
+  Widget _sheetArtwork(MediaItem? song) => Consumer(
+    key: ValueKey(song?.id),
+    builder: (context, ref, child) => PlayerAnimatedCover(
+      song: song,
+      setting: AppSetting.animatedCoversNowPlaying,
+      enabled:
+          song != null &&
+          ref.watch(barMediaItemProvider.select((item) => item?.id)) == song.id,
+      child: child!,
+    ),
+    child: _artwork(song),
+  );
 
   Widget _moreButton(MediaItem? currentSong) => HoverIconButton(
     onPressed: () => _onMorePressed(currentSong),
