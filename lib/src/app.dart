@@ -12,6 +12,7 @@ import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/platform/tv_mode.dart';
+import 'package:jplayer/src/core/window/close_behavior.dart';
 import 'package:jplayer/src/core/window/shutdown_hooks.dart';
 import 'package:jplayer/src/core/window/window_close_sequence.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -90,6 +91,7 @@ class _AppState extends ConsumerState<App>
   AppLifecycleListener? _lifecycleListener;
   var _playbackRestoreStarted = false;
   late final WindowCloseSequence _closeSequence;
+  CloseBehavior? _closeBehavior;
 
   @override
   void initState() {
@@ -105,7 +107,7 @@ class _AppState extends ConsumerState<App>
     initRoutes();
     WidgetsBinding.instance.addObserver(this);
     if (_tracksWindowPlacement) windowManager.addListener(this);
-    if (_closesWindowItself) {
+    if (CloseBehavior.supported) {
       _closeSequence = WindowCloseSequence(
         steps: [
           CloseStep(() => ref.read(playbackProvider.notifier).reportExit()),
@@ -113,7 +115,12 @@ class _AppState extends ConsumerState<App>
         ],
         destroy: windowManager.destroy,
       );
-      unawaited(windowManager.setPreventClose(true));
+      _closeBehavior = CloseBehavior(quit: _quit)
+        ..start(ref.read(closeActionProvider));
+      ref.listenManual(
+        closeActionProvider,
+        (_, action) => unawaited(_closeBehavior?.apply(action)),
+      );
     }
     _watchDayRollover();
   }
@@ -121,19 +128,14 @@ class _AppState extends ConsumerState<App>
   bool get _tracksWindowPlacement =>
       Platform.isMacOS || Platform.isWindows || Platform.isLinux;
 
-  bool get _closesWindowItself => Platform.isLinux;
+  Future<void> _quit() =>
+      Platform.isMacOS ? windowManager.destroy() : _closeSequence();
 
   Future<void> _disposePlayers() async {
     await Future.wait([
       ref.read(playerProvider).dispose(),
       ShutdownHooks.instance.run(),
     ]);
-  }
-
-  @override
-  void onWindowClose() {
-    if (!_closesWindowItself) return;
-    unawaited(_closeSequence());
   }
 
   @override
@@ -560,6 +562,7 @@ class _AppState extends ConsumerState<App>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     if (_tracksWindowPlacement) windowManager.removeListener(this);
+    _closeBehavior?.dispose();
     _router.routerDelegate.removeListener(_checkDayRollover);
     _lifecycleListener?.dispose();
     _resizeTimer?.cancel();

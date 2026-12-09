@@ -122,7 +122,7 @@ jobs:
             libsecret-1-dev libjsoncpp-dev \
             libsqlite3-dev \
             libcurl4-openssl-dev \
-            libdbus-1-dev \
+            libdbus-1-dev libayatana-appindicator3-dev \
             patchelf rpm ruby ruby-dev rubygems build-essential
           sudo gem install --no-document fpm
 
