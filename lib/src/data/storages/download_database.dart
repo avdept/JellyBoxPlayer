@@ -927,6 +927,12 @@ class DownloadDatabase {
     return directories.toList();
   }
 
+  Future<bool> hasDownloadsOnAnyServer() async {
+    final db = await database;
+    final rows = await db.query('Downloads', columns: ['Id'], limit: 1);
+    return rows.isNotEmpty;
+  }
+
   Future<DownloadSummary> removableDownloads({
     required bool wholeServer,
   }) async {

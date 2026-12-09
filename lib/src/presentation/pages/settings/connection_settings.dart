@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/pages/settings/download_location_setting.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
@@ -124,6 +126,7 @@ class ConnectionSettings extends ConsumerWidget {
           label: const Text('Clear image cache'),
         ),
         const SettingsGroupHeader('Downloads'),
+        if (Platform.isAndroid) const DownloadLocationSetting(),
         SettingsEnumDropdown<StreamQuality>(
           label: 'Download quality',
           setting: AppSetting.downloadQuality,

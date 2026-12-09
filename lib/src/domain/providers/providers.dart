@@ -10,6 +10,7 @@ export 'current_user_provider.dart';
 export 'discovered_servers_provider.dart';
 export 'download_activity_provider.dart';
 export 'download_badge_provider.dart';
+export 'download_location_provider.dart';
 export 'download_manager_provider.dart';
 export 'download_sync_provider.dart';
 export 'downloaded_albums_provider.dart';

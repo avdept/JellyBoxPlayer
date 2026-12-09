@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class UnsafePathException implements Exception {
   const UnsafePathException(this.path, this.root);
@@ -34,16 +36,55 @@ class DownloadPaths {
   static String? get root => _root;
 
   @visibleForTesting
-  static set root(String? path) => _root = path;
+  static set root(String? path) {
+    _root = path;
+    _customRoot = false;
+  }
 
   static Future<String> init() async {
     final existing = _root;
     if (existing != null) return existing;
 
-    final documents = await _documentsDirectory();
-    final musicDir = Directory(p.join(documents, musicDirectoryName));
-    if (!musicDir.existsSync()) await musicDir.create(recursive: true);
-    return _root = musicDir.path;
+    final custom = rootFor(await _storedLocation());
+    final root = custom ?? await defaultRoot();
+    try {
+      final musicDir = Directory(root);
+      if (!musicDir.existsSync()) await musicDir.create(recursive: true);
+    } on FileSystemException catch (e) {
+      debugPrint('DownloadPaths: $root unavailable: $e');
+    }
+    final raced = _root;
+    if (raced != null) return raced;
+    _customRoot = custom != null;
+    return _root = root;
+  }
+
+  static Future<String> defaultRoot() async =>
+      p.join(await _documentsDirectory(), musicDirectoryName);
+
+  static String? rootFor(String location) =>
+      location.isEmpty ? null : p.join(location, musicDirectoryName);
+
+  static bool _customRoot = false;
+
+  static bool get customRoot => _customRoot;
+
+  static void useRoot(String root, {required bool custom}) {
+    _customRoot = custom;
+    _root = root;
+  }
+
+  static Future<String> _storedLocation() async {
+    if (!Platform.isAndroid) return '';
+    try {
+      return AppSettingsNotifier.valueIn(
+        await SharedPreferences.getInstance(),
+        AppSetting.downloadLocation,
+      );
+    } on Object catch (e) {
+      debugPrint('DownloadPaths: stored location unreadable: $e');
+      return '';
+    }
   }
 
   static Future<String> _documentsDirectory() async {
