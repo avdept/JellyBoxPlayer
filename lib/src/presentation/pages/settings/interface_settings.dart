@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
@@ -43,6 +44,12 @@ class InterfaceSettings extends ConsumerWidget {
   };
 
   static const _dropdownWidth = 180.0;
+
+  static const Map<TvModePreference, String> _tvModeLabels = {
+    TvModePreference.auto: 'Auto',
+    TvModePreference.enabled: 'Enabled',
+    TvModePreference.disabled: 'Disabled',
+  };
 
   static const Map<PanelShadow, String> _panelShadowLabels = {
     PanelShadow.none: 'None',
@@ -166,6 +173,19 @@ class InterfaceSettings extends ConsumerWidget {
             setting: AppSetting.desktopAnimatedCovers,
             label: 'Enable animated cover art',
           ),
+        if (TvMode.isChoosable) ...[
+          const SettingsGroupHeader('TV'),
+          SettingsEnumDropdown<TvModePreference>(
+            width: _dropdownWidth,
+            label: 'TV mode',
+            setting: AppSetting.tvMode,
+            value: tvModePreferenceProvider,
+            options: _tvModeLabels,
+          ),
+          const SettingNote(
+            'Auto turns it on in Plasma Bigscreen. Restart JellyBox to apply.',
+          ),
+        ],
       ],
     );
   }

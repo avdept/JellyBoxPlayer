@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:jplayer/src/core/platform/tv_mode.dart';
@@ -12,11 +14,13 @@ abstract final class TvHomeChannel {
 
   static String? _published;
 
+  static bool get _enabled => TvMode.isTv && !kIsWeb && Platform.isAndroid;
+
   static Future<void> publishRecentlyAdded(
     List<LibraryItem> albums,
     ImageService images,
   ) async {
-    if (!TvMode.isTv) return;
+    if (!_enabled) return;
     final latest = albums.take(albumLimit).toList();
     final signature = latest.map((album) => album.id).join(',');
     if (signature == _published) return;
@@ -41,7 +45,7 @@ abstract final class TvHomeChannel {
   }
 
   static Future<void> clear() async {
-    if (!TvMode.isTv) return;
+    if (!_enabled) return;
     _published = null;
     try {
       await _channel.invokeMethod<void>('clearHomeChannel');
@@ -51,7 +55,7 @@ abstract final class TvHomeChannel {
   }
 
   static Future<String?> takePendingAlbum() async {
-    if (!TvMode.isTv) return null;
+    if (!_enabled) return null;
     try {
       return await _channel.invokeMethod<String>('takePendingAlbum');
     } on PlatformException catch (error) {
@@ -61,7 +65,7 @@ abstract final class TvHomeChannel {
   }
 
   static void listen(void Function(String albumId) onOpenAlbum) {
-    if (!TvMode.isTv) return;
+    if (!_enabled) return;
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'openAlbum' && call.arguments is String) {
         onOpenAlbum(call.arguments as String);
@@ -70,7 +74,7 @@ abstract final class TvHomeChannel {
   }
 
   static void stopListening() {
-    if (TvMode.isTv) _channel.setMethodCallHandler(null);
+    if (_enabled) _channel.setMethodCallHandler(null);
   }
 
   static Future<String?> _coverPath(

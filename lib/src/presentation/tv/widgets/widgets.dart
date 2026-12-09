@@ -4,6 +4,7 @@ export 'tv_card.dart';
 export 'tv_card_grid.dart';
 export 'tv_collection_scaffold.dart';
 export 'tv_confirm_dialog.dart';
+export 'tv_design_scale.dart';
 export 'tv_device_name_dialog.dart';
 export 'tv_focusable.dart';
 export 'tv_library_selector.dart';

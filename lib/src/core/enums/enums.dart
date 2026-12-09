@@ -24,4 +24,5 @@ export 'start_page.dart';
 export 'stream_quality.dart';
 export 'studio_background.dart';
 export 'studio_lyrics_placement.dart';
+export 'tv_mode_preference.dart';
 export 'volume_normalization.dart';

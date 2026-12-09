@@ -217,7 +217,9 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumPageState {
     if (isLoadingSongs) {
       return Padding(
         padding: const EdgeInsets.only(right: TvTokens.pagePaddingH),
-        child: Column(
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
           children: [
             for (var i = 0; i < 8; i++)
               const Padding(

@@ -233,7 +233,9 @@ class _TvPlaylistPageState extends ConsumerState<TvPlaylistPage> {
     if (_loading) {
       return Padding(
         padding: const EdgeInsets.only(right: TvTokens.pagePaddingH),
-        child: Column(
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
           children: [
             for (var i = 0; i < 8; i++)
               const Padding(

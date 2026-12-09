@@ -100,6 +100,7 @@ enum AppSetting {
   tvMiniPlayer('tv_mini_player', defaultValue: true),
   tvRememberLyrics('tv_remember_lyrics'),
   tvLyricsShown('tv_lyrics_shown'),
+  tvMode('tv_mode', defaultValue: 'auto'),
   discordRichPresence('discord_rich_presence'),
   discordAlbumArt('discord_album_art', defaultValue: true),
   keepScreenOn('keep_screen_on', defaultValue: 'never'),
@@ -296,12 +297,13 @@ final animatedCoversProvider = Provider<AnimatedCovers>((ref) {
 });
 
 final colorThemeProvider = Provider<ColorTheme>(
-  (ref) =>
-      ColorTheme.values.asNameMap()[_asString(
-        ref.watch(appSettingsProvider)[AppSetting.colorTheme],
-        AppSetting.colorTheme,
-      )] ??
-      ColorTheme.oxblood,
+  (ref) => TvMode.isTv
+      ? ColorTheme.original
+      : ColorTheme.values.asNameMap()[_asString(
+              ref.watch(appSettingsProvider)[AppSetting.colorTheme],
+              AppSetting.colorTheme,
+            )] ??
+            ColorTheme.oxblood,
 );
 
 final appFontProvider = Provider<AppFont>(
@@ -345,6 +347,15 @@ final volumeNormalizationProvider = Provider<VolumeNormalization>(
         AppSetting.volumeNormalization,
       )] ??
       VolumeNormalization.off,
+);
+
+final tvModePreferenceProvider = Provider<TvModePreference>(
+  (ref) =>
+      TvModePreference.values.asNameMap()[_asString(
+        ref.watch(appSettingsProvider)[AppSetting.tvMode],
+        AppSetting.tvMode,
+      )] ??
+      TvModePreference.auto,
 );
 
 final keepScreenOnProvider = Provider<KeepScreenOn>(
@@ -550,6 +561,10 @@ class AppSettingsNotifier extends StateNotifier<Map<AppSetting, Object>> {
           setting: legacy,
     };
   }
+
+  static TvModePreference storedTvMode(SharedPreferences prefs) =>
+      TvModePreference.values.asNameMap()[_read(prefs)[AppSetting.tvMode]] ??
+      TvModePreference.auto;
 
   static Future<void> pinColorTheme(SharedPreferences prefs) async {
     final stored = prefs.getString(_storageKey);
