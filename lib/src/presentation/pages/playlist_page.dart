@@ -258,7 +258,6 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         isLoading: ref.watch(setPlaybackProvider) == widget.playlist.id,
         onPressed: _onPlayPlaylistPressed,
       ),
-      previousPageTitle: 'Playlists',
       edgePadding: _device.isMobile ? 16 : 30,
       title: Text(
         _name,

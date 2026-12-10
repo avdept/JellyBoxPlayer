@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/widgets/custom_scrollbar.dart';
 import 'package:jplayer/src/presentation/widgets/floating_panels.dart';
 import 'package:jplayer/src/presentation/widgets/gradient_background.dart';
+import 'package:jplayer/src/presentation/widgets/page_back_button.dart';
 import 'package:jplayer/src/presentation/widgets/scroll_title_fade.dart';
 
 class FloatingPageLayout extends StatelessWidget {
@@ -12,7 +13,6 @@ class FloatingPageLayout extends StatelessWidget {
     required this.title,
     required this.titleFade,
     required this.slivers,
-    this.previousPageTitle,
     this.edgePadding = 30,
     this.trailing,
     super.key,
@@ -26,7 +26,6 @@ class FloatingPageLayout extends StatelessWidget {
   final Widget title;
   final ValueListenable<double> titleFade;
   final List<Widget> slivers;
-  final String? previousPageTitle;
   final double edgePadding;
   final Widget? trailing;
 
@@ -35,7 +34,8 @@ class FloatingPageLayout extends StatelessWidget {
     final floating = FloatingPanels.enabled(context);
     final bar = CupertinoNavigationBar(
       border: floating ? null : _hardBorder,
-      previousPageTitle: previousPageTitle,
+      automaticallyImplyLeading: false,
+      leading: PageBackButton.ifCanPop(context),
       backgroundColor: Colors.transparent,
       enableBackgroundFilterBlur: false,
       padding: EdgeInsetsDirectional.symmetric(horizontal: edgePadding),

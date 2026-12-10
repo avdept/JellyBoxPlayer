@@ -51,7 +51,6 @@ class _DesktopAlbumPageState extends ConsumerState<DesktopAlbumPage>
       controller: scrollController,
       titleKey: titleKey,
       title: album.name,
-      previousPageTitle: 'Albums',
       titleImage: albumCover,
       edgePadding: edgePadding,
       titleFontSize: navTitleFontSize,

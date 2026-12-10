@@ -43,6 +43,7 @@ export 'form_modal.dart';
 export 'device_name_form.dart';
 export 'floating_page_layout.dart';
 export 'floating_panels.dart';
+export 'page_back_button.dart';
 export 'page_navigation_bar.dart';
 export 'gradient_background.dart';
 export 'gradient_panel_decoration.dart';

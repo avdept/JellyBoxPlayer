@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -80,11 +79,7 @@ class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage> {
           horizontalPadding: _device.isMobile ? 16 : 30,
           child: Row(
             children: [
-              CupertinoNavigationBarBackButton(
-                color: _theme.colorScheme.onPrimary,
-                previousPageTitle: 'Genres',
-                onPressed: () => context.pop(),
-              ),
+              PageBackButton(onPressed: () => context.pop()),
               SizedBox(width: _device.isMobile || floating ? 12 : 20),
               Expanded(
                 child: Text(

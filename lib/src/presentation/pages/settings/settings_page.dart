@@ -167,8 +167,8 @@ class SettingsSectionPage extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
           child: Row(
             children: [
-              const BackButton(),
-              const SizedBox(width: 4),
+              const PageBackButton(),
+              const SizedBox(width: 12),
               Text(
                 section.title,
                 style: TextStyle(

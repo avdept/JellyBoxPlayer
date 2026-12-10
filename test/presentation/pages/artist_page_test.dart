@@ -1,11 +1,15 @@
+import 'dart:math';
+
 import 'package:faker_dart/faker_dart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
+import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
@@ -13,6 +17,7 @@ import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/presentation/pages/artist_page.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
+import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../app_wrapper.dart';
@@ -113,6 +118,9 @@ void main() {
   setUp(() {
     mockMediaServerClient = MockMediaServerClient();
     mockUser = MockUser();
+    when(
+      () => mockMediaServerClient.capabilities,
+    ).thenReturn(const MediaServerCapabilities());
     when(
       () => mockMediaServerClient.imageUri(
         any(),
@@ -342,9 +350,11 @@ void main() {
       },
     );
 
-    for (final (label, size) in [
-      ('desktop', const Size(1400, 1000)),
-      ('mobile', const Size(400, 900)),
+    for (final (label, size, stars) in [
+      ('desktop', const Size(1400, 1000), false),
+      ('mobile', const Size(400, 1600), false),
+      ('mobile with ratings', const Size(400, 1600), true),
+      ('a wide phone', const Size(560, 1600), false),
     ]) {
       testWidgets(
         '- expanding the biography keeps the artist name in place on $label',
@@ -355,7 +365,12 @@ void main() {
           addTearDown(widgetTester.view.reset);
           final bio = List.filled(40, 'Formed in a garage.').join(' ');
           final artist = mockArtist.copyWith(overview: bio);
-          await widgetTester.pumpWidget(getWidgetUT(artist: artist));
+          await widgetTester.pumpWidget(
+            getWidgetUT(
+              artist: artist,
+              overrides: [ratingsEnabledProvider.overrideWith((_) => stars)],
+            ),
+          );
           await widgetTester.pump(Duration.zero);
           final title = find.descendant(
             of: find.byType(ArtistHeaderBody),
@@ -363,6 +378,16 @@ void main() {
           );
           final collapsed = widgetTester.getTopLeft(title);
           final excerptTop = widgetTester.getTopLeft(find.text(bio)).dy;
+          final avatarFinder = find.descendant(
+            of: find.byType(ArtistHeaderBody),
+            matching: find.byType(ClipOval),
+          );
+          if (label != 'desktop') {
+            expect(
+              widgetTester.getCenter(title).dy,
+              closeTo(widgetTester.getCenter(avatarFinder).dy, 1),
+            );
+          }
 
           await widgetTester.tap(find.text('Read more'));
           await widgetTester.pump();
@@ -373,14 +398,99 @@ void main() {
               widgetTester.getTopLeft(find.byType(SelectableText)).dy,
               closeTo(excerptTop, 8),
             );
+          } else {
+            final head = find.descendant(
+              of: find.byType(ArtistHeaderBody),
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is Text &&
+                    (widget.data?.startsWith('Formed') ?? false),
+              ),
+            );
+            final hasHead = head.evaluate().isNotEmpty;
+            final rest = find.byType(SelectableText);
+            final restText = widgetTester.widget<SelectableText>(rest).data!;
+            final avatar = widgetTester.getRect(avatarFinder);
+            final restRect = widgetTester.getRect(rest);
+
+            expect(restRect.left, lessThan(avatar.right));
+            expect(restRect.top, greaterThanOrEqualTo(avatar.bottom - 0.5));
+            if (hasHead) {
+              final headRect = widgetTester.getRect(head);
+              expect(
+                '${widgetTester.widget<Text>(head).data} $restText',
+                bio,
+              );
+              expect(headRect.top, closeTo(excerptTop, 0.5));
+              expect(headRect.left, greaterThan(avatar.right));
+              expect(headRect.bottom, lessThanOrEqualTo(avatar.bottom));
+              expect(restRect.top - headRect.bottom, lessThan(20));
+            } else {
+              expect(restText, bio);
+              expect(
+                restRect.top,
+                closeTo(max(excerptTop, avatar.bottom), 0.5),
+              );
+            }
+            expect(hasHead, label == 'a wide phone');
           }
 
           await widgetTester.tap(find.text('Read less'));
           await widgetTester.pump();
 
+          expect(find.text('Read more'), findsOneWidget);
           expect(widgetTester.getTopLeft(title), collapsed);
         },
       );
     }
+
+    testWidgets(
+      '- shows the refreshed artist rating and saves a new one',
+      (widgetTester) async {
+        widgetTester.view
+          ..physicalSize = const Size(1400, 1000)
+          ..devicePixelRatio = 1;
+        addTearDown(widgetTester.view.reset);
+        when(
+          () => mockMediaServerClient.getItem(
+            mockArtist.id,
+            kind: ItemKind.artist,
+          ),
+        ).thenAnswer(
+          (_) async => mockArtist.copyWith(
+            userData: const PlaybackUserData(rating: 2),
+          ),
+        );
+        when(
+          () => mockMediaServerClient.setRating(any(), any()),
+        ).thenAnswer((_) async {});
+        await widgetTester.pumpWidget(
+          getWidgetUT(
+            artist: mockArtist,
+            overrides: [
+              ratingsEnabledProvider.overrideWith((_) => true),
+              isOfflineProvider.overrideWith((_) => false),
+            ],
+          ),
+        );
+        await widgetTester.pump(Duration.zero);
+        final stars = find.descendant(
+          of: find.byType(ArtistHeaderBody),
+          matching: find.byType(RatingStars),
+        );
+        expect(widgetTester.widget<RatingStars>(stars).rating, 2);
+
+        final rect = widgetTester.getRect(stars);
+        await widgetTester.tapAt(
+          Offset(rect.left + rect.width * 0.7, rect.center.dy),
+        );
+        await widgetTester.pump();
+
+        verify(
+          () => mockMediaServerClient.setRating(mockArtist.id, 4),
+        ).called(1);
+        expect(widgetTester.widget<RatingStars>(stars).rating, 4);
+      },
+    );
   });
 }

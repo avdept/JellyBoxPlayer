@@ -18,7 +18,6 @@ class MixPageScaffold extends StatefulWidget {
     required this.onShuffle,
     required this.slivers,
     this.subtitle,
-    this.previousPageTitle,
     this.isPlayLoading = false,
     this.resume,
     this.songCount,
@@ -31,7 +30,6 @@ class MixPageScaffold extends StatefulWidget {
 
   final String name;
   final String? subtitle;
-  final String? previousPageTitle;
   final List<LibraryItem> songs;
   final List<ImageProvider> coverImages;
   final VoidCallback onPlay;
@@ -115,7 +113,6 @@ class _MixPageScaffoldState extends State<MixPageScaffold> {
         isLoading: widget.isPlayLoading,
         onPressed: widget.onPlay,
       ),
-      previousPageTitle: widget.previousPageTitle,
       edgePadding: _edge,
       title: Text(
         widget.name,

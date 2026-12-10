@@ -38,6 +38,7 @@ import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/pending_media_play_provider.dart';
 import 'package:jplayer/src/domain/providers/studio_mode_provider.dart';
 import 'package:screen_retriever/screen_retriever.dart';
+import 'package:jplayer/src/presentation/utils/smooth_wheel_scroll.dart';
 import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
 import 'package:jplayer/src/presentation/tv/tv_screen_factory.dart';
 import 'package:jplayer/src/screen_factory.dart';
@@ -61,6 +62,9 @@ Future<void> main() async {
   }
 
   SentryWidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+    SmoothWheelScroll.install();
+  }
 
   if (Platform.isLinux || Platform.isWindows) {
     DownloadDatabase.databaseDirectory =

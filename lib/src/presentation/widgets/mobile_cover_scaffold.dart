@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/widgets/blurred_cover_art.dart';
 import 'package:jplayer/src/presentation/widgets/custom_scrollbar.dart';
 import 'package:jplayer/src/presentation/widgets/gradient_background.dart';
+import 'package:jplayer/src/presentation/widgets/page_back_button.dart';
 import 'package:jplayer/src/presentation/widgets/scroll_title_fade.dart';
 
 class MobileCoverScaffold extends StatefulWidget {
@@ -16,7 +17,6 @@ class MobileCoverScaffold extends StatefulWidget {
     required this.cover,
     required this.panel,
     required this.slivers,
-    this.previousPageTitle,
     this.coverOverlay,
     this.tint,
     this.edgePadding = 16,
@@ -30,7 +30,6 @@ class MobileCoverScaffold extends StatefulWidget {
   final ImageProvider cover;
   final Widget panel;
   final List<Widget> slivers;
-  final String? previousPageTitle;
   final Widget? coverOverlay;
   final Color? tint;
   final double edgePadding;
@@ -116,22 +115,7 @@ class _MobileCoverScaffoldState extends State<MobileCoverScaffold> {
     final base = Color.alphaBlend(tint, theme.scaffoldBackgroundColor);
     return Stack(
       children: [
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: _coverExtent * 2,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [tint, tint, tint.withValues(alpha: 0)],
-                stops: const [0, 0.5, 1],
-              ),
-            ),
-          ),
-        ),
+        _tintBackdrop(tint),
         _cover(base),
         CustomScrollbar(
           controller: widget.controller,
@@ -169,13 +153,40 @@ class _MobileCoverScaffoldState extends State<MobileCoverScaffold> {
     );
   }
 
+  Widget _tintBackdrop(Color tint) => ListenableBuilder(
+    listenable: widget.controller,
+    builder: (context, _) {
+      final solid = _coverExtent + _stretch;
+      final height = solid + _coverExtent;
+      return Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        height: height,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [tint, tint, tint.withValues(alpha: 0)],
+              stops: [0, solid / max(height, 1), 1],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  double get _stretch =>
+      widget.controller.hasClients ? max(0, -widget.controller.offset) : 0;
+
   Widget _cover(Color background) => ListenableBuilder(
     listenable: widget.controller,
     builder: (context, child) {
       final offset = widget.controller.hasClients
           ? widget.controller.offset
           : 0.0;
-      final stretch = max(-offset, 0);
+      final stretch = _stretch;
       final travel = _coverExtent - _panelOverlap - _navBarHeight;
       final progress = travel > 0 ? (offset / travel).clamp(0.0, 1.0) : 0.0;
       return Positioned(
@@ -210,7 +221,9 @@ class _MobileCoverScaffoldState extends State<MobileCoverScaffold> {
           ),
         ),
         child: CupertinoNavigationBar(
-          previousPageTitle: widget.previousPageTitle,
+          automaticallyImplyLeading: false,
+          leading: PageBackButton.ifCanPop(context),
+          border: null,
           backgroundColor: Colors.transparent,
           enableBackgroundFilterBlur: false,
           padding: EdgeInsetsDirectional.symmetric(

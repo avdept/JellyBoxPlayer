@@ -64,7 +64,6 @@ class _MobileAlbumPageState extends ConsumerState<MobileAlbumPage>
       controller: scrollController,
       titleKey: titleKey,
       title: album.name,
-      previousPageTitle: 'Albums',
       cover: albumCover,
       coverOverlay: video == null
           ? null
