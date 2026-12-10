@@ -34,6 +34,19 @@ class ArtistSongs extends CandidateSource {
   int get cost => 3;
 }
 
+class RatedSongs extends CandidateSource {
+  const RatedSongs(this.set, {required this.minStars, this.maxStars});
+  final RatedSet set;
+  final int minStars;
+  final int? maxStars;
+
+  bool includes(int stars) =>
+      stars >= minStars && (maxStars == null || stars <= maxStars!);
+
+  @override
+  int get cost => set == RatedSet.album ? 4 : 5;
+}
+
 class AlbumSongs extends CandidateSource {
   const AlbumSongs(this.album);
   final RuleRef album;
@@ -137,6 +150,17 @@ List<CandidateSource>? _planRule(
       return [for (final ref in rule.refs) PlaylistSongs(ref.id)];
     case SmartField.favourite when op == RuleOperator.isTrue:
       return const [FavouriteSongs()];
+    case SmartField.albumRating || SmartField.artistRating
+        when op != RuleOperator.isEmpty && op != RuleOperator.lessThan:
+      final minStars = op == RuleOperator.isNotEmpty ? 1 : _minimumOf(rule);
+      if (minStars == null || minStars < 1) return null;
+      return [
+        RatedSongs(
+          ratedSetOf(rule.field)!,
+          minStars: minStars,
+          maxStars: op == RuleOperator.isNotEmpty ? null : _maximumOf(rule),
+        ),
+      ];
     case SmartField.recentPlays:
       final minPlays = _minimumOf(rule);
       if (minPlays == null || minPlays < 1) return null;

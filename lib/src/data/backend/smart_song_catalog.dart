@@ -1,3 +1,4 @@
+import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/smart_playlists/candidate_plan.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
 import 'package:jplayer/src/core/smart_playlists/song_catalog.dart';
@@ -5,11 +6,66 @@ import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
+class ServerRatings implements RatedItems {
+  ServerRatings(this.client, this.set, {this.libraryId, this.pageSize = 500});
+
+  final MediaServerClient client;
+  final RatedSet set;
+  final String? libraryId;
+  final int pageSize;
+  Future<Map<String, int>>? _rated;
+
+  @override
+  Future<Map<String, int>> rated() => _rated ??= _load();
+
+  Future<Map<String, int>> _load() async {
+    final capabilities = client.capabilities;
+    final sortable = switch (set) {
+      RatedSet.album => capabilities.albumRatingSort,
+      RatedSet.artist => capabilities.artistRatingSort,
+    };
+    if (!capabilities.ratings || !sortable) return {};
+    final rated = <String, int>{};
+    var start = 0;
+    while (true) {
+      final page = await _page(
+        LibraryQuery(
+          libraryId: libraryId,
+          sort: ItemSort.rating,
+          direction: SortDirection.descending,
+          startIndex: start,
+          limit: pageSize,
+        ),
+      );
+      for (final item in page.items) {
+        final stars = item.userData.rating;
+        if (stars <= 0) return rated;
+        rated[item.id] = stars;
+      }
+      if (page.items.length < pageSize) return rated;
+      start += page.items.length;
+    }
+  }
+
+  Future<LibraryPage> _page(LibraryQuery query) => switch (set) {
+    RatedSet.album => client.getAlbums(query),
+    RatedSet.artist => client.getArtists(
+      query.copyWith(
+        artistScope:
+            client.capabilities.artistScopes.contains(ArtistScope.allArtists)
+            ? ArtistScope.allArtists
+            : ArtistScope.albumArtists,
+      ),
+    ),
+  };
+}
+
 class ServerSongCatalog implements SongCatalog {
   ServerSongCatalog(
     this.client, {
     required this.signals,
     required this.playlists,
+    this.ratings = const {},
     this.libraryId,
     this.pageSize = 500,
     DateTime Function()? now,
@@ -18,6 +74,7 @@ class ServerSongCatalog implements SongCatalog {
   final MediaServerClient client;
   final SongSignals signals;
   final PlaylistMembership playlists;
+  final Map<RatedSet, RatedItems> ratings;
   final String? libraryId;
   final int pageSize;
   final DateTime Function() _now;
@@ -82,6 +139,7 @@ class ServerSongCatalog implements SongCatalog {
           (query) =>
               client.getSongsOfSet(query.copyWith(artistIds: [artist.id])),
         ),
+        RatedSongs() => _ratedSongs(source),
         AlbumSongs(:final album) => _once(
           () async => (await client.getSongs(album.id)).items,
         ),
@@ -109,6 +167,19 @@ class ServerSongCatalog implements SongCatalog {
         ),
         ScannedSongs() => _scan(source),
       };
+
+  Stream<List<LibraryItem>> _ratedSongs(RatedSongs source) async* {
+    final rated = await ratings[source.set]?.rated() ?? const <String, int>{};
+    for (final MapEntry(key: id, value: stars) in rated.entries) {
+      if (!source.includes(stars)) continue;
+      yield* switch (source.set) {
+        RatedSet.album => _once(() async => (await client.getSongs(id)).items),
+        RatedSet.artist => _paged(
+          (query) => client.getSongsOfSet(query.copyWith(artistIds: [id])),
+        ),
+      };
+    }
+  }
 
   Stream<List<LibraryItem>> _scan(ScannedSongs source) {
     final sort = _scanSorts[source.order];

@@ -62,7 +62,6 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
         controller: _scrollController,
         titleKey: _titleKey,
         title: album.title,
-        previousPageTitle: album.artistName ?? 'Back',
         cover: _cover,
         panel: _MobilePanel(album: album, tracks: tracks, titleKey: _titleKey),
         slivers: content,
@@ -73,7 +72,6 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
       controller: _scrollController,
       titleKey: _titleKey,
       title: album.title,
-      previousPageTitle: album.artistName ?? 'Back',
       titleImage: _cover,
       edgePadding: edgePadding,
       slivers: [

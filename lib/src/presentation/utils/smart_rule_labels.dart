@@ -13,12 +13,20 @@ String smartFieldLabel(SmartField field, {bool linked = false}) =>
       SmartField.codec => 'Format',
       SmartField.favourite => 'Liked',
       SmartField.rating => 'Rating',
+      SmartField.albumRating => 'Album rating',
+      SmartField.artistRating => 'Artist rating',
       SmartField.playCount => 'Play count',
       SmartField.lastPlayed => 'Last played',
       SmartField.dateAdded => 'Date added',
       SmartField.playlist => 'Playlist',
       SmartField.recentPlays => _recentPlaysLabel(linked: linked),
     };
+
+String ratingOfLabel(SmartField field) => switch (field) {
+  SmartField.albumRating => 'of album',
+  SmartField.artistRating => 'of artist',
+  _ => 'of song',
+};
 
 String _recentPlaysLabel({required bool linked}) =>
     linked ? 'Plays in JellyBox' : 'Plays on this device';

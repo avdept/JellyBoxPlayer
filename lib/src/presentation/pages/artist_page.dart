@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
@@ -17,6 +18,7 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
+import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 const _topSongsPreview = 5;
@@ -49,7 +51,12 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
   var _showFullBio = false;
   final GlobalKey _bioExcerptKey = GlobalKey(debugLabel: 'bio-excerpt');
   var _bioExcerptHeight = 0.0;
+  final GlobalKey _avatarKey = GlobalKey(debugLabel: 'avatar');
+  var _bioBesideAvatar = 0.0;
+  final GlobalKey _headerKey = GlobalKey(debugLabel: 'header');
+  var _headerVisibleHeight = 0.0;
   late LibraryItem _artist = widget.artist;
+  late int _rating = widget.artist.userData.rating;
 
   late Size _screenSize;
   late ThemeData _theme;
@@ -99,8 +106,52 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
     } on Object {
       return;
     }
-    if (!mounted || fresh.overview == null) return;
-    setState(() => _artist = fresh);
+    if (!mounted) return;
+    setState(() {
+      _rating = fresh.userData.rating;
+      if (fresh.overview != null) _artist = fresh;
+    });
+  }
+
+  Future<void> _onRateArtist(int rating) async {
+    if (ref.read(isOfflineProvider)) {
+      _showOfflineSnackBar();
+      return;
+    }
+    final previous = _rating;
+    setState(() => _rating = rating);
+    try {
+      await rateItem(ref, widget.artist, rating);
+    } on Object {
+      if (mounted) setState(() => _rating = previous);
+      _showOfflineSnackBar();
+    }
+  }
+
+  void _showOfflineSnackBar() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Not available offline')),
+    );
+  }
+
+  Widget _ratingStars({
+    required double size,
+    required double spacing,
+    required EdgeInsets padding,
+  }) {
+    if (!ref.watch(ratingsEnabledProvider)) return const SizedBox.shrink();
+    return Padding(
+      padding: padding,
+      child: RatingStars(
+        rating: _rating,
+        size: size,
+        spacing: spacing,
+        color: _theme.colorScheme.primary,
+        emptyColor: _theme.colorScheme.onPrimary.withValues(alpha: 0.35),
+        onChanged: ref.watch(isOfflineProvider) ? null : _onRateArtist,
+      ),
+    );
   }
 
   Future<void> _onAlbumLikePressed(LibraryItem album) async {
@@ -187,14 +238,28 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
   double get _headerHeight =>
       _device.isMobile ? 250 : (_device.isTablet ? 400 : 440);
 
-  double _shadeStart(double heroHeight) => _device.isMobile
-      ? heroHeight * mobileShadeStartFraction
-      : min(
-          ArtistHeaderAppBar.heightOf(context) +
-              ArtistHeaderBody.avatarTop +
-              ArtistHeaderBody.avatarSize,
-          heroHeight * maxShadeStartFraction,
-        );
+  ({double start, double end}) _shadeSpan(double width, double heroHeight) {
+    final tail = heroHeight - _solidTail;
+    if (!_device.isMobile) {
+      return (start: _shadeStart(heroHeight), end: tail);
+    }
+    final avatar = ArtistHeaderBody.mobileAvatarSpan(
+      context,
+      width: width,
+      headerHeight: _headerHeight,
+    );
+    return (
+      start: min(heroHeight * mobileShadeStartFraction, avatar.top),
+      end: min(tail, avatar.bottom),
+    );
+  }
+
+  double _shadeStart(double heroHeight) => min(
+    ArtistHeaderAppBar.heightOf(context) +
+        ArtistHeaderBody.avatarTop +
+        ArtistHeaderBody.avatarSize,
+    heroHeight * maxShadeStartFraction,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -228,25 +293,47 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
               builder: (context, constraints) {
                 final height = (constraints.maxWidth / heroAspectRatio)
                     .floorToDouble();
-                return SizedBox(height: height, child: _hero(base, height));
+                return SizedBox(
+                  height: height,
+                  child: _hero(base, constraints.maxWidth, height),
+                );
               },
             ),
       slivers: [
         ?header.sliver,
-        ArtistHeaderBody(
-          image: _mainImage(),
-          headerHeight: _showFullBio && !_device.isMobile
-              ? _headerHeight - _bioExcerptHeight
-              : _headerHeight,
-          horizontalPadding: _horizontalPadding,
-          isMobile: _device.isMobile,
-          panel: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        if (_device.isMobile && _showFullBio && _artist.overview != null)
+          _mobileHeaderWithBio(_artist.overview!)
+        else ...[
+          _headerBody(),
+          if (_showFullBio)
+            if (_artist.overview case final overview?) _fullBio(overview),
+        ],
+        if (!ref.watch(settingProvider(AppSetting.artistPopularHidden)))
+          if (_device.isMobile) ..._topSongsWidgets() else _popularAndNewest(),
+        ..._albumsWidgets(),
+      ],
+    );
+  }
+
+  Widget _headerBody({Widget? bio}) => ArtistHeaderBody(
+    image: KeyedSubtree(key: _avatarKey, child: _mainImage()),
+    key: _headerKey,
+    visibleHeight: bio == null ? null : _headerVisibleHeight,
+    headerHeight: _showFullBio && !_device.isMobile
+        ? _headerHeight - _bioExcerptHeight
+        : _headerHeight,
+    horizontalPadding: _horizontalPadding,
+    isMobile: _device.isMobile,
+    panel: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Row(
                 children: [
-                  Expanded(
+                  Flexible(
                     child: Text(
                       key: _titleKey,
                       widget.artist.name,
@@ -259,27 +346,101 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  _playButton(),
+                  if (!_device.isMobile)
+                    _ratingStars(
+                      size: 26,
+                      spacing: 4,
+                      padding: const EdgeInsets.only(left: 16),
+                    ),
                 ],
               ),
-              if (_artist.overview case final overview?)
-                if (!_showFullBio)
-                  KeyedSubtree(
-                    key: _bioExcerptKey,
-                    child: _bioExcerpt(overview),
-                  )
-                else if (_device.isMobile)
-                  SizedBox(height: _bioExcerptHeight),
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            _playButton(),
+          ],
         ),
-        if (_showFullBio)
-          if (_artist.overview case final overview?) _fullBio(overview),
-        if (!ref.watch(settingProvider(AppSetting.artistPopularHidden)))
-          if (_device.isMobile) ..._topSongsWidgets() else _popularAndNewest(),
-        ..._albumsWidgets(),
+        if (_device.isMobile)
+          _ratingStars(
+            size: 20,
+            spacing: 2,
+            padding: const EdgeInsets.only(top: 4),
+          ),
+        if (_artist.overview case final overview?)
+          if (!_showFullBio)
+            KeyedSubtree(key: _bioExcerptKey, child: _bioExcerpt(overview))
+          else
+            ?bio,
       ],
+    ),
+  );
+
+  Widget _mobileHeaderWithBio(String text) => SliverLayoutBuilder(
+    builder: (context, constraints) {
+      final (:head, :rest) = _splitBio(
+        text,
+        width: ArtistHeaderBody.mobilePanelWidth(
+          context,
+          width: constraints.crossAxisExtent,
+          headerHeight: _headerHeight,
+        ),
+        height: _bioBesideAvatar,
+      );
+      return SliverMainAxisGroup(
+        slivers: [
+          _headerBody(
+            bio: SizedBox(
+              height: _bioExcerptHeight,
+              child: OverflowBox(
+                alignment: Alignment.topLeft,
+                minHeight: 0,
+                maxHeight: double.infinity,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: _bioTopGap),
+                  child: head.isEmpty
+                      ? const SizedBox(width: double.infinity)
+                      : Text(head, style: _bioStyle),
+                ),
+              ),
+            ),
+          ),
+          _fullBio(rest),
+        ],
+      );
+    },
+  );
+
+  ({String head, String rest}) _splitBio(
+    String text, {
+    required double width,
+    required double height,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: _bioStyle),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    );
+    final lines = (height / painter.preferredLineHeight).floor();
+    if (lines < 1) {
+      painter.dispose();
+      return (head: '', rest: text);
+    }
+    painter
+      ..maxLines = lines
+      ..layout(maxWidth: width);
+    if (!painter.didExceedMaxLines) {
+      painter.dispose();
+      return (head: text, rest: '');
+    }
+    final lastLine = painter.computeLineMetrics().last;
+    final end = painter
+        .getLineBoundary(
+          painter.getPositionForOffset(Offset(0, lastLine.baseline)),
+        )
+        .end;
+    painter.dispose();
+    return (
+      head: text.substring(0, end).trimRight(),
+      rest: text.substring(end).trimLeft(),
     );
   }
 
@@ -317,13 +478,15 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
         ?.uri;
   }
 
-  Widget _hero(Color base, double height) {
+  Widget _hero(Color base, double width, double height) {
     final images = ref.read(imageServiceProvider);
     final server = images.itemUri(widget.artist, kind: ImageKind.backdrop);
     final fanart = _fanartBackground;
     return Container(
       color: base,
-      foregroundDecoration: BoxDecoration(gradient: _shade(base, height)),
+      foregroundDecoration: BoxDecoration(
+        gradient: _shade(base, width, height),
+      ),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -353,9 +516,10 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
                 ),
   );
 
-  LinearGradient _shade(Color base, double height) {
-    final start = _shadeStart(height) / height;
-    final end = max(start, 1 - _solidTail / height);
+  LinearGradient _shade(Color base, double width, double height) {
+    final span = _shadeSpan(width, height);
+    final start = max<double>(0, span.start / height);
+    final end = max(start, span.end / height);
     return LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
@@ -384,6 +548,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
   );
 
   static const _bioExcerptLines = 2;
+  static const _bioTopGap = 8.0;
 
   TextStyle? get _bioStyle =>
       _theme.textTheme.bodySmall?.copyWith(fontSize: 14, height: 1.3);
@@ -400,7 +565,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
       painter.dispose();
 
       return Padding(
-        padding: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.only(top: _bioTopGap),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -422,12 +587,12 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
       padding: EdgeInsets.only(
         left: _device.isMobile ? 16 : _horizontalPadding,
         right: _device.isMobile ? 16 : _horizontalPadding,
-        top: 8,
+        top: _device.isMobile ? 0 : 8,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SelectableText(text, style: _bioStyle),
+          if (text.isNotEmpty) SelectableText(text, style: _bioStyle),
           _bioToggle('Read less'),
         ],
       ),
@@ -435,13 +600,28 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
   );
 
   void _onBioToggled() {
-    if (!_showFullBio) {
-      final excerpt = _bioExcerptKey.currentContext?.findRenderObject();
-      _bioExcerptHeight = excerpt is RenderBox && excerpt.hasSize
-          ? excerpt.size.height
-          : 0;
-    }
+    if (!_showFullBio) _measureBio();
     setState(() => _showFullBio = !_showFullBio);
+  }
+
+  void _measureBio() {
+    final excerpt = _renderBox(_bioExcerptKey);
+    _bioExcerptHeight = excerpt?.size.height ?? 0;
+    final avatar = _renderBox(_avatarKey);
+    final sliver = _headerKey.currentContext?.findRenderObject();
+    final header = sliver is RenderSliverSingleBoxAdapter ? sliver.child : null;
+    if (excerpt == null || avatar == null || header == null) return;
+    final excerptTop = excerpt.localToGlobal(Offset.zero).dy;
+    final textTop = excerptTop + _bioTopGap;
+    final avatarBottom = avatar.localToGlobal(Offset(0, avatar.size.height)).dy;
+    final cut = max(avatarBottom, textTop);
+    _bioBesideAvatar = cut - textTop;
+    _headerVisibleHeight = cut - header.localToGlobal(Offset.zero).dy;
+  }
+
+  RenderBox? _renderBox(GlobalKey key) {
+    final box = key.currentContext?.findRenderObject();
+    return box is RenderBox && box.hasSize ? box : null;
   }
 
   Widget _bioToggle(String label) => MouseRegion(
@@ -468,7 +648,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
   );
 
   Widget _playButton() => SizedBox(
-    height: 48,
+    height: ArtistHeaderBody.titleRowHeight,
     child: PlayButton(
       isLoading: ref.watch(setPlaybackProvider) == widget.artist.id,
       onPressed: _onArtistPlayPressed,

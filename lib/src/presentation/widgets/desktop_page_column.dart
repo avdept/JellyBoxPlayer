@@ -8,7 +8,6 @@ class DesktopPageColumn extends StatefulWidget {
     required this.titleKey,
     required this.title,
     required this.slivers,
-    this.previousPageTitle,
     this.titleImage,
     this.edgePadding = 30,
     this.titleFontSize = 20,
@@ -19,7 +18,6 @@ class DesktopPageColumn extends StatefulWidget {
   final GlobalKey titleKey;
   final String title;
   final List<Widget> slivers;
-  final String? previousPageTitle;
   final ImageProvider? titleImage;
   final double edgePadding;
   final double titleFontSize;
@@ -46,7 +44,6 @@ class _DesktopPageColumnState extends State<DesktopPageColumn> {
   Widget build(BuildContext context) => FloatingPageLayout(
     controller: widget.controller,
     titleFade: _fade,
-    previousPageTitle: widget.previousPageTitle,
     edgePadding: widget.edgePadding,
     slivers: widget.slivers,
     title: Row(

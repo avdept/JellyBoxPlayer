@@ -298,4 +298,65 @@ void main() {
       isFalse,
     );
   });
+
+  test('album rating reads the rating of the song album', () {
+    final rated = MatchContext(now: now, albumRatings: const {'al1': 4});
+    const inRated = LibraryItem(
+      id: 'in',
+      name: 'In',
+      kind: ItemKind.song,
+      albumId: 'al1',
+    );
+    const elsewhere = LibraryItem(
+      id: 'out',
+      name: 'Out',
+      kind: ItemKind.song,
+      albumId: 'al2',
+    );
+    final atLeastFour = rule(
+      SmartField.albumRating,
+      RuleOperator.greaterThan,
+      number: 3,
+    );
+    final empty = rule(SmartField.albumRating, RuleOperator.isEmpty);
+
+    expect(matchesRule(inRated, atLeastFour, rated), isTrue);
+    expect(matchesRule(elsewhere, atLeastFour, rated), isFalse);
+    expect(matchesRule(elsewhere, empty, rated), isTrue);
+    expect(matchesRule(inRated, empty, rated), isFalse);
+  });
+
+  test('artist rating uses the best rated artist of the song', () {
+    final rated = MatchContext(
+      now: now,
+      artistRatings: const {'a1': 2, 'a2': 5},
+    );
+    const duet = LibraryItem(
+      id: 'duet',
+      name: 'Duet',
+      kind: ItemKind.song,
+      artists: [ArtistRef(id: 'a1', name: 'One')],
+      albumArtists: [ArtistRef(id: 'a2', name: 'Two')],
+    );
+    final solo = song(
+      'solo',
+      artists: const [ArtistRef(id: 'a1', name: 'One')],
+    );
+    final unrated = song(
+      'unrated',
+      artists: const [ArtistRef(id: 'a3', name: 'Three')],
+    );
+    final atLeastFour = rule(
+      SmartField.artistRating,
+      RuleOperator.greaterThan,
+      number: 3,
+    );
+    final empty = rule(SmartField.artistRating, RuleOperator.isEmpty);
+
+    expect(matchesRule(duet, atLeastFour, rated), isTrue);
+    expect(matchesRule(solo, atLeastFour, rated), isFalse);
+    expect(matchesRule(unrated, atLeastFour, rated), isFalse);
+    expect(matchesRule(unrated, empty, rated), isTrue);
+    expect(matchesRule(solo, empty, rated), isFalse);
+  });
 }

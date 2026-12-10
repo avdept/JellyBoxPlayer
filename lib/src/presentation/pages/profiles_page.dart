@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
 import 'package:jplayer/src/presentation/widgets/desktop_window_chrome.dart';
+import 'package:jplayer/src/presentation/widgets/page_back_button.dart';
 import 'package:jplayer/src/presentation/widgets/profiles.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/profile_gate_provider.dart';
@@ -79,7 +80,7 @@ class ProfilesPage extends ConsumerWidget {
                 top: showsDesktopTitleBar ? kWindowCaptionHeight : 0,
                 left: 8,
                 child: SafeArea(
-                  child: BackButton(onPressed: () => context.go('/')),
+                  child: PageBackButton(onPressed: () => context.go('/')),
                 ),
               ),
             if (showsDesktopTitleBar)

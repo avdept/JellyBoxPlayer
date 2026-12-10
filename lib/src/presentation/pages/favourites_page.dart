@@ -11,6 +11,7 @@ import 'package:jplayer/src/presentation/widgets/album_view.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/horizontal_scroll_region.dart';
 import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
+import 'package:jplayer/src/presentation/widgets/page_back_button.dart';
 import 'package:jplayer/src/presentation/widgets/page_navigation_bar.dart';
 import 'package:jplayer/src/presentation/widgets/scrollable_page_scaffold.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
@@ -64,8 +65,8 @@ class _FavouritesPageState extends ConsumerState<FavouritesPage> {
         horizontalPadding: _horizontalPadding,
         child: Row(
           children: [
-            const BackButton(),
-            const SizedBox(width: 4),
+            const PageBackButton(),
+            const SizedBox(width: 12),
             Text(
               'Favourites',
               style: TextStyle(

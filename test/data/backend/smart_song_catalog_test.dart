@@ -212,6 +212,131 @@ void main() {
       verify(() => client.getItemsByIds(['s9', 's7'])).called(1);
     },
   );
+
+  test('artist rating reads only the rated artists in range', () async {
+    when(() => client.capabilities).thenReturn(
+      const MediaServerCapabilities(ratings: true, artistRatingSort: true),
+    );
+    final artistQueries = <LibraryQuery>[];
+    when(() => client.getArtists(any())).thenAnswer((call) async {
+      final query = call.positionalArguments.single as LibraryQuery;
+      artistQueries.add(query);
+      LibraryItem artist(String id, int stars) => LibraryItem(
+        id: id,
+        name: id,
+        kind: ItemKind.artist,
+        userData: PlaybackUserData(rating: stars),
+      );
+      return query.startIndex == 0
+          ? page([artist('ar5', 5), artist('ar4', 4), artist('ar3', 3)])
+          : page([artist('ar2', 2), artist('ar0', 0), artist('ar9', 0)]);
+    });
+    final setQueries = <LibraryQuery>[];
+    when(() => client.getSongsOfSet(any())).thenAnswer((call) async {
+      final query = call.positionalArguments.single as LibraryQuery;
+      setQueries.add(query);
+      return page([song('song-of-${query.artistIds.single}')]);
+    });
+    final ratings = ServerRatings(client, RatedSet.artist, pageSize: 3);
+
+    final result = await ids(
+      ServerSongCatalog(
+        client,
+        signals: signals,
+        playlists: _NoPlaylists(),
+        ratings: {RatedSet.artist: ratings},
+        pageSize: 3,
+        now: () => now,
+      ).candidates(
+        const SmartRules(
+          root: RuleGroup(
+            children: [
+              SmartRule(
+                field: SmartField.artistRating,
+                operator: RuleOperator.greaterThan,
+                number: 3,
+              ),
+            ],
+          ),
+        ),
+        maxScanned: 100,
+      ),
+    );
+
+    expect(result, ['song-of-ar5', 'song-of-ar4']);
+    expect(await ratings.rated(), {'ar5': 5, 'ar4': 4, 'ar3': 3, 'ar2': 2});
+    expect(artistQueries, hasLength(2));
+    expect(artistQueries.first.sort, ItemSort.rating);
+    expect(artistQueries.first.direction, SortDirection.descending);
+  });
+
+  test('album rating reads the songs of rated albums in range', () async {
+    when(() => client.capabilities).thenReturn(
+      const MediaServerCapabilities(ratings: true, albumRatingSort: true),
+    );
+    final albumQueries = <LibraryQuery>[];
+    when(() => client.getAlbums(any())).thenAnswer((call) async {
+      final query = call.positionalArguments.single as LibraryQuery;
+      albumQueries.add(query);
+      LibraryItem album(String id, int stars) => LibraryItem(
+        id: id,
+        name: id,
+        kind: ItemKind.album,
+        userData: PlaybackUserData(rating: stars),
+      );
+      return page([album('al5', 5), album('al3', 3), album('al0', 0)]);
+    });
+    when(() => client.getSongs(any())).thenAnswer(
+      (call) async => page([
+        song('song-of-${call.positionalArguments.single}'),
+      ]),
+    );
+    final ratings = ServerRatings(
+      client,
+      RatedSet.album,
+      libraryId: 'lib-1',
+      pageSize: 3,
+    );
+
+    final result = await ids(
+      ServerSongCatalog(
+        client,
+        signals: signals,
+        playlists: _NoPlaylists(),
+        ratings: {RatedSet.album: ratings},
+        now: () => now,
+      ).candidates(
+        const SmartRules(
+          root: RuleGroup(
+            children: [
+              SmartRule(
+                field: SmartField.albumRating,
+                operator: RuleOperator.greaterThan,
+                number: 3,
+              ),
+            ],
+          ),
+        ),
+        maxScanned: 100,
+      ),
+    );
+
+    expect(result, ['song-of-al5']);
+    expect(await ratings.rated(), {'al5': 5, 'al3': 3});
+    expect(albumQueries.single.sort, ItemSort.rating);
+    expect(albumQueries.single.libraryId, 'lib-1');
+  });
+
+  test('ratings are empty when the server cannot sort by them', () async {
+    when(() => client.capabilities).thenReturn(
+      const MediaServerCapabilities(ratings: true),
+    );
+
+    expect(await ServerRatings(client, RatedSet.album).rated(), isEmpty);
+    expect(await ServerRatings(client, RatedSet.artist).rated(), isEmpty);
+    verifyNever(() => client.getAlbums(any()));
+    verifyNever(() => client.getArtists(any()));
+  });
 }
 
 class _NoPlaylists implements PlaylistMembership {

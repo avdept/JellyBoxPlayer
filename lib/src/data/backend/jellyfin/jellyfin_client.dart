@@ -47,6 +47,7 @@ class JellyfinClient implements MediaServerClient {
   @override
   MediaServerCapabilities get capabilities => const MediaServerCapabilities(
     ratings: true,
+    artistRatingSort: true,
     artistScopes: {ArtistScope.albumArtists, ArtistScope.allArtists},
     songScanSorts: {
       ItemSort.dateCreated,
@@ -108,16 +109,74 @@ class JellyfinClient implements MediaServerClient {
 
   @override
   Future<LibraryPage> getArtists(LibraryQuery query) async {
+    if (query.sort == ItemSort.rating) return _artistsByRating(query);
     final response = await _artistsResponse(query);
     return response.data.toJellyfinLibraryPage();
+  }
+
+  static const artistRatingScanLimit = 500;
+  static const _artistListFields = [
+    'BackdropImageTags',
+    'Overview',
+    'ProviderIds',
+  ];
+  static const _ratedArtistFields = ['BackdropImageTags', 'ProviderIds'];
+
+  final _ratedArtists = <String, List<LibraryItem>>{};
+
+  Future<LibraryPage> _artistsByRating(LibraryQuery query) async {
+    final key = [
+      query.artistScope.name,
+      query.libraryId,
+      for (final filter in query.filters) filter.name,
+    ].join('|');
+    final cached = query.startIndex == 0 ? null : _ratedArtists[key];
+    final artists =
+        cached ??
+        (_ratedArtists[key] = [...await _allArtists(query)]
+          ..sort(_byRatingThenName));
+    return LibraryPage(
+      items: artists.skip(query.startIndex).take(query.limit).toList(),
+      totalRecordCount: artists.length,
+    );
+  }
+
+  Future<List<LibraryItem>> _allArtists(LibraryQuery query) async {
+    final artists = <LibraryItem>[];
+    while (true) {
+      final response = await _artistsResponse(
+        query.copyWith(
+          sort: ItemSort.name,
+          direction: SortDirection.ascending,
+          startIndex: artists.length,
+          limit: artistRatingScanLimit,
+        ),
+        fields: _ratedArtistFields,
+      );
+      final page = response.data.toJellyfinLibraryPage();
+      artists.addAll(page.items);
+      if (page.items.length < artistRatingScanLimit ||
+          artists.length >= page.totalRecordCount) {
+        return artists;
+      }
+    }
+  }
+
+  static int _byRatingThenName(LibraryItem a, LibraryItem b) {
+    final byRating = b.userData.rating.compareTo(a.userData.rating);
+    return byRating != 0
+        ? byRating
+        : a.name.toLowerCase().compareTo(b.name.toLowerCase());
   }
 
   Future<HttpResponse<ItemsWrapper>> _artistsResponse(
     LibraryQuery query, {
     String? nameLessThan,
+    List<String> fields = _artistListFields,
   }) => switch (query.artistScope) {
     ArtistScope.albumArtists => _api.getAlbumArtists(
       userId: userId,
+      fields: fields,
       libraryId: query.libraryId,
       startIndex: '${query.startIndex}',
       limit: '${query.limit}',
@@ -128,6 +187,7 @@ class JellyfinClient implements MediaServerClient {
     ),
     ArtistScope.allArtists => _api.getArtists(
       userId: userId,
+      fields: fields,
       libraryId: query.libraryId,
       startIndex: '${query.startIndex}',
       limit: '${query.limit}',
@@ -595,6 +655,7 @@ class JellyfinClient implements MediaServerClient {
 
   @override
   Future<void> setRating(String itemId, int rating) async {
+    _ratedArtists.clear();
     if (rating <= 0) {
       await _api.deleteRating(itemId: itemId, userId: userId);
       return;

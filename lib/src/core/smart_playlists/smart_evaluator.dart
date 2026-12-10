@@ -32,6 +32,7 @@ class SmartEvaluator {
     required this.catalog,
     required this.signals,
     required this.playlists,
+    this.ratings = const {},
     this.maxScanned = 30000,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
@@ -39,6 +40,7 @@ class SmartEvaluator {
   final SongCatalog catalog;
   final SongSignals signals;
   final PlaylistMembership playlists;
+  final Map<RatedSet, RatedItems> ratings;
   final int maxScanned;
   final DateTime Function() _now;
 
@@ -71,6 +73,8 @@ class SmartEvaluator {
       now: now,
       signals: await signals.of(candidates.keys, windows: rules.playWindows),
       playlists: await _memberships(rules.playlistIds),
+      albumRatings: await _rated(rules, RatedSet.album),
+      artistRatings: await _rated(rules, RatedSet.artist),
     );
     final matched = [
       for (final song in candidates.values)
@@ -83,6 +87,11 @@ class SmartEvaluator {
       truncated: truncated,
       evaluatedAt: now,
     );
+  }
+
+  Future<Map<String, int>> _rated(SmartRules rules, RatedSet set) async {
+    if (!rules.ratedSets.contains(set)) return const {};
+    return await ratings[set]?.rated() ?? const {};
   }
 
   Future<Map<String, Set<String>>> _memberships(Set<String> ids) async {

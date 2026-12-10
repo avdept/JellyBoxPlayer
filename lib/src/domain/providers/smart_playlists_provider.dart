@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_evaluator.dart';
+import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
 import 'package:jplayer/src/data/backend/smart_song_catalog.dart';
 import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
@@ -59,16 +60,24 @@ final smartPlaylistRefresherProvider = Provider<SmartPlaylistRefresher>((ref) {
       return notifier.byId(id);
     },
     database: ref.watch(smartPlaylistDatabaseProvider),
-    evaluator: (playlists, libraryId) => SmartEvaluator(
-      catalog: ServerSongCatalog(
-        client,
+    evaluator: (playlists, libraryId) {
+      final ratings = {
+        for (final set in RatedSet.values)
+          set: ServerRatings(client, set, libraryId: libraryId),
+      };
+      return SmartEvaluator(
+        catalog: ServerSongCatalog(
+          client,
+          signals: signals,
+          playlists: playlists,
+          ratings: ratings,
+          libraryId: libraryId,
+        ),
         signals: signals,
         playlists: playlists,
-        libraryId: libraryId,
-      ),
-      signals: signals,
-      playlists: playlists,
-    ),
+        ratings: ratings,
+      );
+    },
     otherPlaylistSongs: (id) =>
         ref.read(playlistSongsSourceProvider).songsOf(id),
     libraryId: () => ref.read(currentLibraryProvider).valueOrNull.queryId,

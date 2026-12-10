@@ -349,9 +349,25 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
 
   bool get _ratings => ref.read(serverCapabilitiesProvider).ratings;
 
+  bool get _albumRatings {
+    final capabilities = ref.read(serverCapabilitiesProvider);
+    return capabilities.ratings && capabilities.albumRatingSort;
+  }
+
+  bool get _artistRatings {
+    final capabilities = ref.read(serverCapabilitiesProvider);
+    return capabilities.ratings && capabilities.artistRatingSort;
+  }
+
   List<SmartField> get _fields => [
     for (final field in SmartField.values)
-      if (field != SmartField.rating || _ratings) field,
+      if (switch (field) {
+        SmartField.rating => _ratings,
+        SmartField.albumRating => _albumRatings,
+        SmartField.artistRating => _artistRatings,
+        _ => true,
+      })
+        field,
   ];
 
   @override

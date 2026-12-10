@@ -1,11 +1,11 @@
+import 'dart:math';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/device_type.dart';
 import 'package:jplayer/src/presentation/widgets/floating_panels.dart';
-import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
+import 'package:jplayer/src/presentation/widgets/page_back_button.dart';
 import 'package:jplayer/src/presentation/widgets/scroll_title_fade.dart';
 
 ({PreferredSizeWidget? navigationBar, Widget? sliver}) artistHeaderBars(
@@ -98,12 +98,8 @@ class ArtistHeaderAppBar extends StatelessWidget {
         opacity: fade,
         child: _ArtistTitle(name: name, image: titleImage),
       ),
-      leading: _canPop(context)
-          ? Center(
-              child: mobile
-                  ? FadingNavAction(fade: fade, child: const _BackCircle())
-                  : const _BackCircle(),
-            )
+      leading: PageBackButton.canPop(context)
+          ? const Center(child: PageBackButton())
           : null,
       actions: [
         if (trailing case final trailing?)
@@ -123,9 +119,6 @@ class ArtistHeaderAppBar extends StatelessWidget {
     );
   }
 }
-
-bool _canPop(BuildContext context) =>
-    ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
 
 class ArtistFloatingBar extends StatelessWidget implements PreferredSizeWidget {
   const ArtistFloatingBar({
@@ -151,7 +144,7 @@ class ArtistFloatingBar extends StatelessWidget implements PreferredSizeWidget {
       children: [
         SizedBox(
           width: 36,
-          child: _canPop(context) ? const _BackCircle() : null,
+          child: PageBackButton.ifCanPop(context),
         ),
         Expanded(
           child: Center(
@@ -203,29 +196,6 @@ class _ArtistTitle extends StatelessWidget {
   );
 }
 
-class _BackCircle extends StatelessWidget {
-  const _BackCircle();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.from(context);
-    return HoverIconButton(
-      icon: const BackButtonIcon(),
-      onPressed: () => Navigator.maybePop(context),
-      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-      color: colors.onPrimaryFill,
-      hoverColor: colors.onPrimaryFill,
-      style: IconButton.styleFrom(
-        backgroundColor: colors.primary,
-        fixedSize: const Size.square(36),
-        minimumSize: const Size.square(36),
-        padding: EdgeInsets.zero,
-        shape: const CircleBorder(),
-      ),
-    );
-  }
-}
-
 class ArtistHeaderBody extends StatelessWidget {
   const ArtistHeaderBody({
     required this.image,
@@ -233,42 +203,106 @@ class ArtistHeaderBody extends StatelessWidget {
     required this.headerHeight,
     required this.horizontalPadding,
     required this.isMobile,
+    this.visibleHeight,
     super.key,
   });
 
   static const avatarSize = 120.0;
   static const avatarTop = 32.0;
+  static const titleRowHeight = 48.0;
+  static const _mobileLeft = 20.0;
+  static const _mobileTop = 4.0;
+  static const _mobilePanelPadding = 16.0;
+  static const _mobileBottomPadding = 8.0;
 
   final Widget image;
   final Widget panel;
   final double headerHeight;
   final double horizontalPadding;
   final bool isMobile;
+  final double? visibleHeight;
+
+  static double mobileAvatarSize(double width, double height) => min(
+    (width - _mobileLeft) / 4,
+    height - _mobileTop - _mobileBottomPadding,
+  );
+
+  static double mobilePanelWidth(
+    BuildContext context, {
+    required double width,
+    required double headerHeight,
+  }) =>
+      width -
+      _mobileLeft -
+      mobileAvatarSize(width, _boxHeight(context, headerHeight)) -
+      2 * _mobilePanelPadding;
+
+  static ({double top, double bottom}) mobileAvatarSpan(
+    BuildContext context, {
+    required double width,
+    required double headerHeight,
+  }) {
+    final size = mobileAvatarSize(width, _boxHeight(context, headerHeight));
+    final bottom = headerHeight - _mobileBottomPadding;
+    return (top: bottom - size, bottom: bottom);
+  }
+
+  static double _boxHeight(BuildContext context, double headerHeight) =>
+      headerHeight - ArtistHeaderAppBar.heightOf(context);
 
   @override
-  Widget build(BuildContext context) => SliverToBoxAdapter(
-    child: SizedBox(
-      height: headerHeight - ArtistHeaderAppBar.heightOf(context),
-      child: isMobile ? _mobile() : _desktop(),
-    ),
-  );
-
-  Widget _mobile() => Padding(
-    padding: const EdgeInsets.only(left: 20, top: 4),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Flexible(child: AspectRatio(aspectRatio: 1, child: image)),
-        Flexible(
-          flex: 3,
-          child: Padding(
-            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
-            child: panel,
+  Widget build(BuildContext context) {
+    final height = _boxHeight(context, headerHeight);
+    if (!isMobile) {
+      return SliverToBoxAdapter(
+        child: SizedBox(height: height, child: _desktop()),
+      );
+    }
+    final content = LayoutBuilder(
+      builder: (context, constraints) => _mobile(constraints.maxWidth, height),
+    );
+    return SliverToBoxAdapter(
+      child: switch (visibleHeight) {
+        null => content,
+        final visible => SizedBox(
+          height: visible,
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minHeight: 0,
+            maxHeight: double.infinity,
+            child: content,
           ),
         ),
-      ],
-    ),
-  );
+      },
+    );
+  }
+
+  Widget _mobile(double width, double height) {
+    final avatar = mobileAvatarSize(width, height);
+    return Padding(
+      padding: EdgeInsets.only(
+        left: _mobileLeft,
+        top: height - _mobileBottomPadding - avatar,
+        bottom: _mobileBottomPadding,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox.square(dimension: avatar, child: image),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: _mobilePanelPadding,
+                right: _mobilePanelPadding,
+                top: max(0, (avatar - titleRowHeight) / 2),
+              ),
+              child: panel,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _desktop() => Padding(
     padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
