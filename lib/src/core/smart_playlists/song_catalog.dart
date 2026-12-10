@@ -44,6 +44,11 @@ abstract interface class SongSignals {
 }
 
 // ignore: one_member_abstracts
+abstract interface class RatedItems {
+  Future<Map<String, int>> rated();
+}
+
+// ignore: one_member_abstracts
 abstract interface class PlaylistMembership {
   Future<List<LibraryItem>> songsOf(String playlistId);
 }

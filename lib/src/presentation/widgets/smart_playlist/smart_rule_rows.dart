@@ -57,13 +57,18 @@ class SmartRuleRow extends ConsumerWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 SmartSelect<SmartField>(
-                  value: rule.field,
-                  values: fields.contains(rule.field)
-                      ? fields
-                      : [...fields, rule.field],
+                  value: _shownField,
+                  values: _withCurrent(_fieldChoices, _shownField),
                   label: (field) => smartFieldLabel(field, linked: linked),
                   onChanged: (field) => onChanged(SmartRule.initial(field)),
                 ),
+                if (_ratingTargets case final targets?)
+                  SmartSelect<SmartField>(
+                    value: rule.field,
+                    values: targets,
+                    label: ratingOfLabel,
+                    onChanged: _rateOf,
+                  ),
                 SmartSelect<RuleOperator>(
                   value: rule.operator,
                   values: [
@@ -84,6 +89,39 @@ class SmartRuleRow extends ConsumerWidget {
       ),
     );
   }
+
+  bool get _isRating => ratingFields.contains(rule.field);
+
+  SmartField get _shownField => _isRating ? SmartField.rating : rule.field;
+
+  List<SmartField> get _fieldChoices => [
+    for (final field in fields)
+      if (field == SmartField.rating || !ratingFields.contains(field)) field,
+  ];
+
+  List<SmartField>? get _ratingTargets {
+    if (!_isRating) return null;
+    final targets = _withCurrent(
+      [
+        for (final field in ratingFields)
+          if (fields.contains(field)) field,
+      ],
+      rule.field,
+    );
+    return targets.length > 1 ? targets : null;
+  }
+
+  List<SmartField> _withCurrent(List<SmartField> values, SmartField current) =>
+      values.contains(current) ? values : [...values, current];
+
+  void _rateOf(SmartField field) => onChanged(
+    SmartRule(
+      field: field,
+      operator: rule.operator,
+      number: rule.number,
+      upper: rule.upper,
+    ),
+  );
 
   String _key(String part) => '$keyPrefix-${rule.field.name}-$part';
 
@@ -143,7 +181,7 @@ class SmartRuleRow extends ConsumerWidget {
     String part,
     SmartRule Function(num? value) update,
   ) {
-    if (rule.field == SmartField.rating) {
+    if (_isRating) {
       return [
         SmartSelect<int>(
           value: (value ?? 3).toInt().clamp(1, 5),

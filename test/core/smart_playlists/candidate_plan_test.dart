@@ -209,4 +209,52 @@ void main() {
       isNull,
     );
   });
+
+  test('artist rating reads songs of rated artists unless it allows none', () {
+    RatedSongs? planned(
+      RuleOperator op, {
+      num? number,
+      num? upper,
+      SmartField field = SmartField.artistRating,
+    }) {
+      final sources = plan(
+        RuleGroup(
+          children: [
+            SmartRule(
+              field: field,
+              operator: op,
+              number: number,
+              upper: upper,
+            ),
+          ],
+        ),
+        subsonic,
+      );
+      return sources?.single as RatedSongs?;
+    }
+
+    final above = planned(RuleOperator.greaterThan, number: 3)!;
+    expect(
+      (above.set, above.minStars, above.maxStars),
+      (
+        RatedSet.artist,
+        4,
+        null,
+      ),
+    );
+    final album = planned(
+      RuleOperator.greaterThan,
+      number: 3,
+      field: SmartField.albumRating,
+    )!;
+    expect((album.set, album.minStars), (RatedSet.album, 4));
+    final range = planned(RuleOperator.between, number: 2, upper: 4)!;
+    expect((range.minStars, range.maxStars), (2, 4));
+    final exactly = planned(RuleOperator.equals, number: 5)!;
+    expect((exactly.minStars, exactly.maxStars), (5, 5));
+    final any = planned(RuleOperator.isNotEmpty)!;
+    expect((any.minStars, any.maxStars), (1, null));
+    expect(planned(RuleOperator.lessThan, number: 3), isNull);
+    expect(planned(RuleOperator.isEmpty), isNull);
+  });
 }

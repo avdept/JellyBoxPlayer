@@ -7,11 +7,15 @@ class MatchContext {
     required this.now,
     this.signals = const {},
     this.playlists = const {},
+    this.albumRatings = const {},
+    this.artistRatings = const {},
   });
 
   final DateTime now;
   final Map<String, SongSignal> signals;
   final Map<String, Set<String>> playlists;
+  final Map<String, int> albumRatings;
+  final Map<String, int> artistRatings;
 
   SongSignal signalOf(LibraryItem song) =>
       signals[song.id] ?? const SongSignal();
@@ -60,6 +64,14 @@ bool matchesRule(LibraryItem song, SmartRule rule, MatchContext context) =>
         rule,
         song.userData.rating > 0 ? song.userData.rating : null,
       ),
+      SmartField.albumRating => _matchNumber(
+        rule,
+        _positive(context.albumRatings[song.albumId]),
+      ),
+      SmartField.artistRating => _matchNumber(
+        rule,
+        artistRatingOf(song, context),
+      ),
       SmartField.playCount => _matchNumber(rule, song.userData.playCount),
       SmartField.recentPlays => _matchNumber(
         rule,
@@ -83,6 +95,19 @@ DateTime? lastPlayedOf(LibraryItem song, MatchContext context) {
   if (local == null) return server;
   return local.isAfter(server) ? local : server;
 }
+
+int? artistRatingOf(LibraryItem song, MatchContext context) {
+  int? best;
+  for (final artist in [...song.effectiveArtists, ...song.albumArtists]) {
+    final rating = context.artistRatings[artist.id];
+    if (rating != null && rating > 0 && (best == null || rating > best)) {
+      best = rating;
+    }
+  }
+  return best;
+}
+
+int? _positive(int? stars) => stars != null && stars > 0 ? stars : null;
 
 String? _codecOf(LibraryItem song) {
   for (final source in song.audioSources) {

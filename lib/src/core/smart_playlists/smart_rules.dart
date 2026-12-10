@@ -13,6 +13,8 @@ enum SmartField {
   codec,
   favourite,
   rating,
+  albumRating,
+  artistRating,
   playCount,
   lastPlayed,
   dateAdded,
@@ -38,6 +40,20 @@ enum RuleOperator {
 }
 
 enum PeriodUnit { days, weeks, months }
+
+enum RatedSet { album, artist }
+
+const List<SmartField> ratingFields = [
+  SmartField.rating,
+  SmartField.albumRating,
+  SmartField.artistRating,
+];
+
+RatedSet? ratedSetOf(SmartField field) => switch (field) {
+  SmartField.albumRating => RatedSet.album,
+  SmartField.artistRating => RatedSet.artist,
+  _ => null,
+};
 
 enum SmartSortField {
   title,
@@ -83,7 +99,10 @@ Set<RuleOperator> operatorsFor(SmartField field) => switch (field) {
     RuleOperator.isAnyOf,
     RuleOperator.isNoneOf,
   },
-  SmartField.year || SmartField.rating => {
+  SmartField.year ||
+  SmartField.rating ||
+  SmartField.albumRating ||
+  SmartField.artistRating => {
     ..._numberOperators,
     RuleOperator.isEmpty,
     RuleOperator.isNotEmpty,
@@ -212,7 +231,9 @@ class SmartRule extends RuleNode {
       field: field,
       operator: RuleOperator.lessThan,
     ),
-    SmartField.rating => SmartRule(
+    SmartField.rating ||
+    SmartField.albumRating ||
+    SmartField.artistRating => SmartRule(
       field: field,
       operator: RuleOperator.greaterThan,
       number: 3,
@@ -443,6 +464,10 @@ class SmartRules {
         rule.period!,
     if (sort.field == SmartSortField.recentPlays)
       sort.window ?? RulePeriod.month,
+  };
+
+  Set<RatedSet> get ratedSets => {
+    for (final rule in root.allRules) ?ratedSetOf(rule.field),
   };
 
   Set<String> get playlistIds => {
