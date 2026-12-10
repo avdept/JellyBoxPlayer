@@ -1416,4 +1416,116 @@ void main() {
       },
     );
   });
+
+  group('artists by rating', () {
+    late MockHttpClientAdapter adapter;
+    late JellyfinClient ratingClient;
+    final requests = <RequestOptions>[];
+    final ratings = <String, int>{
+      'Artist 002': 6,
+      'artist 001': 10,
+      'Artist 502': 10,
+    };
+    final names = [
+      for (var i = 0; i < 503; i++) 'Artist ${i.toString().padLeft(3, '0')}',
+    ]..[1] = 'artist 001';
+
+    setUp(() {
+      requests.clear();
+      adapter = MockHttpClientAdapter();
+      ratingClient = JellyfinClient(
+        dio: Dio()..httpClientAdapter = adapter,
+        baseUrl: 'http://jelly.local:8096',
+        userId: 'user-1',
+        token: 'token-1',
+        deviceId: 'device-1',
+      );
+      when(() => adapter.fetch(any(), any(), any())).thenAnswer((
+        invocation,
+      ) async {
+        final options = invocation.positionalArguments.first as RequestOptions;
+        requests.add(options);
+        final query = options.uri.queryParameters;
+        final start = int.tryParse(query['StartIndex'] ?? '') ?? 0;
+        final limit = int.tryParse(query['Limit'] ?? '') ?? 100;
+        return ResponseBody.fromString(
+          jsonEncode({
+            'Items': [
+              for (final name in names.skip(start).take(limit))
+                {
+                  'Id': name,
+                  'Name': name,
+                  'Type': 'MusicArtist',
+                  'UserData': {'Rating': ratings[name] ?? 0},
+                },
+            ],
+            'TotalRecordCount': names.length,
+          }),
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+    });
+
+    List<RequestOptions> artistRequests() => [
+      for (final request in requests)
+        if (request.uri.path.startsWith('/Artists')) request,
+    ];
+
+    test('- loads every artist once and pages them highest first', () async {
+      const query = LibraryQuery(
+        sort: ItemSort.rating,
+        direction: SortDirection.descending,
+        limit: 4,
+      );
+
+      final first = await ratingClient.getArtists(query);
+      final second = await ratingClient.getArtists(
+        query.copyWith(startIndex: 4),
+      );
+
+      expect(first.items.map((a) => a.name), [
+        'artist 001',
+        'Artist 502',
+        'Artist 002',
+        'Artist 000',
+      ]);
+      expect(first.totalRecordCount, 503);
+      expect(second.items.map((a) => a.name), [
+        'Artist 003',
+        'Artist 004',
+        'Artist 005',
+        'Artist 006',
+      ]);
+      final loads = artistRequests();
+      expect(loads, hasLength(2));
+      expect(loads.map((r) => r.uri.queryParameters['StartIndex']), [
+        '0',
+        '500',
+      ]);
+      expect(loads.first.uri.queryParameters['SortBy'], 'SortName');
+      expect(
+        loads.first.uri.queryParametersAll['Fields'],
+        isNot(
+          contains('Overview'),
+        ),
+      );
+    });
+
+    test('- a new rating reloads the list on the next page', () async {
+      const query = LibraryQuery(
+        sort: ItemSort.rating,
+        direction: SortDirection.descending,
+        limit: 4,
+      );
+      await ratingClient.getArtists(query);
+
+      await ratingClient.setRating('Artist 100', 5);
+      await ratingClient.getArtists(query.copyWith(startIndex: 4));
+
+      expect(artistRequests(), hasLength(4));
+    });
+  });
 }

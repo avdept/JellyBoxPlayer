@@ -10,6 +10,7 @@ class MediaServerCapabilities {
     this.soundSearch = false,
     this.ratings = false,
     this.albumRatingSort = false,
+    this.artistRatingSort = false,
     this.likedTimestamp = false,
     this.artistScopes = const {ArtistScope.albumArtists},
     this.songScanSorts = const {},
@@ -25,6 +26,7 @@ class MediaServerCapabilities {
   final bool soundSearch;
   final bool ratings;
   final bool albumRatingSort;
+  final bool artistRatingSort;
   final bool likedTimestamp;
   final Set<ArtistScope> artistScopes;
   final Set<ItemSort> songScanSorts;
@@ -40,6 +42,7 @@ class MediaServerCapabilities {
     bool? soundSearch,
     bool? ratings,
     bool? albumRatingSort,
+    bool? artistRatingSort,
     bool? likedTimestamp,
     Set<ArtistScope>? artistScopes,
     Set<ItemSort>? songScanSorts,
@@ -54,6 +57,7 @@ class MediaServerCapabilities {
     soundSearch: soundSearch ?? this.soundSearch,
     ratings: ratings ?? this.ratings,
     albumRatingSort: albumRatingSort ?? this.albumRatingSort,
+    artistRatingSort: artistRatingSort ?? this.artistRatingSort,
     likedTimestamp: likedTimestamp ?? this.likedTimestamp,
     artistScopes: artistScopes ?? this.artistScopes,
     songScanSorts: songScanSorts ?? this.songScanSorts,

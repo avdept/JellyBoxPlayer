@@ -91,9 +91,7 @@ class _TvBrowsePageState extends ConsumerState<TvBrowsePage> {
 
   Filter _savedSort(ItemList view) {
     final saved = ref.read(browseSortProvider(view));
-    final offered = view.sortOptions(
-      albumRatingSort: ref.read(serverCapabilitiesProvider).albumRatingSort,
-    );
+    final offered = _sortOptions(view);
     if (offered.contains(saved.orderBy)) return saved;
     return Filter(
       orderBy: view.defaultSortField,
@@ -108,9 +106,13 @@ class _TvBrowsePageState extends ConsumerState<TvBrowsePage> {
         .filter(field: sort.orderBy, desc: sort.desc);
   }
 
-  List<EntityFilter> _sortOptions(ItemList view) => view.sortOptions(
-    albumRatingSort: ref.read(serverCapabilitiesProvider).albumRatingSort,
-  );
+  List<EntityFilter> _sortOptions(ItemList view) {
+    final capabilities = ref.read(serverCapabilitiesProvider);
+    return view.sortOptions(
+      albumRatingSort: capabilities.albumRatingSort,
+      artistRatingSort: capabilities.artistRatingSort,
+    );
+  }
 
   Future<void> _chooseSort() async {
     final view = _view;

@@ -549,6 +549,64 @@ void main() {
       expect(server.calls('getArtists'), hasLength(2));
     });
 
+    test('- rating sort puts the highest rated first, then by name', () async {
+      server.ok('getArtists', {
+        'artists': {
+          'index': [
+            {
+              'name': 'A',
+              'artist': [
+                {'id': 'ar1', 'name': 'Alice'},
+                {'id': 'ar2', 'name': 'Bob', 'userRating': 3},
+                {'id': 'ar3', 'name': 'Cleo', 'userRating': 5},
+                {'id': 'ar4', 'name': 'Dee', 'userRating': 3},
+                {'id': 'ar5', 'name': 'Eve'},
+              ],
+            },
+          ],
+        },
+      });
+
+      final page = await client.getArtists(
+        const LibraryQuery(
+          sort: ItemSort.rating,
+          direction: SortDirection.descending,
+        ),
+      );
+
+      expect(page.items.map((a) => a.name), [
+        'Cleo',
+        'Bob',
+        'Dee',
+        'Alice',
+        'Eve',
+      ]);
+      expect(page.items.first.userData.rating, 5);
+    });
+
+    test('- a new rating refetches the index', () async {
+      server
+        ..ok('getArtists', {
+          'artists': {
+            'index': [
+              {
+                'name': 'A',
+                'artist': [
+                  {'id': 'ar1', 'name': 'Alice'},
+                ],
+              },
+            ],
+          },
+        })
+        ..ok('setRating', {});
+
+      await client.getArtists(const LibraryQuery());
+      await client.setRating('ar1', 4);
+      await client.getArtists(const LibraryQuery());
+
+      expect(server.calls('getArtists'), hasLength(2));
+    });
+
     test('- index is fetched and cached per library', () async {
       server.ok('getArtists', {
         'artists': {

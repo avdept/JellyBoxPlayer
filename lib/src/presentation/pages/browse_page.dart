@@ -805,8 +805,10 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
 
   Filter _savedSort(ItemList view) {
     final saved = ref.read(browseSortProvider(view));
+    final capabilities = ref.read(serverCapabilitiesProvider);
     final offered = view.sortOptions(
-      albumRatingSort: ref.read(serverCapabilitiesProvider).albumRatingSort,
+      albumRatingSort: capabilities.albumRatingSort,
+      artistRatingSort: capabilities.artistRatingSort,
     );
     if (offered.contains(saved.orderBy)) return saved;
     return Filter(
@@ -843,6 +845,9 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         final albumRatingSort = ref.watch(
           serverCapabilitiesProvider.select((c) => c.albumRatingSort),
         );
+        final artistRatingSort = ref.watch(
+          serverCapabilitiesProvider.select((c) => c.artistRatingSort),
+        );
         return AppDropdown<EntityFilter>(
           icon: Icons.sort,
           iconSize: _headerIconSize,
@@ -851,6 +856,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
           entries: [
             for (final value in view.sortOptions(
               albumRatingSort: albumRatingSort,
+              artistRatingSort: artistRatingSort,
             ))
               AppDropdownEntry(
                 value: value,

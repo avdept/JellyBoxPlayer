@@ -149,8 +149,10 @@ Comparator<SubsonicAlbumDTO>? subsonicAlbumComparator(ItemSort sort) =>
       ItemSort.random => null,
       ItemSort.dateCreated || ItemSort.dateLastContentAdded =>
         (a, b) => _compareNullable(a.created, b.created),
-      ItemSort.releaseDate => (a, b) =>
-          _compareNullable(_albumReleaseDate(a), _albumReleaseDate(b)),
+      ItemSort.releaseDate => (a, b) => _compareNullable(
+        _albumReleaseDate(a),
+        _albumReleaseDate(b),
+      ),
       ItemSort.albumArtist => (a, b) => subsonicCompareNames(
         a.displayArtist ?? a.artist,
         b.displayArtist ?? b.artist,
@@ -161,8 +163,9 @@ Comparator<SubsonicAlbumDTO>? subsonicAlbumComparator(ItemSort sort) =>
         subsonicStarredAt(a.starred),
         subsonicStarredAt(b.starred),
       ),
-      ItemSort.rating => (a, b) =>
-          (a.userRating ?? 0).compareTo(b.userRating ?? 0),
+      ItemSort.rating => (a, b) => (a.userRating ?? 0).compareTo(
+        b.userRating ?? 0,
+      ),
       ItemSort.name || ItemSort.albumOrder => (a, b) => subsonicCompareNames(
         a.sortName ?? a.name,
         b.sortName ?? b.name,
@@ -177,6 +180,12 @@ DateTime? _albumReleaseDate(SubsonicAlbumDTO album) {
 Comparator<SubsonicArtistDTO>? subsonicArtistComparator(ItemSort sort) =>
     switch (sort) {
       ItemSort.random => null,
+      ItemSort.rating => (a, b) {
+        final byRating = (a.userRating ?? 0).compareTo(b.userRating ?? 0);
+        return byRating != 0
+            ? byRating
+            : subsonicCompareNames(b.sortName ?? b.name, a.sortName ?? a.name);
+      },
       _ => (a, b) => subsonicCompareNames(
         a.sortName ?? a.name,
         b.sortName ?? b.name,
@@ -220,7 +229,8 @@ Comparator<SubsonicChildDTO>? subsonicSongComparator(ItemSort sort) =>
         subsonicStarredAt(a.starred),
         subsonicStarredAt(b.starred),
       ),
-      ItemSort.rating => (a, b) =>
-          (a.userRating ?? 0).compareTo(b.userRating ?? 0),
+      ItemSort.rating => (a, b) => (a.userRating ?? 0).compareTo(
+        b.userRating ?? 0,
+      ),
       ItemSort.dateLastContentAdded || ItemSort.albumOrder => null,
     };

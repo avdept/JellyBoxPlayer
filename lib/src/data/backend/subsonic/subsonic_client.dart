@@ -69,6 +69,7 @@ class SubsonicClient implements MediaServerClient {
     playlistFavourites: false,
     ratings: true,
     albumRatingSort: true,
+    artistRatingSort: true,
     likedTimestamp: true,
   );
 
@@ -978,6 +979,7 @@ class SubsonicClient implements MediaServerClient {
   @override
   Future<void> setRating(String itemId, int rating) {
     _ratedAlbums.clear();
+    _artistIndex.clear();
     return _api.setRating(itemId, rating.clamp(0, 5));
   }
 
