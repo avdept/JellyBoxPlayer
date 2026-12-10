@@ -7,6 +7,7 @@ import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/floating_panels.dart';
+import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
 
 class InterfaceSettings extends ConsumerWidget {
   const InterfaceSettings({super.key});
@@ -22,12 +23,6 @@ class InterfaceSettings extends ConsumerWidget {
   static const Map<StartPage, String> _startPageLabels = {
     StartPage.home: 'Home',
     StartPage.browse: 'Browse',
-  };
-
-  static const Map<AnimatedCovers, String> _animatedCoversLabels = {
-    AnimatedCovers.always: 'Always',
-    AnimatedCovers.wifi: 'On Wi-Fi',
-    AnimatedCovers.never: 'Never',
   };
 
   static const Map<AppFont, String> _fontLabels = {
@@ -156,22 +151,25 @@ class InterfaceSettings extends ConsumerWidget {
           setting: AppSetting.ratingsHidden,
           label: 'Hide song ratings',
         ),
-        if (device.isMobile) ...[
+        if (device.isMobile)
           const SettingCheckbox(
             setting: AppSetting.albumArtTint,
             label: 'Tint album pages with cover art colours',
           ),
-          SettingsEnumDropdown<AnimatedCovers>(
-            width: _dropdownWidth,
-            label: 'Animated album covers',
-            setting: AppSetting.animatedCovers,
-            value: animatedCoversProvider,
-            options: _animatedCoversLabels,
-          ),
-        ] else
+        const SettingsGroupHeader('Live cover art'),
+        const SettingCheckbox(
+          setting: AppSetting.animatedCoversAlbum,
+          label: 'Show on album page',
+        ),
+        if (!device.isDesktop)
           const SettingCheckbox(
-            setting: AppSetting.desktopAnimatedCovers,
-            label: 'Enable animated cover art',
+            setting: AppSetting.animatedCoversNowPlaying,
+            label: 'Show on Playing now',
+          ),
+        if (device.isMobile && supportsLandscapePlayer)
+          const SettingCheckbox(
+            setting: AppSetting.animatedCoversLandscape,
+            label: 'Show in landscape mode',
           ),
         if (TvMode.isChoosable) ...[
           const SettingsGroupHeader('TV'),

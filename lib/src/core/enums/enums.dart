@@ -1,4 +1,3 @@
-export 'animated_covers.dart';
 export 'app_font.dart';
 export 'animation_speed.dart';
 export 'artist_scope.dart';

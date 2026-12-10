@@ -32,8 +32,9 @@ enum AppSetting {
   panelRadius('panel_radius', defaultValue: 18.0),
   panelShadow('panel_shadow', defaultValue: 'normal'),
   artworkAccent('artwork_accent', defaultValue: true),
-  animatedCovers('animated_covers', defaultValue: 'always'),
-  desktopAnimatedCovers('desktop_animated_covers', defaultValue: true),
+  animatedCoversAlbum('animated_covers_album', defaultValue: true),
+  animatedCoversNowPlaying('animated_covers_now_playing', defaultValue: true),
+  animatedCoversLandscape('animated_covers_landscape', defaultValue: true),
   animationSpeed('animation_speed', defaultValue: 'medium'),
   generatedPlaylistsDisabled('disable_generated_playlists'),
   favouritesHidden('hide_favourites'),
@@ -294,16 +295,6 @@ final pinLongevityProvider = Provider<PinLongevity>(
       )] ??
       PinLongevity.days14,
 );
-
-final animatedCoversProvider = Provider<AnimatedCovers>((ref) {
-  final raw = ref.watch(appSettingsProvider)[AppSetting.animatedCovers];
-  if (raw is bool) return raw ? AnimatedCovers.wifi : AnimatedCovers.never;
-  return AnimatedCovers.values.asNameMap()[_asString(
-        raw,
-        AppSetting.animatedCovers,
-      )] ??
-      AnimatedCovers.always;
-});
 
 final colorThemeProvider = Provider<ColorTheme>(
   (ref) => TvMode.isTv
@@ -567,6 +558,7 @@ class AppSettingsNotifier extends StateNotifier<Map<AppSetting, Object>> {
         : const <String, dynamic>{};
 
     return {
+      ..._legacyAnimatedCovers(decoded),
       for (final setting in AppSetting.values)
         if (decoded[setting.key] case final bool value)
           setting: value
@@ -578,6 +570,21 @@ class AppSettingsNotifier extends StateNotifier<Map<AppSetting, Object>> {
           setting: value
         else if (prefs.getBool(setting.key) case final bool legacy)
           setting: legacy,
+    };
+  }
+
+  // Remove after 2027-06-01: migrates animated_covers and
+  // desktop_animated_covers from builds before 2026-12-09.
+  static Map<AppSetting, Object> _legacyAnimatedCovers(
+    Map<String, dynamic> decoded,
+  ) {
+    final mobile = decoded['animated_covers'];
+    final desktop = decoded['desktop_animated_covers'];
+    final off = mobile == 'never' || mobile == false;
+    return {
+      if (off || desktop == false) AppSetting.animatedCoversAlbum: false,
+      if (off) AppSetting.animatedCoversNowPlaying: false,
+      if (off) AppSetting.animatedCoversLandscape: false,
     };
   }
 

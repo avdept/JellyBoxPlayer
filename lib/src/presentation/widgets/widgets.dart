@@ -77,6 +77,7 @@ export 'underline_text_button.dart';
 export 'pinned_items_button.dart';
 export 'pinned_items_rail_box.dart';
 export 'play_button.dart';
+export 'player_animated_cover.dart';
 export 'playlist_controls.dart';
 export 'resume_set_button.dart';
 export 'collection_download_button.dart';
