@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/diagnostics/diagnostics.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
@@ -968,6 +970,7 @@ void main() {
 
     UpnpPlaybackTarget queueDrivenTarget({
       Duration interval = const Duration(hours: 1),
+      Duration startTimeout = const Duration(seconds: 20),
     }) {
       when(() => transport.supportsNextUri).thenReturn(false);
       when(() => transport.supportsSeek).thenReturn(true);
@@ -981,6 +984,7 @@ void main() {
           queueDriver: deviceQueue,
         ),
         pollInterval: interval,
+        startTimeout: startTimeout,
         diagnostics: _RecordingDiagnostics(captured, trails),
       );
     }
@@ -995,6 +999,142 @@ void main() {
         ),
       ).thenAnswer((_) async {});
       when(() => deviceQueue.skipTo(any())).thenAnswer((_) async {});
+      when(() => deviceQueue.filled).thenAnswer((_) => Future<void>.value());
+      when(deviceQueue.playsFromQueue).thenAnswer((_) async => true);
+    });
+
+    test(
+      '- keeps waiting on a slow start instead of dropping the cast',
+      () async {
+        await useTarget(
+          () => queueDrivenTarget(
+            startTimeout: const Duration(milliseconds: 30),
+          ),
+        );
+        deviceReports(AvTransportState.transitioning);
+
+        await start([track(1), track(2)]);
+        await target.pollNow();
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+        await target.pollNow();
+        await target.pollNow();
+
+        expect(target.state.status, PlaybackStatus.buffering);
+        expect(captured, isEmpty);
+        expect(
+          trails.where((line) => line.contains('still loading track 1')),
+          hasLength(1),
+        );
+
+        deviceReports(AvTransportState.playing);
+        await target.pollNow();
+        expect(target.state.status, PlaybackStatus.playing);
+      },
+    );
+
+    test(
+      '- offers the next load to the device again after a refusal',
+      () async {
+        await useTarget(() => queueDrivenTarget());
+        var loads = 0;
+        when(
+          () => deviceQueue.load(
+            any(),
+            startIndex: any(named: 'startIndex'),
+            autoPlay: any(named: 'autoPlay'),
+          ),
+        ).thenAnswer((_) async {
+          if (++loads == 1)
+            throw Exception('RemoveAllTracksFromQueue timed out');
+        });
+
+        await start([track(1), track(2)]);
+        expectStarted(1);
+        await start([track(3), track(4)]);
+
+        expect(loads, 2);
+        expectNeverStarted(3);
+        expect(target.state.trackByTrack, isFalse);
+      },
+    );
+
+    test(
+      '- plays on one track at a time when the speaker took only part of it',
+      () async {
+        await useTarget(() => queueDrivenTarget());
+        final fill = Completer<void>();
+        when(() => deviceQueue.filled).thenAnswer((_) => fill.future);
+
+        await start([track(1), track(2), track(3)]);
+        deviceReports(AvTransportState.playing, trackUri: '${track(2).uri}');
+        await target.pollNow();
+        fill.completeError(Exception('AddMultipleURIsToQueue timed out'));
+        await Future<void>.delayed(Duration.zero);
+
+        expect(capturedFor('queue.fill'), hasLength(1));
+        expect(target.state.currentIndex, 1);
+        expect(target.state.trackByTrack, isTrue);
+        expectNeverStarted(3);
+
+        deviceReports(AvTransportState.stopped);
+        await target.pollNow();
+        await target.pollNow();
+
+        expectStarted(3);
+      },
+    );
+
+    test('- ignores a failed fill from a queue that was replaced', () async {
+      await useTarget(() => queueDrivenTarget());
+      final fill = Completer<void>();
+      when(() => deviceQueue.filled).thenAnswer((_) => fill.future);
+      await start([track(1), track(2)]);
+
+      when(() => deviceQueue.filled).thenAnswer((_) => Future<void>.value());
+      await start([track(3), track(4)]);
+      fill.completeError(Exception('superseded'));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(capturedFor('queue.fill'), isEmpty);
+      await target.seekToNext();
+      verify(() => deviceQueue.skipTo(1)).called(1);
+    });
+
+    test(
+      '- re-attaches one track at a time when the speaker left its queue',
+      () async {
+        await useTarget(() => queueDrivenTarget());
+        when(deviceQueue.playsFromQueue).thenAnswer((_) async => false);
+
+        await target.attach(
+          [track(1), track(2)],
+          index: 0,
+          position: Duration.zero,
+          playing: true,
+        );
+        deviceReports(AvTransportState.playing, trackUri: '${track(1).uri}');
+        await target.pollNow();
+        deviceReports(AvTransportState.stopped);
+        await target.pollNow();
+        await target.pollNow();
+
+        expectStarted(2);
+        expect(trails, contains(contains('playing one track at a time')));
+      },
+    );
+
+    test('- re-attaches to the device queue when it still plays it', () async {
+      await useTarget(() => queueDrivenTarget());
+
+      await target.attach(
+        [track(1), track(2)],
+        index: 0,
+        position: Duration.zero,
+        playing: true,
+      );
+      await target.seekToNext();
+
+      verify(() => deviceQueue.skipTo(1)).called(1);
     });
 
     test('- hands the whole queue over instead of one track', () async {
@@ -1200,12 +1340,25 @@ void main() {
       await start([track(1)]);
       deviceReports(AvTransportState.playing);
       await target.pollNow();
-      when(transport.pause).thenThrow(refused('Pause'));
+      when(transport.pause).thenThrow(refused('Pause', '501'));
 
       await expectLater(target.pause(), completes);
 
       expect(capturedFor('pause'), hasLength(1));
       expect(target.state.status, isNot(PlaybackStatus.paused));
+    });
+
+    test('- does not report a Pause refused by a stopped device', () async {
+      await start([track(1)]);
+      deviceReports(AvTransportState.playing);
+      await target.pollNow();
+      when(transport.pause).thenThrow(refused('Pause'));
+
+      await target.pause();
+
+      expect(capturedFor('pause'), isEmpty);
+      expect(trails, contains(startsWith('pause refused while playing')));
+      expect(trails, isNot(contains(contains('unknown host'))));
     });
 
     test('- re-reads the device state after a refusal', () async {

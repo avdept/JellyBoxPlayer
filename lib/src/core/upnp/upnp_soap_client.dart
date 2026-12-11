@@ -51,6 +51,7 @@ class UpnpSoapClient {
     required String serviceType,
     required String action,
     Map<String, String> arguments = const <String, String>{},
+    Duration? timeout,
   }) async {
     final body = StringBuffer()
       ..write('<?xml version="1.0" encoding="utf-8"?>')
@@ -67,7 +68,13 @@ class UpnpSoapClient {
     }
     body.write('</u:$action></s:Body></s:Envelope>');
 
-    final response = await _post(controlUrl, serviceType, action, body);
+    final response = await _post(
+      controlUrl,
+      serviceType,
+      action,
+      body,
+      timeout ?? this.timeout,
+    );
 
     final payload = response.data ?? '';
     final document = _tryParse(payload);
@@ -111,6 +118,7 @@ class UpnpSoapClient {
     String serviceType,
     String action,
     StringBuffer body,
+    Duration timeout,
   ) async {
     final options = Options(
       responseType: ResponseType.plain,

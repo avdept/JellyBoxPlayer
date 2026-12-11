@@ -354,7 +354,11 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   }
 
   void _onTargetState(TargetPlaybackState targetState) {
+    final wasTrackByTrack = _targetState.trackByTrack;
     _targetState = targetState;
+    if (targetState.trackByTrack && !wasTrackByTrack) {
+      _ref.read(castFailureProvider.notifier).reportTrackByTrack(_target.name);
+    }
     // TODO: Come up with some better idea, this is shit and smells like shit
     // This is hack which I have no idea how to do right currently. Basically it fixes issue when currenply playing song would point to wrong object right after reorder.
     final index = _queueEditsInFlight > 0

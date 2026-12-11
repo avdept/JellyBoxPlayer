@@ -82,6 +82,12 @@ class _RecordingDiagnostics extends Diagnostics {
 
 class _FakeQueue implements DeviceQueue {
   @override
+  Future<void> get filled => Future<void>.value();
+
+  @override
+  Future<bool> playsFromQueue() async => true;
+
+  @override
   Future<void> load(
     List<QueuedTrack> tracks, {
     required int startIndex,

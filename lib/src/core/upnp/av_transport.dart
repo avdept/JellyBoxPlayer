@@ -56,6 +56,7 @@ class AvTransport {
     required UpnpSoapClient soap,
     required this.controlUrl,
     this.actions = const <String>{},
+    this.timeout,
   }) : _soap = soap;
 
   static const serviceType = 'urn:schemas-upnp-org:service:AVTransport:1';
@@ -63,6 +64,7 @@ class AvTransport {
   final UpnpSoapClient _soap;
   final Uri controlUrl;
   final Set<String> actions;
+  final Duration? timeout;
 
   bool get supportsNextUri => _supports('SetNextAVTransportURI');
 
@@ -80,6 +82,7 @@ class AvTransport {
     serviceType: serviceType,
     action: action,
     arguments: {'InstanceID': '0', ...arguments},
+    timeout: timeout,
   );
 
   Future<void> setUri(Uri uri, {String metadata = ''}) => _invoke(

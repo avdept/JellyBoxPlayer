@@ -6,13 +6,19 @@ class CastFailure {
     required this.deviceName,
     required this.reported,
     this.takenOver = false,
+    this.trackByTrack = false,
   });
 
   final String deviceName;
   final bool reported;
   final bool takenOver;
+  final bool trackByTrack;
 
   String get message {
+    if (trackByTrack) {
+      return '$deviceName did not take the whole queue, so this device sends '
+          'it one song at a time. Playback may stop when the phone locks.';
+    }
     if (takenOver) {
       return '$deviceName is now playing something else — switched back to '
           'this device.';
@@ -33,6 +39,12 @@ class CastFailureNotifier extends Notifier<CastFailure?> {
         reported: !takenOver && Sentry.isEnabled,
         takenOver: takenOver,
       );
+
+  void reportTrackByTrack(String deviceName) => state = CastFailure(
+    deviceName: deviceName,
+    reported: false,
+    trackByTrack: true,
+  );
 
   void clear() => state = null;
 }
