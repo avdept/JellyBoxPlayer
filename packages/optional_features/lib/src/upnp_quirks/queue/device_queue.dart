@@ -55,6 +55,10 @@ abstract class DeviceQueue {
     required bool autoPlay,
   });
 
+  Future<void> get filled;
+
+  Future<bool> playsFromQueue();
+
   Future<void> skipTo(int index);
 
   Future<int?> currentIndex();

@@ -148,7 +148,7 @@ class UpnpControlPoint {
     final quirks = quirksFor(fingerprint);
     final kind = quirks.queueOverride ?? detectQueue(fingerprint);
     final rules = rulesFor(fingerprint).map((rule) => rule.name).toList();
-    final context = _context(device, transportService);
+    final context = _context(device, transportService, quirks);
     final queueDriver = buildDeviceQueue(kind, context);
 
     _diagnostics.trail(
@@ -174,6 +174,7 @@ class UpnpControlPoint {
         soap: _soap,
         controlUrl: transportService.controlUrl,
         actions: actions,
+        timeout: quirks.commandTimeout,
       ),
       renderingControl: renderingService == null
           ? null
@@ -187,22 +188,26 @@ class UpnpControlPoint {
     );
   }
 
-  DeviceQueueContext _context(UpnpDevice device, UpnpService transport) =>
-      DeviceQueueContext(
-        udn: device.udn,
-        transportControlUrl: transport.controlUrl,
-        controlUrls: {
-          for (final service in device.services)
-            service.shortType: service.controlUrl,
-        },
-        invoke: (controlUrl, serviceType, action, arguments) => _soap.invoke(
-          controlUrl: controlUrl,
-          serviceType: serviceType,
-          action: action,
-          arguments: arguments,
-        ),
-        log: (message) => _diagnostics.trail(message, category: 'upnp'),
-      );
+  DeviceQueueContext _context(
+    UpnpDevice device,
+    UpnpService transport,
+    DeviceQuirks quirks,
+  ) => DeviceQueueContext(
+    udn: device.udn,
+    transportControlUrl: transport.controlUrl,
+    controlUrls: {
+      for (final service in device.services)
+        service.shortType: service.controlUrl,
+    },
+    invoke: (controlUrl, serviceType, action, arguments) => _soap.invoke(
+      controlUrl: controlUrl,
+      serviceType: serviceType,
+      action: action,
+      arguments: arguments,
+      timeout: quirks.queueCommandTimeout ?? quirks.commandTimeout,
+    ),
+    log: (message) => _diagnostics.trail(message, category: 'upnp'),
+  );
 
   Future<UpnpDevice?> _fetchDevice(Uri location) async {
     try {

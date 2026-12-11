@@ -27,6 +27,8 @@ class DeviceQuirks {
     this.maxBitDepth,
     this.maxChannels,
     this.queueOverride,
+    this.commandTimeout,
+    this.queueCommandTimeout,
     this.note,
   });
 
@@ -46,6 +48,8 @@ class DeviceQuirks {
   final int? maxBitDepth;
   final int? maxChannels;
   final DeviceQueueKind? queueOverride;
+  final Duration? commandTimeout;
+  final Duration? queueCommandTimeout;
   final String? note;
 
   static const defaults = DeviceQuirks();
@@ -67,6 +71,8 @@ class DeviceQuirks {
     int? maxBitDepth,
     int? maxChannels,
     DeviceQueueKind? queueOverride,
+    Duration? commandTimeout,
+    Duration? queueCommandTimeout,
     String? note,
   }) => DeviceQuirks(
     queueNextTrack: queueNextTrack ?? this.queueNextTrack,
@@ -86,6 +92,8 @@ class DeviceQuirks {
     maxBitDepth: maxBitDepth ?? this.maxBitDepth,
     maxChannels: maxChannels ?? this.maxChannels,
     queueOverride: queueOverride ?? this.queueOverride,
+    commandTimeout: commandTimeout ?? this.commandTimeout,
+    queueCommandTimeout: queueCommandTimeout ?? this.queueCommandTimeout,
     note: note ?? this.note,
   );
 
@@ -117,6 +125,10 @@ class DeviceQuirks {
     if (unsupportedMimeTypes.isNotEmpty)
       'unsupportedMimeTypes': unsupportedMimeTypes.toList()..sort(),
     if (queueOverride != null) 'queueOverride': queueOverride!.name,
+    if (commandTimeout != null)
+      'commandTimeoutMs': commandTimeout!.inMilliseconds,
+    if (queueCommandTimeout != null)
+      'queueCommandTimeoutMs': queueCommandTimeout!.inMilliseconds,
     if (note != null) 'note': note,
   };
 }

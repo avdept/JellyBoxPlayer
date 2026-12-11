@@ -52,6 +52,8 @@ class UpnpPlaybackTarget implements PlaybackTarget {
   var _polling = false;
   var _disposed = false;
   var _queueRefused = false;
+  var _handOvers = 0;
+  var _reportedSlowStart = false;
   var _queuePositioned = true;
   Duration? _parkedAt;
   AvTransportState? _loggedState;
@@ -120,6 +122,8 @@ class UpnpPlaybackTarget implements PlaybackTarget {
       ..clear()
       ..addAll(tracks);
     _index = initialIndex.clamp(0, tracks.length - 1);
+    _queueRefused = false;
+    _handOvers++;
 
     final queue = _deviceQueue;
     if (queue == null) {
@@ -150,8 +154,13 @@ class UpnpPlaybackTarget implements PlaybackTarget {
     _pendingSeek = null;
     _pollGeneration++;
 
+    final queue = renderer.queueDriver;
+    _queueRefused = queue != null && !await _playsFromQueue(queue);
+    _handOvers++;
+
     diagnostics.trail(
-      're-attached to a live session on ${renderer.model ?? 'a renderer'}',
+      're-attached to a live session on ${renderer.model ?? 'a renderer'}'
+      '${_queueRefused ? ', playing one track at a time' : ''}',
       category: 'upnp',
     );
 
@@ -166,11 +175,25 @@ class UpnpPlaybackTarget implements PlaybackTarget {
     _startPolling();
   }
 
+  Future<bool> _playsFromQueue(DeviceQueue queue) async {
+    try {
+      return await _run(queue.playsFromQueue);
+    } on Object catch (error) {
+      diagnostics.trail(
+        'could not tell whether the speaker plays its own queue: $error',
+        category: 'upnp',
+        data: {'error': '$error'},
+      );
+      return true;
+    }
+  }
+
   Future<void> _handOverQueue(
     DeviceQueue queue, {
     required Duration initialPosition,
     required bool autoPlay,
   }) async {
+    final handOver = ++_handOvers;
     _sawPlaying = false;
     _stopRequested = false;
     _idlePolls = 0;
@@ -239,7 +262,33 @@ class UpnpPlaybackTarget implements PlaybackTarget {
         'resumeSeek': _pendingSeek != null,
       },
     );
+    unawaited(_watchFill(queue, handOver));
     if (autoPlay) _startPolling();
+  }
+
+  Future<void> _watchFill(DeviceQueue queue, int handOver) async {
+    try {
+      await queue.filled;
+    } on Object catch (error, stackTrace) {
+      if (_disposed || handOver != _handOvers) return;
+      _queueRefused = true;
+      diagnostics.trail(
+        'queue only partly on ${renderer.model ?? 'the renderer'} ($error); '
+        'the app plays on one track at a time once the speaker runs out',
+        category: 'upnp',
+        data: {'error': '$error', 'tracks': _tracks.length},
+      );
+      unawaited(
+        diagnostics.capture(
+          error,
+          stackTrace: stackTrace,
+          operation: 'upnp.queue.fill',
+          tags: _deviceTags,
+          extra: {..._deviceInfo, 'tracks': _tracks.length},
+        ),
+      );
+      _emit();
+    }
   }
 
   QueuedTrack _queuedTrack(TargetTrack track) => QueuedTrack(
@@ -277,7 +326,11 @@ class UpnpPlaybackTarget implements PlaybackTarget {
   @override
   Future<void> pause() async {
     if (!_transport.supportsPause) return stop();
-    final ok = await _command('pause', () => _transport.pause());
+    final ok = await _command(
+      'pause',
+      () => _transport.pause(),
+      harmless: (error) => error is UpnpSoapFault && error.errorCode == '701',
+    );
     if (!ok) return;
     _emit(status: PlaybackStatus.paused);
   }
@@ -351,16 +404,27 @@ class UpnpPlaybackTarget implements PlaybackTarget {
     }
   }
 
-  Future<bool> _command(String name, Future<void> Function() action) async {
+  Future<bool> _command(
+    String name,
+    Future<void> Function() action, {
+    bool Function(Object error)? harmless,
+  }) async {
     try {
       await _run(action);
       return true;
     } on Object catch (error, stackTrace) {
-      unawaited(
-        _reportFault(error, stackTrace, 'upnp.$name', {
-          'state': _state.status.name,
-        }),
-      );
+      if (harmless?.call(error) ?? false) {
+        diagnostics.trail(
+          '$name refused while ${_state.status.name}: $error',
+          category: 'upnp',
+        );
+      } else {
+        unawaited(
+          _reportFault(error, stackTrace, 'upnp.$name', {
+            'state': _state.status.name,
+          }),
+        );
+      }
       unawaited(_resync());
       return false;
     }
@@ -381,9 +445,11 @@ class UpnpPlaybackTarget implements PlaybackTarget {
     String operation,
     Map<String, Object?> extra,
   ) {
+    final host = extra['streamHost'];
     diagnostics.trail(
-      'cast failed: ${extra['streamHost'] ?? 'unknown host'}'
-      ' (${extra['mimeType'] ?? 'unknown type'})',
+      host == null
+          ? '$operation failed: $error'
+          : 'cast failed: $host (${extra['mimeType'] ?? 'unknown type'})',
       category: 'upnp',
       data: extra,
     );
@@ -777,7 +843,23 @@ class UpnpPlaybackTarget implements PlaybackTarget {
     }
 
     final since = _waitingSince ??= DateTime.now();
-    if (DateTime.now().difference(since) < startTimeout) return false;
+    if (DateTime.now().difference(since) < startTimeout) {
+      _reportedSlowStart = false;
+      return false;
+    }
+
+    if (_deviceQueue != null) {
+      if (!_reportedSlowStart) {
+        _reportedSlowStart = true;
+        diagnostics.trail(
+          'speaker still loading track ${_index + 1}/${_tracks.length} after '
+          '${startTimeout.inSeconds}s; waiting, it moves through its own queue',
+          category: 'upnp',
+          data: _streamInfo(_currentTrack),
+        );
+      }
+      return false;
+    }
 
     _stopPolling();
     _waitingSince = null;
@@ -1000,6 +1082,7 @@ class UpnpPlaybackTarget implements PlaybackTarget {
       duration: duration ?? _state.duration,
       canSeek: _canSeek(_currentTrack),
       completed: completed,
+      trackByTrack: _queueRefused && renderer.holdsQueue,
     );
     _controller.add(_state);
   }

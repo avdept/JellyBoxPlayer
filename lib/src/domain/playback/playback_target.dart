@@ -49,6 +49,7 @@ class TargetPlaybackState {
     this.canSeek = true,
     this.completed = false,
     this.takenOver = false,
+    this.trackByTrack = false,
   });
 
   static const idle = TargetPlaybackState(
@@ -64,6 +65,7 @@ class TargetPlaybackState {
   final bool canSeek;
   final bool completed;
   final bool takenOver;
+  final bool trackByTrack;
 
   TargetPlaybackState copyWith({
     PlaybackStatus? status,
@@ -74,6 +76,7 @@ class TargetPlaybackState {
     bool? canSeek,
     bool? completed,
     bool? takenOver,
+    bool? trackByTrack,
   }) => TargetPlaybackState(
     status: status ?? this.status,
     position: position ?? this.position,
@@ -83,6 +86,7 @@ class TargetPlaybackState {
     canSeek: canSeek ?? this.canSeek,
     completed: completed ?? this.completed,
     takenOver: takenOver ?? this.takenOver,
+    trackByTrack: trackByTrack ?? this.trackByTrack,
   );
 }
 

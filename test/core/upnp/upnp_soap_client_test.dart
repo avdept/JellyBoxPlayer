@@ -183,6 +183,21 @@ void main() {
       expect(info.status, 'OK');
     });
 
+    test('- waits as long as the device is given, not the default', () async {
+      respondWith(fixture('samsung_get_transport_info.xml'));
+      final patient = AvTransport(
+        soap: soap,
+        controlUrl: controlUrl,
+        timeout: const Duration(seconds: 20),
+      );
+
+      await transport.transportInfo();
+      expect(capturedRequest().receiveTimeout, const Duration(seconds: 5));
+
+      await patient.transportInfo();
+      expect(capturedRequest().receiveTimeout, const Duration(seconds: 20));
+    });
+
     test('- reads the real GetPositionInfo response', () async {
       respondWith(fixture('samsung_get_position_info.xml'));
 
