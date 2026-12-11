@@ -29,6 +29,7 @@ class LocalPlaybackTarget
     Stream<bool> Function()? onlineChanges,
     Future<void> Function()? recheckConnection,
     Future<void> Function()? beforePlay,
+    int? Function()? loopbackPort,
     List<Duration> retryDelays = defaultRetryDelays,
     Duration offlineRetryEvery = const Duration(seconds: 30),
     int skipAfter = 3,
@@ -45,6 +46,7 @@ class LocalPlaybackTarget
        _onlineChanges = onlineChanges,
        _recheckConnection = recheckConnection,
        _beforePlay = beforePlay,
+       _loopbackPort = loopbackPort,
        _retryDelays = retryDelays,
        _offlineRetryEvery = offlineRetryEvery,
        _skipAfter = skipAfter,
@@ -105,6 +107,7 @@ class LocalPlaybackTarget
   final Stream<bool> Function()? _onlineChanges;
   final Future<void> Function()? _recheckConnection;
   final Future<void> Function()? _beforePlay;
+  final int? Function()? _loopbackPort;
   StreamSubscription<bool>? _onlineSubscription;
   final List<Duration> _retryDelays;
   final Duration _offlineRetryEvery;
@@ -124,7 +127,7 @@ class LocalPlaybackTarget
   var _generation = 0;
   int? _inFlight;
   var _attempt = 0;
-  var _urlRound = 0;
+  int? _announcedPort;
   Object? _playRequest;
   var _exhausted = false;
   var _disposed = false;
@@ -326,13 +329,6 @@ class LocalPlaybackTarget
     _pending = (index: index, position: position);
     _streak ??= _pending;
     final failed = _tracks.elementAtOrNull(index);
-    if (failed != null && StreamProxyServer.serves(failed.uri)) {
-      _urlRound++;
-      debugPrint(
-        '[LocalTarget] loopback urls get a fresh round '
-        '(${StreamProxyServer.roundKey}=$_urlRound)',
-      );
-    }
     debugPrint(
       '[LocalTarget] keeping index $index (${position.inSeconds}s) pending; '
       'wantsPlay=$_wantsPlay online=${_isOnline?.call()} attempt=$_attempt',
@@ -580,7 +576,7 @@ class LocalPlaybackTarget
       artUri: track.artUri,
     );
 
-    final uri = _fresh(track.uri);
+    final uri = _onLivePort(track.uri);
     return track.isHls
         ? HlsAudioSource(uri, tag: tag)
         : playerAudioSource(
@@ -590,9 +586,20 @@ class LocalPlaybackTarget
           );
   }
 
-  Uri _fresh(Uri uri) => _urlRound == 0 || !StreamProxyServer.serves(uri)
-      ? uri
-      : StreamProxyServer.withRound(uri, '$_urlRound');
+  Uri _onLivePort(Uri uri) {
+    final port = _loopbackPort?.call();
+    if (port == null || port == uri.port || !StreamProxyServer.serves(uri)) {
+      return uri;
+    }
+    if (_announcedPort != port) {
+      _announcedPort = port;
+      debugPrint(
+        '[LocalTarget] queued loopback urls move from port ${uri.port} '
+        'to $port',
+      );
+    }
+    return uri.replace(port: port);
+  }
 
   @override
   bool streamsImprecisely(TargetTrack track) =>

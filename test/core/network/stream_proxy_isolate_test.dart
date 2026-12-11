@@ -119,6 +119,34 @@ void main() {
     expect(await get(after), (200, 'abcdefghi'));
   });
 
+  test('starts a new worker when the old one dies', () async {
+    final uri = await proxy.forLocation(Uri.parse('Audio/1/x.flac'));
+    proxy.debugKillWorker();
+    await _until(() => proxy.port == null);
+
+    await proxy.ensureListening();
+
+    expect(proxy.port, isNotNull);
+    expect(await get(uri.replace(port: proxy.port)), (200, 'abcdefghi'));
+  });
+
+  test('replaces a worker that stops answering', () async {
+    proxy = StreamProxyIsolate(
+      shouldProxy: _proxyNothing,
+      trust: trust,
+      endpoints: () => endpoints,
+      recheckAfter: Duration.zero,
+      checkTimeout: const Duration(milliseconds: 200),
+    );
+    final uri = await proxy.forLocation(Uri.parse('Audio/1/x.flac'));
+    proxy.debugSilenceWorker();
+
+    await proxy.ensureListening();
+
+    expect(proxy.port, isNot(uri.port));
+    expect(await get(uri.replace(port: proxy.port)), (200, 'abcdefghi'));
+  });
+
   test('picks up a new endpoint list on the next track', () async {
     final first = await proxy.forLocation(Uri.parse('Audio/1/x.flac'));
     await get(first);

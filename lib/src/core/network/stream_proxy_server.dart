@@ -49,14 +49,9 @@ class StreamProxyServer {
   static const closeTimeout = Duration(seconds: 5);
   static const samePortAttempts = 3;
   static const samePortRetryDelay = Duration(milliseconds: 200);
-  static const roundKey = 'r';
 
   static bool serves(Uri uri) =>
       uri.scheme == 'http' && uri.host == InternetAddress.loopbackIPv4.address;
-
-  static Uri withRound(Uri uri, String round) => uri.replace(
-    queryParameters: {...uri.queryParameters, roundKey: round},
-  );
 
   HttpClient? _client;
   HttpServer? _server;
@@ -297,14 +292,7 @@ class StreamProxyServer {
     String? base,
   ) async {
     final body = await upstream.transform(utf8.decoder).join();
-    final bytes = utf8.encode(
-      _rewritePlaylist(
-        body,
-        target,
-        base,
-        request.uri.queryParameters[roundKey],
-      ),
-    );
+    final bytes = utf8.encode(_rewritePlaylist(body, target, base));
 
     request.response.statusCode = upstream.statusCode;
     _copyResponseHeaders(upstream, request.response);
@@ -317,24 +305,16 @@ class StreamProxyServer {
     await request.response.close();
   }
 
-  String _rewritePlaylist(
-    String body,
-    Uri target,
-    String? base,
-    String? round,
-  ) {
+  String _rewritePlaylist(String body, Uri target, String? base) {
     final port = this.port;
     if (port == null) return body;
-
-    String tagged(Uri uri) =>
-        (round == null ? uri : withRound(uri, round)).toString();
 
     String proxify(String reference) {
       final resolved = target.resolve(reference);
       final location = base == null ? null : serverLocationOf(resolved, base);
-      if (location != null) return tagged(_loopback(port, location, 'l'));
+      if (location != null) return _loopback(port, location, 'l').toString();
       if (!_shouldProxy(resolved)) return reference;
-      return tagged(_loopback(port, resolved, 'u'));
+      return _loopback(port, resolved, 'u').toString();
     }
 
     final out = StringBuffer();
