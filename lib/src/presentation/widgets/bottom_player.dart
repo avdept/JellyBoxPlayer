@@ -131,6 +131,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
             enableDrag: false,
             showDragHandle: false,
             backgroundColor: colorScheme?.background,
+            shape: _isMobile ? const RoundedRectangleBorder() : null,
             constraints: BoxConstraints(
               maxHeight: constraints.maxHeight,
               minWidth: constraints.maxWidth,
