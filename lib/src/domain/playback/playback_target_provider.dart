@@ -21,6 +21,7 @@ final localPlaybackTargetProvider = Provider<PlaybackTarget>((ref) {
       ref.read(streamProxyProvider).ensureListening(),
     ]),
     beforePlay: () => ref.read(streamProxyProvider).ensureListening(),
+    loopbackPort: () => ref.read(streamProxyProvider).port,
   )..normalization = ref.read(volumeNormalizationProvider);
   ref
     ..listen(

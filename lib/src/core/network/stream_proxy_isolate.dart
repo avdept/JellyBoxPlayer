@@ -32,8 +32,10 @@ class StreamProxyIsolate {
     void Function(String endpoint)? onEndpointSwitched,
     Duration connectTimeout = const Duration(seconds: 5),
     Duration recheckAfter = const Duration(seconds: 2),
+    Duration checkTimeout = const Duration(seconds: 10),
   }) : _shouldProxy = shouldProxy,
        _recheckAfter = recheckAfter,
+       _checkTimeout = checkTimeout,
        _trust = trust,
        _endpoints = endpoints,
        _onEndpointSwitched = onEndpointSwitched,
@@ -48,6 +50,7 @@ class StreamProxyIsolate {
   final void Function(String endpoint)? _onEndpointSwitched;
   final Duration _connectTimeout;
   final Duration _recheckAfter;
+  final Duration _checkTimeout;
   final String _secret = StreamProxyServer.randomSecret();
 
   _Worker? _worker;
@@ -57,6 +60,7 @@ class StreamProxyIsolate {
   bool _closed = false;
   Future<void>? _checking;
   DateTime? _checkedAt;
+  int _lastPort = 0;
 
   int? get port => _worker?.port;
 
@@ -87,33 +91,82 @@ class StreamProxyIsolate {
   }
 
   Future<void> _check() async {
+    if (_closed) return;
     final worker = _worker;
-    if (worker == null) return;
+    if (worker == null) {
+      if (_lastPort != 0) await _startAgain();
+      return;
+    }
+    var result = await _ask(worker, _checkTimeout);
+    if (result == null) {
+      debugPrint('[StreamProxy] listener check got no answer');
+      if (!identical(_worker, worker)) {
+        await _startAgain();
+        return;
+      }
+      result = await _ask(worker, _checkTimeout);
+    }
+    switch (result) {
+      case null:
+        debugPrint(
+          '[StreamProxy] the worker isolate stopped answering; replacing it',
+        );
+        _drop(worker);
+        await _startAgain();
+      case final String error:
+        debugPrint('[StreamProxy] listener check failed: $error');
+      case (:final int port, :final bool rebound):
+        if (!rebound) return;
+        debugPrint(
+          '[StreamProxy] the loopback listener was gone; '
+          'listening again on $port (was ${worker.port})',
+        );
+        if (port != worker.port && identical(_worker, worker)) {
+          _lastPort = port;
+          _worker = (
+            isolate: worker.isolate,
+            commands: worker.commands,
+            port: port,
+          );
+        }
+    }
+  }
+
+  Future<Object?> _ask(_Worker worker, Duration timeout) async {
     final reply = ReceivePort();
     worker.commands.send((reply: reply.sendPort));
-    final ({int port, bool rebound}) result;
     try {
-      result =
-          await reply.first.timeout(const Duration(seconds: 10))
-              as ({int port, bool rebound});
+      return await reply.first.timeout(timeout);
     } on TimeoutException {
-      debugPrint('[StreamProxy] listener check got no answer');
-      return;
+      return null;
     } finally {
       reply.close();
     }
-    if (!result.rebound) return;
-    debugPrint(
-      '[StreamProxy] the loopback listener was gone; '
-      'listening again on ${result.port} (was ${worker.port})',
-    );
-    if (result.port != worker.port && identical(_worker, worker)) {
-      _worker = (
-        isolate: worker.isolate,
-        commands: worker.commands,
-        port: result.port,
-      );
+  }
+
+  Future<void> _startAgain() async {
+    try {
+      await _synced();
+    } on Object catch (error) {
+      debugPrint('[StreamProxy] could not start a new worker: $error');
     }
+  }
+
+  void _drop(_Worker worker) {
+    if (!identical(_worker, worker)) return;
+    worker.isolate.kill(priority: Isolate.immediate);
+    final events = _events;
+    if (events != null) _lost(events);
+  }
+
+  @visibleForTesting
+  void debugKillWorker() {
+    _worker?.isolate.kill(priority: Isolate.immediate);
+  }
+
+  @visibleForTesting
+  void debugSilenceWorker() {
+    _worker?.commands.send((silence: true));
   }
 
   @visibleForTesting
@@ -186,7 +239,12 @@ class StreamProxyIsolate {
           if (!ready.isCompleted) ready.complete((port, commands));
         case final String endpoint:
           _onEndpointSwitched?.call(endpoint);
+        case [final Object? error, final Object? stack]:
+          debugPrint('[StreamProxy] worker error: $error\n$stack');
         case null:
+          if (identical(_events, events) && !_closed) {
+            debugPrint('[StreamProxy] the worker isolate exited');
+          }
           _lost(events);
           if (!ready.isCompleted) {
             ready.completeError(StateError('stream proxy failed to start'));
@@ -206,6 +264,8 @@ class StreamProxyIsolate {
           connectTimeout: _connectTimeout,
           config: config,
         ),
+        errorsAreFatal: false,
+        onError: events.sendPort,
         onExit: events.sendPort,
         debugName: 'stream-proxy',
       );
@@ -221,6 +281,12 @@ class StreamProxyIsolate {
       throw StateError('stream proxy is closed');
     }
     _sent = config;
+    if (_lastPort != 0) {
+      debugPrint(
+        '[StreamProxy] started a new worker on $port (was $_lastPort)',
+      );
+    }
+    _lastPort = port;
     final worker = (isolate: isolate, commands: commands, port: port);
     _worker = worker;
     _checkedAt = DateTime.now();
@@ -249,6 +315,7 @@ class StreamProxyIsolate {
       connectTimeout: start.connectTimeout,
     );
 
+    var silent = false;
     final commands = ReceivePort()
       ..listen((message) async {
         switch (message) {
@@ -257,7 +324,14 @@ class StreamProxyIsolate {
             trust.restore(config.trust);
             ack?.send(null);
           case (:final SendPort reply):
-            reply.send(await server.ensureListening());
+            if (silent) return;
+            try {
+              reply.send(await server.ensureListening());
+            } on Object catch (error) {
+              reply.send('$error');
+            }
+          case (silence: true):
+            silent = true;
           case (:final SendPort dropped):
             await server.debugDropListener();
             dropped.send(null);

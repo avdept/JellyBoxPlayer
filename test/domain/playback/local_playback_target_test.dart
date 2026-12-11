@@ -474,9 +474,11 @@ void main() {
         Duration retryDelay = soon,
         Duration loadTimeout = LocalPlaybackTarget.defaultLoadTimeout,
         Duration stopTimeout = LocalPlaybackTarget.defaultStopTimeout,
+        int? Function()? loopbackPort,
       }) {
         final retrying = LocalPlaybackTarget(
           player,
+          loopbackPort: loopbackPort,
           isOnline: () => isOnline,
           onlineChanges: () => online.stream,
           retryDelays: [retryDelay],
@@ -749,8 +751,10 @@ void main() {
           });
         });
 
-        test('- retries a refused queue under urls iOS has not seen', () async {
-          final retrying = targetThatRetries();
+        test('- retries a refused queue on the proxy\'s new port', () async {
+          final retrying = targetThatRetries(
+            loopbackPort: () => loads.isEmpty ? 52915 : 60001,
+          );
 
           await retrying.load(
             queue,
@@ -763,57 +767,29 @@ void main() {
           expect(loads, hasLength(2));
           final [first, retry] = loads;
           expect(first, [for (final track in queue) track.uri]);
-          expect(retry[0], isNot(first[0]));
-          expect(retry[1], isNot(first[1]));
-          expect(retry[0].queryParameters['l'], 'YQ');
-          expect(retry[0].queryParameters['r'], isNotNull);
-          expect(retry[2], first[2]);
+          expect(retry[0], queue[0].uri.replace(port: 60001));
+          expect(retry[1], queue[1].uri.replace(port: 60001));
+          expect(retry[2], queue[2].uri);
           expect(retrying.retryPending, isFalse);
         });
 
-        test('- each failed round gets its own urls', () async {
-          failures = 2;
-          final retrying = targetThatRetries();
+        test('- a later load of the same songs uses the new port', () async {
+          final retrying = targetThatRetries(loopbackPort: () => 60001);
 
           await retrying.load(
             queue,
-            initialIndex: 0,
+            initialIndex: 1,
             initialPosition: Duration.zero,
             autoPlay: true,
           );
-          await Future<void>.delayed(later);
 
-          expect(loads, hasLength(3));
-          expect({for (final load in loads) load[0]}, hasLength(3));
+          expect(loads.first[1], queue[1].uri.replace(port: 60001));
+          expect(loads.first[2], queue[2].uri);
         });
 
-        test(
-          '- a later load of the same songs avoids the refused urls',
-          () async {
-            final retrying = targetThatRetries();
-            await retrying.load(
-              queue,
-              initialIndex: 0,
-              initialPosition: Duration.zero,
-              autoPlay: true,
-            );
-            await Future<void>.delayed(later);
-
-            await retrying.load(
-              queue,
-              initialIndex: 1,
-              initialPosition: Duration.zero,
-              autoPlay: true,
-            );
-
-            expect(loads.last[1], isNot(queue[1].uri));
-            expect(loads.last[2], queue[2].uri);
-          },
-        );
-
-        test('- keeps the urls of a queue that loads first time', () async {
+        test('- keeps the urls while the proxy port is unchanged', () async {
           failures = 0;
-          final retrying = targetThatRetries();
+          final retrying = targetThatRetries(loopbackPort: () => 52915);
 
           await retrying.load(
             queue,
