@@ -41,9 +41,16 @@ enum ListenBrainzService {
   final String? defaultApiUrl;
   final String apiPath;
 
-  String? normalizeApiUrl(String input) {
-    if (input.trim().isEmpty) return defaultApiUrl;
-    final url = ListenBrainzClient.normalizeApiUrl(input);
+  List<String> candidateApiUrls(String input) {
+    final value = input.trim();
+    if (value.isEmpty) return [?defaultApiUrl];
+    final url = _withPath(ListenBrainzClient.normalizeApiUrl(value));
+    if (url == null) return const [];
+    if (value.contains('://')) return [url];
+    return [url, url.replaceFirst('https://', 'http://')];
+  }
+
+  String? _withPath(String? url) {
     if (url == null || apiPath.isEmpty || url.endsWith(apiPath)) return url;
     return '$url$apiPath';
   }

@@ -95,8 +95,8 @@ class ListenBrainzAccountNotifier extends StateNotifier<ListenBrainzAccount> {
       _fail('Enter your ${service.name} ${service.tokenNoun}');
       return false;
     }
-    final endpoint = service.normalizeApiUrl(apiUrl ?? '');
-    if (endpoint == null) {
+    final candidates = service.candidateApiUrls(apiUrl ?? '');
+    if (candidates.isEmpty) {
       _fail(
         service.defaultApiUrl == null
             ? 'Enter the address of your ${service.name} server'
@@ -108,45 +108,64 @@ class ListenBrainzAccountNotifier extends StateNotifier<ListenBrainzAccount> {
     final attempt = ++_attempt;
     state = ListenBrainzAccount(
       status: ListenBrainzStatus.connecting,
+      apiUrl: candidates.first,
+    );
+    Object? failure;
+    for (final endpoint in candidates) {
+      final String userName;
+      try {
+        userName = await _client.validateToken(trimmed, apiUrl: endpoint);
+      } on Object catch (error) {
+        if (attempt != _attempt) return false;
+        if (failure == null || !_answered(failure) || _answered(error)) {
+          failure = error;
+        }
+        if (error is ScrobbleException && error.isUnauthorized) break;
+        continue;
+      }
+      return _save(attempt, trimmed, userName, endpoint);
+    }
+    final address = (apiUrl ?? '').trim();
+    _fail(switch (failure) {
+      NotListenBrainzServerException(apiUrl: final url) =>
+        '${address.isEmpty ? url : address} is not a ${service.name} server',
+      ScrobbleException(isUnauthorized: true) =>
+        '${service.name} did not accept this ${service.tokenNoun}',
+      ScrobbleException(:final message) =>
+        'Could not reach ${service.name}: $message',
+      _ => 'Connecting failed: $failure',
+    });
+    return false;
+  }
+
+  static bool _answered(Object error) =>
+      error is NotListenBrainzServerException ||
+      (error is ScrobbleException && error.statusCode != null);
+
+  Future<bool> _save(
+    int attempt,
+    String token,
+    String userName,
+    String endpoint,
+  ) async {
+    if (!mounted || attempt != _attempt) return false;
+    final storage = _ref.read(secureStorageProvider);
+    await storage.write(key: _key(service.tokenKey), value: token);
+    await storage.write(key: _key(service.userKey), value: userName);
+    if (endpoint == service.defaultApiUrl) {
+      await storage.delete(key: _key(service.apiUrlKey));
+    } else {
+      await storage.write(key: _key(service.apiUrlKey), value: endpoint);
+    }
+    if (!mounted || attempt != _attempt) return false;
+    state = ListenBrainzAccount(
+      status: ListenBrainzStatus.connected,
+      userName: userName,
+      token: token,
       apiUrl: endpoint,
     );
-    try {
-      final userName = await _client.validateToken(trimmed, apiUrl: endpoint);
-      if (!mounted || attempt != _attempt) return false;
-      final storage = _ref.read(secureStorageProvider);
-      await storage.write(key: _key(service.tokenKey), value: trimmed);
-      await storage.write(key: _key(service.userKey), value: userName);
-      if (endpoint == service.defaultApiUrl) {
-        await storage.delete(key: _key(service.apiUrlKey));
-      } else {
-        await storage.write(key: _key(service.apiUrlKey), value: endpoint);
-      }
-      if (!mounted || attempt != _attempt) return false;
-      state = ListenBrainzAccount(
-        status: ListenBrainzStatus.connected,
-        userName: userName,
-        token: trimmed,
-        apiUrl: endpoint,
-      );
-      Telemetry.integrationConnected(service.id);
-      return true;
-    } on NotListenBrainzServerException catch (error) {
-      if (attempt != _attempt) return false;
-      _fail('${error.apiUrl} is not a ${service.name} server');
-      return false;
-    } on ScrobbleException catch (error) {
-      if (attempt != _attempt) return false;
-      _fail(
-        error.isUnauthorized
-            ? '${service.name} did not accept this ${service.tokenNoun}'
-            : 'Could not reach ${service.name}: ${error.message}',
-      );
-      return false;
-    } on Object catch (error) {
-      if (attempt != _attempt) return false;
-      _fail('Connecting failed: $error');
-      return false;
-    }
+    Telemetry.integrationConnected(service.id);
+    return true;
   }
 
   Future<void> disconnect() async {

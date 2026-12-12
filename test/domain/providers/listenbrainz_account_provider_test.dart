@@ -457,7 +457,77 @@ void main() {
 
       expect(
         container.read(koitoAccountProvider).error,
-        'https://jellyfin.home/apis/listenbrainz is not a Koito server',
+        'https://jellyfin.home is not a Koito server',
+      );
+    });
+
+    test('an address without a scheme falls back to http', () async {
+      client.validate = (_) async {
+        if (client.apiUrls.last.startsWith('https://')) {
+          throw ScrobbleException.fromStatus(null, 'Connection refused');
+        }
+        return 'alex';
+      };
+      final container = buildKoito();
+      final notifier = await settledKoito(container);
+
+      expect(await notifier.connect('good', apiUrl: 'koito.home:4110'), isTrue);
+
+      expect(client.apiUrls, [
+        'https://koito.home:4110/apis/listenbrainz',
+        'http://koito.home:4110/apis/listenbrainz',
+      ]);
+      expect(
+        container.read(koitoAccountProvider).apiUrl,
+        'http://koito.home:4110/apis/listenbrainz',
+      );
+      verify(
+        () => storage.write(
+          key: ProfileSecrets.koitoServerUrl,
+          value: 'http://koito.home:4110/apis/listenbrainz',
+        ),
+      ).called(1);
+    });
+
+    test('a rejected key over https is not retried over http', () async {
+      final container = buildKoito();
+      final notifier = await settledKoito(container);
+
+      expect(await notifier.connect('bad', apiUrl: 'koito.home'), isFalse);
+
+      expect(client.apiUrls, ['https://koito.home/apis/listenbrainz']);
+      expect(
+        container.read(koitoAccountProvider).error,
+        'Koito did not accept this API key',
+      );
+    });
+
+    test('an explicit https address is not retried over http', () async {
+      client.failWith = ScrobbleException.fromStatus(null, 'Handshake error');
+      final container = buildKoito();
+      final notifier = await settledKoito(container);
+
+      await notifier.connect('good', apiUrl: 'https://koito.home');
+
+      expect(client.apiUrls, ['https://koito.home/apis/listenbrainz']);
+    });
+
+    test('keeps the https answer when http cannot be reached', () async {
+      client.validate = (_) async {
+        if (client.apiUrls.last.startsWith('https://')) {
+          throw NotListenBrainzServerException(client.apiUrls.last);
+        }
+        throw ScrobbleException.fromStatus(null, 'Connection refused');
+      };
+      final container = buildKoito();
+      final notifier = await settledKoito(container);
+
+      await notifier.connect('good', apiUrl: 'nas.home');
+
+      expect(client.apiUrls, hasLength(2));
+      expect(
+        container.read(koitoAccountProvider).error,
+        'nas.home is not a Koito server',
       );
     });
   });
