@@ -5,6 +5,7 @@ import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
@@ -385,7 +386,7 @@ class ReleaseCardFace extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            _cover(ref),
+            _cover(context, ref),
             Expanded(
               child: Padding(
                 padding: EdgeInsets.symmetric(
@@ -430,7 +431,7 @@ class ReleaseCardFace extends ConsumerWidget {
     );
   }
 
-  Widget _cover(WidgetRef ref) => SizedBox.square(
+  Widget _cover(BuildContext context, WidgetRef ref) => SizedBox.square(
     dimension: height,
     child: Stack(
       fit: StackFit.expand,
@@ -440,7 +441,12 @@ class ReleaseCardFace extends ConsumerWidget {
             left: Radius.circular(radius),
           ),
           child: Image(
-            image: ref.watch(imageServiceProvider).itemImage(item),
+            image: ref
+                .watch(imageServiceProvider)
+                .itemImage(
+                  item,
+                  size: ImageService.displaySize(context, height),
+                ),
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) =>
                 Image.asset(Images.album, fit: BoxFit.cover),

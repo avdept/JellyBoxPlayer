@@ -24,6 +24,7 @@ import 'package:jplayer/src/presentation/widgets/play_pause_button.dart';
 import 'package:jplayer/src/presentation/widgets/player_animated_cover.dart';
 import 'package:jplayer/src/presentation/widgets/position_labels.dart';
 import 'package:jplayer/src/presentation/widgets/position_slider.dart';
+import 'package:jplayer/src/presentation/widgets/skip_aware_artwork.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
@@ -290,13 +291,21 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
               key: ValueKey(song?.id),
               song: song,
               setting: AppSetting.animatedCoversLandscape,
-              child: Image(
-                image: ref
-                    .watch(imageServiceProvider)
-                    .artworkImage(song?.artUri),
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) =>
-                    Image.asset(Images.album, fit: BoxFit.cover),
+              enabled:
+                  song != null &&
+                  ref.watch(
+                        settledMediaItemProvider.select((item) => item?.id),
+                      ) ==
+                      song.id,
+              child: SkipAwareArtwork(
+                child: Image(
+                  image: ref
+                      .watch(imageServiceProvider)
+                      .artworkImage(song?.artUri),
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) =>
+                      Image.asset(Images.album, fit: BoxFit.cover),
+                ),
               ),
             ),
           ),

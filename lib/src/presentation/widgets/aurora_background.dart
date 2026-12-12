@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
-import 'package:jplayer/src/domain/providers/now_playing_provider.dart';
+import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/presentation/widgets/studio_clock.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
@@ -121,8 +121,11 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground> {
       playbackProvider.select((state) => state.status.isPlaying),
       (_, playing) => _clock.isPlaying = playing,
     );
-    ref.listenManual(nowPlayingProvider, (_, song) => _prepareArtwork(song));
-    unawaited(_prepareArtwork(ref.read(nowPlayingProvider)));
+    ref.listenManual(
+      settledMediaItemProvider,
+      (_, song) => _prepareArtwork(song),
+    );
+    unawaited(_prepareArtwork(ref.read(settledMediaItemProvider)));
   }
 
   @override

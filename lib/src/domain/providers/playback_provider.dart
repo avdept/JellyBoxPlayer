@@ -140,6 +140,22 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   Future<void>? _lastReport;
   Timer? _requalifyDebounce;
   var _requalifyGeneration = 0;
+  DateTime? _lastSkipAt;
+  var _skipStreak = 0;
+  int? _skipAim;
+  int? _burstIndex;
+  String? _burstSongId;
+  var _burstPlays = false;
+  var _burstPresses = 0;
+  Timer? _burstTimer;
+
+  @visibleForTesting
+  static Duration skipBurstGap = const Duration(milliseconds: 600);
+
+  @visibleForTesting
+  static Duration skipBurstSettle = const Duration(milliseconds: 450);
+
+  static const _skipsBeforeBurst = 2;
 
   RemotePlayback? remote;
   var _localPlays = 0;
@@ -361,9 +377,12 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     }
     // TODO: Come up with some better idea, this is shit and smells like shit
     // This is hack which I have no idea how to do right currently. Basically it fixes issue when currenply playing song would point to wrong object right after reorder.
-    final index = _queueEditsInFlight > 0
-        ? state.currentMediaIndex
-        : targetState.currentIndex;
+    final burst = _burstIndex;
+    final index =
+        burst ??
+        (_queueEditsInFlight > 0
+            ? state.currentMediaIndex
+            : targetState.currentIndex);
 
     if (targetState.status == PlaybackStatus.error) {
       _onTargetFailure();
@@ -372,7 +391,9 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
 
     if (_preparingQueue) return;
 
-    if (index != _reportedIndex) {
+    if (burst != null) {
+      state = state.copyWith(currentMediaIndex: burst);
+    } else if (index != _reportedIndex) {
       _reportTrackChange(index);
       final nextSong = index != null
           ? state.songs.elementAtOrNull(index)
@@ -382,19 +403,24 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
       }
     }
 
-    if (index == _reportedIndex && targetState.position > Duration.zero) {
+    if (burst == null &&
+        index == _reportedIndex &&
+        targetState.position > Duration.zero) {
       _reportedPositionMs = targetState.position.inMilliseconds;
     }
 
     state = state.copyWith(
-      position: targetState.position,
-      cacheProgress: targetState.bufferedPosition ?? Duration.zero,
+      position: burst == null ? targetState.position : Duration.zero,
+      cacheProgress: burst == null
+          ? targetState.bufferedPosition ?? Duration.zero
+          : Duration.zero,
       totalDuration: _durationFor(index),
       currentMediaIndex: index,
     );
 
     final now = DateTime.now();
-    if (state.status.isPlaying &&
+    if (burst == null &&
+        state.status.isPlaying &&
         (_lastPositionSave == null ||
             now.difference(_lastPositionSave!).inSeconds >= 5)) {
       _lastPositionSave = now;
@@ -508,6 +534,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   }
 
   void _queueSwitch(PlaybackTarget to, {required bool carryQueue}) {
+    _cancelSkipBurst();
     _destination = to;
     final previous = _switching;
     _switching = () async {
@@ -847,6 +874,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
         ..clear()
         ..addAll(localIds);
       _preparingQueue = true;
+      _cancelSkipBurst();
       _reportedIndex = null;
 
       if (reshuffle) {
@@ -1266,13 +1294,102 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   }
 
   Future<void> next() async {
+    if (_inBurst(forward: true)) return;
     await _target.seekToNext();
     if (!_targetState.status.isPlaying) await _target.play();
   }
 
-  Future<void> prev() => _target.seekToPrevious();
+  Future<void> prev() async {
+    if (_inBurst(forward: false)) return;
+    await _target.seekToPrevious();
+  }
+
+  bool _inBurst({required bool forward}) {
+    final now = DateTime.now();
+    final last = _lastSkipAt;
+    _lastSkipAt = now;
+    final quick = last != null && now.difference(last) < skipBurstGap;
+    final current = state.currentMediaIndex;
+    if (!quick || _skipAim == null) {
+      _skipStreak = 0;
+      _skipAim = current;
+    }
+    _skipStreak++;
+    final aim = _skipAim;
+    final count = state.songs.length;
+    if (aim == null || count == 0) return false;
+    final restarts =
+        !forward &&
+        _burstIndex == null &&
+        _targetState.position > const Duration(seconds: 3);
+    final step = restarts ? 0 : (forward ? 1 : -1);
+    final next = (aim + step).clamp(0, count - 1);
+    _skipAim = next;
+    if (_skipStreak <= _skipsBeforeBurst) return false;
+
+    if (_burstIndex == null) {
+      _burstPresses = _skipsBeforeBurst;
+      _setSkipping(true);
+    }
+    _burstPresses++;
+    _burstPlays = _burstPlays || forward;
+    _burstIndex = next;
+    _burstSongId = state.songs[next].id;
+    state = state.copyWith(
+      currentMediaIndex: next,
+      position: Duration.zero,
+      cacheProgress: Duration.zero,
+      totalDuration: _durationFor(next),
+    );
+    _burstTimer?.cancel();
+    _burstTimer = Timer(skipBurstSettle, () => unawaited(_landBurst()));
+    return true;
+  }
+
+  void _setSkipping(bool skipping) {
+    final flag = _ref.read(skippingProvider.notifier);
+    if (flag.state != skipping) flag.state = skipping;
+  }
+
+  void _cancelSkipBurst() {
+    if (_burstIndex != null) _setSkipping(false);
+    _burstTimer?.cancel();
+    _burstTimer = null;
+    _burstIndex = null;
+    _burstSongId = null;
+    _burstPlays = false;
+    _skipAim = null;
+    _skipStreak = 0;
+  }
+
+  Future<void> _landBurst() async {
+    final index = _burstIndex;
+    final songId = _burstSongId;
+    final plays = _burstPlays;
+    _burstTimer = null;
+    if (index == null || state.songs.elementAtOrNull(index)?.id != songId) {
+      _cancelSkipBurst();
+      return;
+    }
+    debugPrint(
+      '[Playback] $_burstPresses quick skips; going straight to index $index',
+    );
+    try {
+      await _target.skipTo(index);
+      if (plays && !_targetState.status.isPlaying) await _target.play();
+    } finally {
+      if (mounted && _burstTimer == null && _burstIndex == index) {
+        _burstIndex = null;
+        _burstSongId = null;
+        _burstPlays = false;
+        _onTargetState(_targetState);
+        _setSkipping(false);
+      }
+    }
+  }
 
   Future<void> skipTo(int index, {bool autoPlay = false}) async {
+    _cancelSkipBurst();
     await _target.skipTo(index);
     if (autoPlay && !_targetState.status.isPlaying) await _target.play();
   }
@@ -1656,6 +1773,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   }
 
   Future<void> clear() async {
+    _cancelSkipBurst();
     await stop();
     _localSongIds.clear();
     _tracks.clear();
@@ -2165,6 +2283,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   @override
   void dispose() {
     _requalifyDebounce?.cancel();
+    _burstTimer?.cancel();
     _stopProgressReports();
     _reportStopped();
     unawaited(_targetSubscription?.cancel());
@@ -2176,6 +2295,8 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
 final playbackProvider = StateNotifierProvider<PlaybackNotifier, PlaybackState>(
   PlaybackNotifier.new,
 );
+
+final skippingProvider = StateProvider<bool>((ref) => false);
 
 ProviderListenable<PlaybackStatus?> queueSourceStatus(String id) =>
     playbackProvider.select(

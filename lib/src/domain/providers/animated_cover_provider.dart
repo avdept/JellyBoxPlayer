@@ -4,7 +4,7 @@ import 'package:jplayer/src/data/providers/animated_cover_database_provider.dart
 import 'package:jplayer/src/data/storages/animated_cover_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
-import 'package:jplayer/src/domain/providers/now_playing_provider.dart';
+import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 const animatedCoverRetryAfter = Duration(days: 30);
@@ -83,7 +83,7 @@ final AutoDisposeFutureProvider<Uri?> nowPlayingAnimatedCoverProvider =
         return null;
       }
       final (artist, album) = ref.watch(
-        nowPlayingProvider.select((song) => (song?.artist, song?.album)),
+        settledMediaItemProvider.select((song) => (song?.artist, song?.album)),
       );
       if (artist == null || artist.isEmpty || album == null || album.isEmpty) {
         return null;

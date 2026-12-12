@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/core/enums/download_status.dart';
 import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
+import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
@@ -87,8 +88,10 @@ class SongRowView extends ConsumerWidget {
     ].where((part) => part.isNotEmpty).join(' · ');
   }
 
-  ImageProvider _coverImage(WidgetRef ref) =>
-      ref.read(imageServiceProvider).itemImage(song);
+  ImageProvider _coverImage(BuildContext context, WidgetRef ref, double side) =>
+      ref
+          .read(imageServiceProvider)
+          .itemImage(song, size: ImageService.displaySize(context, side));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -118,7 +121,7 @@ class SongRowView extends ConsumerWidget {
     Widget coverImage() => ClipRRect(
       borderRadius: BorderRadius.circular(6),
       child: Image(
-        image: _coverImage(ref),
+        image: _coverImage(context, ref, imageSize),
         width: imageSize,
         height: imageSize,
         fit: BoxFit.cover,

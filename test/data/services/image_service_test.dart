@@ -1,8 +1,10 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
+import 'package:jplayer/src/data/services/fallback_image.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:mocktail/mocktail.dart';
@@ -204,6 +206,44 @@ void main() {
 
       expect(imageService.itemImageOrNull(song), isNull);
     });
+
+    test(
+      '- asks for the smaller size first and falls back to the full one',
+      () {
+        when(
+          () => mockClient.imageUri(any(), kind: any(named: 'kind')),
+        ).thenReturn(Uri.parse('http://server.local/art?fillWidth=420'));
+        when(
+          () => mockClient.imageUri(any(), kind: any(named: 'kind'), size: 128),
+        ).thenReturn(Uri.parse('http://server.local/art?fillWidth=128'));
+
+        final image = imageService.itemImage(song, size: 128);
+
+        expect(
+          image,
+          isA<FallbackImage>()
+              .having(
+                (it) => (it.primary as CachedNetworkImageProvider).url,
+                'primary',
+                'http://server.local/art?fillWidth=128',
+              )
+              .having(
+                (it) => (it.fallback as CachedNetworkImageProvider).url,
+                'fallback',
+                'http://server.local/art?fillWidth=420',
+              ),
+        );
+      },
+    );
+
+    test('- loads a single image when no size is asked for', () {
+      stubImageUri(Uri.parse('http://server.local/art?fillWidth=420'));
+
+      expect(
+        imageService.itemImage(song),
+        isA<CachedNetworkImageProvider>(),
+      );
+    });
   });
 
   group('artworkImage', () {
@@ -215,6 +255,23 @@ void main() {
       imageService.artworkImage(artUri, size: 1024);
 
       verify(() => mockClient.resizedImageUri(artUri, 1024)).called(1);
+    });
+
+    test('- falls back to the original url when the resized one fails', () {
+      final artUri = Uri.parse('http://server.local/art?fillWidth=420');
+      final resized = Uri.parse('http://server.local/art?fillWidth=256');
+      when(() => mockClient.resizedImageUri(any(), any())).thenReturn(resized);
+
+      final image = imageService.artworkImage(artUri, size: 256);
+
+      expect(
+        image,
+        isA<FallbackImage>().having(
+          (it) => (it.fallback as CachedNetworkImageProvider).url,
+          'fallback',
+          artUri.toString(),
+        ),
+      );
     });
 
     test('- leaves the url alone when no size is given', () {
@@ -240,6 +297,19 @@ void main() {
         imageService.artworkImage(null),
         isA<AssetImage>().having((it) => it.assetName, 'asset', Images.album),
       );
+    });
+  });
+
+  group('sizeFor', () {
+    test('- small covers ask for the smallest size that stays sharp', () {
+      expect(ImageService.sizeFor(45, 2.625), 128);
+      expect(ImageService.sizeFor(69, 3.5), 256);
+      expect(ImageService.sizeFor(92, 2), 256);
+    });
+
+    test('- large covers keep the server default', () {
+      expect(ImageService.sizeFor(380, 3.5), isNull);
+      expect(ImageService.sizeFor(300, 1), isNull);
     });
   });
 }

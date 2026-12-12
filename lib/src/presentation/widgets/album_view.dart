@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
@@ -57,8 +58,9 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
   var _isHovered = false;
   var _isPlayLoading = false;
 
-  ImageProvider get _libraryImage =>
-      ref.watch(imageServiceProvider).itemImage(widget.album);
+  ImageProvider _libraryImage(double side) => ref
+      .watch(imageServiceProvider)
+      .itemImage(widget.album, size: ImageService.displaySize(context, side));
 
   String get _subtitleText =>
       widget.subtitle ??
@@ -119,11 +121,15 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
                         widget.coverOverride ??
                         ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: Image(
-                            image: _libraryImage,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                Image.asset(Images.album, fit: BoxFit.cover),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) => Image(
+                              image: _libraryImage(
+                                constraints.biggest.shortestSide,
+                              ),
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Image.asset(Images.album, fit: BoxFit.cover),
+                            ),
                           ),
                         ),
                   ),

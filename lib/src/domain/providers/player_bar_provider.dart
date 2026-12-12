@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -66,6 +68,36 @@ final barMediaItemProvider = Provider<MediaItem?>((ref) {
   if (song == null) return null;
   return mediaItemFor(song, images: ref.watch(imageServiceProvider));
 });
+
+final settledMediaItemProvider = NotifierProvider<SettledMediaItem, MediaItem?>(
+  SettledMediaItem.new,
+);
+
+class SettledMediaItem extends Notifier<MediaItem?> {
+  @visibleForTesting
+  static Duration settleDelay = const Duration(milliseconds: 300);
+
+  Timer? _timer;
+  var _started = false;
+  MediaItem? _settled;
+
+  @override
+  MediaItem? build() {
+    ref.onDispose(() => _timer?.cancel());
+    final item = ref.watch(barMediaItemProvider);
+    final skipping = ref.watch(skippingProvider);
+    final settled = _settled;
+    if (!_started ||
+        (item?.id == settled?.id && item?.artUri == settled?.artUri)) {
+      _started = true;
+      return _settled = item;
+    }
+    if (!skipping) {
+      _timer = Timer(settleDelay, () => state = _settled = item);
+    }
+    return settled;
+  }
+}
 
 final barHasQueueProvider = Provider<bool>(
   (ref) => ref.watch(playingElsewhereProvider) || ref.watch(hasQueueProvider),
@@ -166,8 +198,7 @@ class BarControls {
 
   Future<void> play() => _remote ? _send(PlayerCommand.play) : _local.resume();
 
-  Future<void> pause() =>
-      _remote ? _send(PlayerCommand.pause) : _local.pause();
+  Future<void> pause() => _remote ? _send(PlayerCommand.pause) : _local.pause();
 
   Future<void> stop() => _remote ? _send(PlayerCommand.pause) : _local.stop();
 

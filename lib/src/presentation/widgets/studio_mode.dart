@@ -100,10 +100,12 @@ class _StudioModeViewState extends ConsumerState<_StudioModeView> {
       (_, speed) => _applyAnimationSpeed(speed),
     );
     HardwareKeyboard.instance.addHandler(_onKeyEvent);
-    ref.listenManual(nowPlayingProvider, (_, song) => _onNowPlaying(song));
+    ref
+      ..listenManual(nowPlayingProvider, (_, song) => _onNowPlaying(song))
+      ..listenManual(settledMediaItemProvider, (_, song) => _onSettled(song));
     _currentSong = ref.read(nowPlayingProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _prepareArtwork(_currentSong);
+      if (mounted) _prepareArtwork(ref.read(settledMediaItemProvider));
     });
     ref.listenManual(
       playbackProvider.select(
@@ -137,6 +139,10 @@ class _StudioModeViewState extends ConsumerState<_StudioModeView> {
         if (albumChanged) _readyVideoUrl = null;
       });
     }
+  }
+
+  void _onSettled(MediaItem? song) {
+    if (!mounted) return;
     if (song?.id == _displayedSongId && _auroraShader != null) return;
     _prepareArtwork(song);
   }

@@ -12,7 +12,9 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
+import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
+import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
@@ -21,6 +23,7 @@ import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
 import 'package:jplayer/src/presentation/widgets/position_slider.dart';
 import 'package:jplayer/src/presentation/widgets/player_time.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/skip_aware_artwork.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
@@ -40,7 +43,6 @@ class BottomPlayer extends ConsumerStatefulWidget {
 class _BottomPlayerState extends ConsumerState<BottomPlayer>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animationController;
-  final _imageProvider = ValueNotifier<ImageProvider?>(null);
   final _dynamicColors = ValueNotifier<ColorScheme?>(null);
   final _isPlaying = ValueNotifier<bool>(false);
   final _queueShown = ValueNotifier<bool>(false);
@@ -358,39 +360,20 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     ),
   );
 
-  Future<void> _onImageProviderChanged() async {
-    final imageProvider = _imageProvider.value;
-
-    if (imageProvider == null || !mounted) return;
-    try {
-      final colors = await ColorScheme.fromImageProvider(
-        provider: imageProvider,
-        brightness: _theme.brightness,
-      );
-      if (mounted) _dynamicColors.value = colors;
-    } on Object {
-      return;
-    }
-  }
-
   @override
   void initState() {
     super.initState();
     _animationController = BottomSheet.createAnimationController(this);
-    _imageProvider.addListener(_onImageProviderChanged);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _imageProvider.value = const AssetImage(Images.songSample),
-    );
+    ref.listenManual(artworkSchemeProvider, (_, next) {
+      final colors = next.valueOrNull;
+      if (colors != null) _dynamicColors.value = colors;
+    }, fireImmediately: true);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final previousBrightness = _dynamicColors.value?.brightness;
     _theme = Theme.of(context);
-    if (previousBrightness != null && previousBrightness != _theme.brightness) {
-      unawaited(_onImageProviderChanged());
-    }
     _localizations = MaterialLocalizations.of(context);
     _viewPadding = MediaQuery.viewPaddingOf(context);
     _screenSize = MediaQuery.sizeOf(context);
@@ -425,12 +408,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
         final isEmpty = !ref.watch(barHasQueueProvider);
         final device = _isDesktop ? null : ref.watch(activeDeviceProvider);
         final currentSong = ref.watch(barMediaItemProvider);
-        final image = ref
-            .read(imageServiceProvider)
-            .artworkImage(currentSong?.artUri);
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _imageProvider.value = image,
-        );
         final floating = FloatingPanels.enabled(context);
         final hasStrip = floating && ref.watch(remoteRendererProvider) != null;
         final radius = FloatingPanels.radiusOf(context);
@@ -645,7 +622,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
   @override
   void dispose() {
     _animationController.dispose();
-    _imageProvider.dispose();
     _dynamicColors.dispose();
     _isPlaying.dispose();
     _queueShown.dispose();
@@ -653,13 +629,24 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
   }
 
   Widget _artwork(MediaItem? currentSong) {
+    final images = ref.read(imageServiceProvider);
     return SizedBox.expand(
       key: ValueKey(currentSong?.id),
-      child: Image(
-        image: ref.read(imageServiceProvider).artworkImage(currentSong?.artUri),
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) =>
-            Image.asset(Images.album, fit: BoxFit.cover),
+      child: SkipAwareArtwork(
+        child: LayoutBuilder(
+          builder: (context, constraints) => Image(
+            image: images.artworkImage(
+              currentSong?.artUri,
+              size: ImageService.displaySize(
+                context,
+                constraints.biggest.shortestSide,
+              ),
+            ),
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stack) =>
+                Image.asset(Images.album, fit: BoxFit.cover),
+          ),
+        ),
       ),
     );
   }
@@ -671,7 +658,8 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       setting: AppSetting.animatedCoversNowPlaying,
       enabled:
           song != null &&
-          ref.watch(barMediaItemProvider.select((item) => item?.id)) == song.id,
+          ref.watch(settledMediaItemProvider.select((item) => item?.id)) ==
+              song.id,
       child: child!,
     ),
     child: _artwork(song),

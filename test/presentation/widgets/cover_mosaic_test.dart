@@ -129,5 +129,60 @@ void main() {
         const Size(200, 200),
       );
     });
+
+    group('sized', () {
+      Future<List<int?>> requestedSizes(
+        WidgetTester tester, {
+        required int count,
+        required double pixelRatio,
+      }) async {
+        tester.view.devicePixelRatio = pixelRatio;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final sizes = <int?>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: SizedBox.square(
+                dimension: 120,
+                child: CoverMosaic.sized(
+                  images: [
+                    for (var i = 0; i < count; i++)
+                      (size) {
+                        sizes.add(size);
+                        return MemoryImage(_pixel);
+                      },
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        return sizes;
+      }
+
+      testWidgets('- asks for a size that fits one quarter of the square', (
+        tester,
+      ) async {
+        final sizes = await requestedSizes(tester, count: 4, pixelRatio: 2);
+
+        expect(sizes, [128, 128, 128, 128]);
+      });
+
+      testWidgets('- asks for a size that fits the whole square below four', (
+        tester,
+      ) async {
+        final sizes = await requestedSizes(tester, count: 2, pixelRatio: 2);
+
+        expect(sizes, [256, 256]);
+      });
+
+      testWidgets('- keeps the server size when the tiles are large', (
+        tester,
+      ) async {
+        final sizes = await requestedSizes(tester, count: 4, pixelRatio: 5);
+
+        expect(sizes, [null, null, null, null]);
+      });
+    });
   });
 }

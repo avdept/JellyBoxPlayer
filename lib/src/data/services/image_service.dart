@@ -8,6 +8,7 @@ import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/services/artwork_cache.dart';
+import 'package:jplayer/src/data/services/fallback_image.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
 class ImageService {
@@ -50,7 +51,11 @@ class ImageService {
     LibraryItem item, {
     ImageKind kind = ImageKind.primary,
     int? size,
-  }) => _imageOf(itemUri(item, kind: kind, size: size));
+  }) {
+    final full = itemUri(item, kind: kind);
+    if (size == null) return _imageOf(full);
+    return _withFallback(itemUri(item, kind: kind, size: size), full);
+  }
 
   ImageProvider itemImage(
     LibraryItem item, {
@@ -65,16 +70,25 @@ class ImageService {
           ? itemUri(album, size: size)
           : null);
 
+  static const thumbnailSizes = [128, 256];
+
+  static int? sizeFor(double logicalSide, double devicePixelRatio) {
+    final pixels = logicalSide * devicePixelRatio;
+    for (final size in thumbnailSizes) {
+      if (pixels <= size) return size;
+    }
+    return null;
+  }
+
+  static int? displaySize(BuildContext context, double logicalSide) =>
+      sizeFor(logicalSide, MediaQuery.devicePixelRatioOf(context));
+
   static Uri assetUri(String asset) =>
       Uri(scheme: 'asset', host: '', path: '/$asset');
 
   ImageProvider? artworkImageOrNull(Uri? uri, {int? size}) {
-    if (uri == null ||
-        !uri.isScheme('http') && !uri.isScheme('https') ||
-        size == null) {
-      return _imageOf(uri);
-    }
-    return _imageOf(_client().resizedImageUri(uri, size));
+    if (uri == null || !_isRemote(uri) || size == null) return _imageOf(uri);
+    return _withFallback(_client().resizedImageUri(uri, size), uri);
   }
 
   ImageProvider artworkImage(
@@ -82,6 +96,16 @@ class ImageService {
     int? size,
     String fallback = Images.album,
   }) => artworkImageOrNull(uri, size: size) ?? AssetImage(fallback);
+
+  static bool _isRemote(Uri uri) =>
+      uri.isScheme('http') || uri.isScheme('https');
+
+  ImageProvider? _withFallback(Uri? sized, Uri? full) {
+    if (sized == null || full == null || sized == full || !_isRemote(sized)) {
+      return _imageOf(sized ?? full);
+    }
+    return FallbackImage(_imageOf(sized)!, _imageOf(full)!);
+  }
 
   ImageProvider? _imageOf(Uri? uri) {
     if (uri == null) return null;
