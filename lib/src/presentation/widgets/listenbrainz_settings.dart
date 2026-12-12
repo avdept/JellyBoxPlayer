@@ -2,12 +2,18 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/core/listenbrainz/listenbrainz_service.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_account_provider.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/listenbrainz_connect_form.dart';
 
 class ListenBrainzSettings extends ConsumerWidget {
-  const ListenBrainzSettings({super.key});
+  const ListenBrainzSettings({
+    this.service = ListenBrainzService.listenBrainz,
+    super.key,
+  });
+
+  final ListenBrainzService service;
 
   static final ButtonStyle _buttonStyle = TextButton.styleFrom(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -17,13 +23,14 @@ class ListenBrainzSettings extends ConsumerWidget {
   void _openConnectForm(BuildContext context) => unawaited(
     showFormModal<void>(
       context,
-      builder: (context) => const ListenBrainzConnectForm(),
+      builder: (context) => ListenBrainzConnectForm(service: service),
     ),
   );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final account = ref.watch(listenBrainzAccountProvider);
+    final provider = listenBrainzAccountProviderFor(service);
+    final account = ref.watch(provider);
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onPrimary.withValues(alpha: 0.7);
 
@@ -42,7 +49,7 @@ class ListenBrainzSettings extends ConsumerWidget {
           const SizedBox(width: 8),
           TextButton(
             onPressed: () => unawaited(
-              ref.read(listenBrainzAccountProvider.notifier).disconnect(),
+              ref.read(provider.notifier).disconnect(),
             ),
             style: _buttonStyle,
             child: const Text('Disconnect'),
@@ -73,7 +80,7 @@ class ListenBrainzSettings extends ConsumerWidget {
                 : () => _openConnectForm(context),
             style: _buttonStyle,
             icon: const Icon(Icons.link),
-            label: const Text('Connect ListenBrainz'),
+            label: Text('Connect ${service.name}'),
           ),
         ],
       ),

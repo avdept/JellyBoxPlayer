@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_client.dart';
+import 'package:jplayer/src/core/listenbrainz/listenbrainz_service.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_account_provider.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
@@ -10,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 class ListenBrainzConnectForm extends ConsumerStatefulWidget {
   const ListenBrainzConnectForm({
+    this.service = ListenBrainzService.listenBrainz,
     this.padding = const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
     super.key,
   });
@@ -18,6 +20,7 @@ class ListenBrainzConnectForm extends ConsumerStatefulWidget {
     'https://listenbrainz.org/settings/',
   );
 
+  final ListenBrainzService service;
   final EdgeInsets padding;
 
   @override
@@ -27,12 +30,24 @@ class ListenBrainzConnectForm extends ConsumerStatefulWidget {
 
 class _ListenBrainzConnectFormState
     extends ConsumerState<ListenBrainzConnectForm> {
+  late final StateNotifierProvider<
+    ListenBrainzAccountNotifier,
+    ListenBrainzAccount
+  >
+  _provider = listenBrainzAccountProviderFor(widget.service);
   final _tokenController = TextEditingController();
   late final _apiUrlController = TextEditingController(
-    text: ref.read(listenBrainzAccountProvider).apiUrl,
+    text: _serverAddress(ref.read(_provider).apiUrl),
   );
   String? _error;
   var _submitting = false;
+
+  String _serverAddress(String apiUrl) {
+    final path = widget.service.apiPath;
+    return path.isNotEmpty && apiUrl.endsWith(path)
+        ? apiUrl.substring(0, apiUrl.length - path.length)
+        : apiUrl;
+  }
 
   @override
   void dispose() {
@@ -48,7 +63,7 @@ class _ListenBrainzConnectFormState
       _error = null;
     });
     final connected = await ref
-        .read(listenBrainzAccountProvider.notifier)
+        .read(_provider.notifier)
         .connect(_tokenController.text, apiUrl: _apiUrlController.text);
     if (!mounted) return;
     if (connected) {
@@ -57,13 +72,15 @@ class _ListenBrainzConnectFormState
     }
     setState(() {
       _submitting = false;
-      _error = ref.read(listenBrainzAccountProvider).error;
+      _error = ref.read(_provider).error;
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final service = widget.service;
+    final isKoito = service == ListenBrainzService.koito;
     return SafeArea(
       top: false,
       minimum: widget.padding,
@@ -71,10 +88,13 @@ class _ListenBrainzConnectFormState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const ModalFormHeader('Connect ListenBrainz'),
+          ModalFormHeader('Connect ${service.name}'),
           const SizedBox(height: 8),
           Text(
-            'Paste the user token from your ListenBrainz settings.',
+            isKoito
+                ? 'Create an API key in Koito under Settings → API Keys '
+                      'and paste it here.'
+                : 'Paste the user token from your ListenBrainz settings.',
             style: TextStyle(
               fontSize: 14,
               color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
@@ -83,16 +103,18 @@ class _ListenBrainzConnectFormState
           const SizedBox(height: 16),
           LabeledTextField(
             controller: _apiUrlController,
-            label: 'API URL',
-            placeholder: ListenBrainzClient.defaultApiUrl,
+            label: isKoito ? 'Server URL' : 'API URL',
+            placeholder: isKoito
+                ? 'https://koito.example.com'
+                : ListenBrainzClient.defaultApiUrl,
             keyboardType: TextInputType.url,
             textInputAction: TextInputAction.next,
           ),
           const SizedBox(height: 12),
           LabeledTextField(
             controller: _tokenController,
-            label: 'User token',
-            placeholder: 'User token',
+            label: isKoito ? 'API key' : 'User token',
+            placeholder: isKoito ? 'API key' : 'User token',
             obscureText: true,
             autofocus: true,
             textInputAction: TextInputAction.done,
@@ -108,8 +130,9 @@ class _ListenBrainzConnectFormState
           ValueListenableBuilder(
             valueListenable: _apiUrlController,
             builder: (context, value, _) {
-              if (ListenBrainzClient.normalizeApiUrl(value.text) !=
-                  ListenBrainzClient.defaultApiUrl) {
+              if (isKoito ||
+                  ListenBrainzClient.normalizeApiUrl(value.text) !=
+                      ListenBrainzClient.defaultApiUrl) {
                 return const SizedBox.shrink();
               }
               return Padding(
