@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/discord/discord_presence_handler.dart';
+import 'package:jplayer/src/core/listenbrainz/listenbrainz_service.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
@@ -18,6 +19,8 @@ class IntegrationsSettings extends ConsumerWidget {
       const ListenBrainzSettings(),
       const SettingsGroupHeader('Last.fm'),
       const LastFmSettings(),
+      const SettingsGroupHeader('Koito'),
+      const ListenBrainzSettings(service: ListenBrainzService.koito),
       if (supportsDiscordPresence) ...[
         const SettingsGroupHeader('Discord'),
         SettingCheckbox(

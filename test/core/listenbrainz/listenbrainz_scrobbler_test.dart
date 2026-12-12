@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_client.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_scrobbler.dart';
+import 'package:jplayer/src/core/listenbrainz/listenbrainz_service.dart';
 import 'package:jplayer/src/core/scrobbling/listen.dart';
 import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -153,6 +154,50 @@ void main() {
     expect(
       container.read(listenBrainzAccountProvider).status,
       ListenBrainzStatus.tokenRejected,
+    );
+  });
+
+  test('Koito uses its own account and queue', () async {
+    final koito = createProviderContainer(
+      overrides: [
+        listenBrainzAccountProvider.overrideWith(
+          (ref) => _StubAccount(ref, connected),
+        ),
+        koitoAccountProvider.overrideWith(
+          (ref) => _StubAccount(
+            ref,
+            const ListenBrainzAccount(
+              status: ListenBrainzStatus.connected,
+              userName: 'alex',
+              token: 'koito-key',
+              apiUrl: 'https://koito.home/apis/listenbrainz',
+            ),
+          ),
+        ),
+      ],
+    );
+    final koitoClient = _FakeClient();
+    final koitoScrobbler = ListenBrainzScrobbler(
+      koito,
+      clientVersion: '2.0',
+      client: koitoClient,
+      service: ListenBrainzService.koito,
+    );
+
+    expect(koitoScrobbler.id, 'koito');
+    await koitoScrobbler.scrobble([listen]);
+    final sent = koitoClient.submissions.single;
+    expect(sent.token, 'koito-key');
+    expect(sent.apiUrl, 'https://koito.home/apis/listenbrainz');
+
+    koitoScrobbler.onUnauthorized();
+    expect(
+      koito.read(koitoAccountProvider).status,
+      ListenBrainzStatus.tokenRejected,
+    );
+    expect(
+      koito.read(listenBrainzAccountProvider).status,
+      ListenBrainzStatus.connected,
     );
   });
 }

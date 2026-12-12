@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_client.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_payload.dart';
+import 'package:jplayer/src/core/listenbrainz/listenbrainz_service.dart';
 import 'package:jplayer/src/core/scrobbling/listen.dart';
 import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_account_provider.dart';
@@ -10,24 +11,27 @@ class ListenBrainzScrobbler implements Scrobbler {
     this._container, {
     required String clientVersion,
     ListenBrainzClient? client,
+    this.service = ListenBrainzService.listenBrainz,
   }) : _clientVersion = clientVersion,
        _client = client ?? ListenBrainzClient();
 
-  static const serviceId = 'listenbrainz';
-
+  final ListenBrainzService service;
   final ProviderContainer _container;
   final ListenBrainzClient _client;
   final String _clientVersion;
 
   @override
-  String get id => serviceId;
+  String get id => service.id;
 
   @override
   int get maxBatchSize => 100;
 
   @override
   ProviderListenable<ScrobblerAvailability> get availability =>
-      listenBrainzAccountProvider.select(availabilityFor);
+      _accountProvider.select(availabilityFor);
+
+  StateNotifierProvider<ListenBrainzAccountNotifier, ListenBrainzAccount>
+  get _accountProvider => listenBrainzAccountProviderFor(service);
 
   static ScrobblerAvailability availabilityFor(ListenBrainzAccount account) =>
       switch (account.status) {
@@ -57,16 +61,16 @@ class ListenBrainzScrobbler implements Scrobbler {
 
   @override
   void onUnauthorized() =>
-      _container.read(listenBrainzAccountProvider.notifier).markTokenRejected();
+      _container.read(_accountProvider.notifier).markTokenRejected();
 
   Future<void> _submit(
     String listenType,
     List<Map<String, Object?>> payload,
   ) async {
-    final account = _container.read(listenBrainzAccountProvider);
+    final account = _container.read(_accountProvider);
     final token = account.token;
     if (!account.isConnected || token == null) {
-      throw const ScrobbleException('ListenBrainz is not connected');
+      throw ScrobbleException('${service.name} is not connected');
     }
     await _client.submitListens(
       token: token,

@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_client.dart';
+import 'package:jplayer/src/core/listenbrainz/listenbrainz_service.dart';
 import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/storages/profile_secrets.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_account_provider.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:mocktail/mocktail.dart';
@@ -112,13 +114,13 @@ void main() {
     expect(account.token, 'good');
     verify(
       () => storage.write(
-        key: ListenBrainzAccountNotifier.tokenKey,
+        key: ProfileSecrets.listenBrainzToken,
         value: 'good',
       ),
     ).called(1);
     verify(
       () => storage.write(
-        key: ListenBrainzAccountNotifier.userKey,
+        key: ProfileSecrets.listenBrainzUser,
         value: 'alex',
       ),
     ).called(1);
@@ -140,7 +142,7 @@ void main() {
     );
     verify(
       () => storage.write(
-        key: ListenBrainzAccountNotifier.apiUrlKey,
+        key: ProfileSecrets.listenBrainzApiUrl,
         value: 'https://lb.example.com',
       ),
     ).called(1);
@@ -212,10 +214,10 @@ void main() {
 
   test('restores a connected account from storage', () async {
     when(
-      () => storage.read(key: ListenBrainzAccountNotifier.userKey),
+      () => storage.read(key: ProfileSecrets.listenBrainzUser),
     ).thenAnswer((_) async => 'alex');
     when(
-      () => storage.read(key: ListenBrainzAccountNotifier.tokenKey),
+      () => storage.read(key: ProfileSecrets.listenBrainzToken),
     ).thenAnswer((_) async => 'stored');
 
     final account = await settled(build());
@@ -228,13 +230,13 @@ void main() {
 
   test('restores a custom API URL', () async {
     when(
-      () => storage.read(key: ListenBrainzAccountNotifier.userKey),
+      () => storage.read(key: ProfileSecrets.listenBrainzUser),
     ).thenAnswer((_) async => 'alex');
     when(
-      () => storage.read(key: ListenBrainzAccountNotifier.apiUrlKey),
+      () => storage.read(key: ProfileSecrets.listenBrainzApiUrl),
     ).thenAnswer((_) async => 'https://lb.example.com');
     when(
-      () => storage.read(key: ListenBrainzAccountNotifier.tokenKey),
+      () => storage.read(key: ProfileSecrets.listenBrainzToken),
     ).thenAnswer((_) async => 'stored');
 
     final account = await settled(build());
@@ -245,10 +247,10 @@ void main() {
 
   test('disconnect forgets the token and the user', () async {
     when(
-      () => storage.read(key: ListenBrainzAccountNotifier.tokenKey),
+      () => storage.read(key: ProfileSecrets.listenBrainzToken),
     ).thenAnswer((_) async => 'stored');
     when(
-      () => storage.read(key: ListenBrainzAccountNotifier.userKey),
+      () => storage.read(key: ProfileSecrets.listenBrainzUser),
     ).thenAnswer((_) async => 'alex');
     final container = build();
     await settled(container);
@@ -260,9 +262,9 @@ void main() {
       ListenBrainzStatus.disconnected,
     );
     for (final key in const [
-      ListenBrainzAccountNotifier.tokenKey,
-      ListenBrainzAccountNotifier.userKey,
-      ListenBrainzAccountNotifier.apiUrlKey,
+      ProfileSecrets.listenBrainzToken,
+      ProfileSecrets.listenBrainzUser,
+      ProfileSecrets.listenBrainzApiUrl,
     ]) {
       verify(() => storage.delete(key: key)).called(1);
     }
@@ -308,7 +310,7 @@ void main() {
   test('a slow restore does not overwrite a completed connect', () async {
     final gate = Completer<String?>();
     when(
-      () => storage.read(key: ListenBrainzAccountNotifier.tokenKey),
+      () => storage.read(key: ProfileSecrets.listenBrainzToken),
     ).thenAnswer((_) => gate.future);
     final container = build()..read(listenBrainzAccountProvider);
     await container.read(sharedPreferencesProvider.future);
@@ -362,5 +364,171 @@ void main() {
       container.read(listenBrainzAccountProvider).status,
       ListenBrainzStatus.tokenRejected,
     );
+  });
+
+  group('Koito', () {
+    ProviderContainer buildKoito() => createProviderContainer(
+      overrides: [
+        secureStorageProvider.overrideWithValue(storage),
+        activeProfileIdProvider.overrideWith((ref) => null),
+        koitoAccountProvider.overrideWith(
+          (ref) => ListenBrainzAccountNotifier(
+            ref,
+            client: client,
+            service: ListenBrainzService.koito,
+          ),
+        ),
+      ],
+    );
+
+    Future<ListenBrainzAccountNotifier> settledKoito(
+      ProviderContainer container,
+    ) async {
+      container.read(koitoAccountProvider);
+      await container.read(sharedPreferencesProvider.future);
+      await pumpEventQueue();
+      await pumpEventQueue();
+      return container.read(koitoAccountProvider.notifier);
+    }
+
+    test('connect adds the ListenBrainz path to the server address', () async {
+      final container = buildKoito();
+      final notifier = await settledKoito(container);
+
+      expect(
+        await notifier.connect('good', apiUrl: 'koito.home:4110/'),
+        isTrue,
+      );
+
+      expect(
+        client.apiUrls.single,
+        'https://koito.home:4110/apis/listenbrainz',
+      );
+      verify(
+        () => storage.write(key: ProfileSecrets.koitoApiKey, value: 'good'),
+      ).called(1);
+      verify(
+        () => storage.write(
+          key: ProfileSecrets.koitoServerUrl,
+          value: 'https://koito.home:4110/apis/listenbrainz',
+        ),
+      ).called(1);
+      verifyNever(
+        () => storage.write(
+          key: ProfileSecrets.listenBrainzToken,
+          value: any(named: 'value'),
+        ),
+      );
+    });
+
+    test(
+      'connect accepts the full ListenBrainz URL from the Koito docs',
+      () async {
+        final container = buildKoito();
+        final notifier = await settledKoito(container);
+
+        await notifier.connect(
+          'good',
+          apiUrl: 'http://koito.home/apis/listenbrainz/1',
+        );
+
+        expect(client.apiUrls.single, 'http://koito.home/apis/listenbrainz');
+      },
+    );
+
+    test('connect requires a server address', () async {
+      final container = buildKoito();
+      final notifier = await settledKoito(container);
+
+      expect(await notifier.connect('good'), isFalse);
+
+      expect(client.apiUrls, isEmpty);
+      expect(
+        container.read(koitoAccountProvider).error,
+        'Enter the address of your Koito server',
+      );
+    });
+
+    test('connect names Koito when the address is another server', () async {
+      final container = buildKoito();
+      final notifier = await settledKoito(container);
+
+      await notifier.connect('good', apiUrl: 'https://jellyfin.home');
+
+      expect(
+        container.read(koitoAccountProvider).error,
+        'https://jellyfin.home is not a Koito server',
+      );
+    });
+
+    test('an address without a scheme falls back to http', () async {
+      client.validate = (_) async {
+        if (client.apiUrls.last.startsWith('https://')) {
+          throw ScrobbleException.fromStatus(null, 'Connection refused');
+        }
+        return 'alex';
+      };
+      final container = buildKoito();
+      final notifier = await settledKoito(container);
+
+      expect(await notifier.connect('good', apiUrl: 'koito.home:4110'), isTrue);
+
+      expect(client.apiUrls, [
+        'https://koito.home:4110/apis/listenbrainz',
+        'http://koito.home:4110/apis/listenbrainz',
+      ]);
+      expect(
+        container.read(koitoAccountProvider).apiUrl,
+        'http://koito.home:4110/apis/listenbrainz',
+      );
+      verify(
+        () => storage.write(
+          key: ProfileSecrets.koitoServerUrl,
+          value: 'http://koito.home:4110/apis/listenbrainz',
+        ),
+      ).called(1);
+    });
+
+    test('a rejected key over https is not retried over http', () async {
+      final container = buildKoito();
+      final notifier = await settledKoito(container);
+
+      expect(await notifier.connect('bad', apiUrl: 'koito.home'), isFalse);
+
+      expect(client.apiUrls, ['https://koito.home/apis/listenbrainz']);
+      expect(
+        container.read(koitoAccountProvider).error,
+        'Koito did not accept this API key',
+      );
+    });
+
+    test('an explicit https address is not retried over http', () async {
+      client.failWith = ScrobbleException.fromStatus(null, 'Handshake error');
+      final container = buildKoito();
+      final notifier = await settledKoito(container);
+
+      await notifier.connect('good', apiUrl: 'https://koito.home');
+
+      expect(client.apiUrls, ['https://koito.home/apis/listenbrainz']);
+    });
+
+    test('keeps the https answer when http cannot be reached', () async {
+      client.validate = (_) async {
+        if (client.apiUrls.last.startsWith('https://')) {
+          throw NotListenBrainzServerException(client.apiUrls.last);
+        }
+        throw ScrobbleException.fromStatus(null, 'Connection refused');
+      };
+      final container = buildKoito();
+      final notifier = await settledKoito(container);
+
+      await notifier.connect('good', apiUrl: 'nas.home');
+
+      expect(client.apiUrls, hasLength(2));
+      expect(
+        container.read(koitoAccountProvider).error,
+        'nas.home is not a Koito server',
+      );
+    });
   });
 }

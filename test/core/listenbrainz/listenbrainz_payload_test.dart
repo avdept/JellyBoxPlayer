@@ -69,6 +69,7 @@ void main() {
       'duration_ms': 251000,
       'tracknumber': 2,
       'discnumber': 1,
+      'artist_names': ['Portishead', 'Beth Gibbons'],
       'artist_mbids': [artistA, artistB],
       'recording_mbid': recording,
       'track_mbid': track,
@@ -108,6 +109,7 @@ void main() {
     expect(info(payload)['release_mbid'], release);
     expect(info(payload).containsKey('duration_ms'), isFalse);
     expect(info(payload).containsKey('tracknumber'), isFalse);
+    expect(info(payload).containsKey('artist_names'), isFalse);
   });
 
   test('musicBrainzIds splits lists and normalises case', () {

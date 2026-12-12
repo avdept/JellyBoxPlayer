@@ -55,6 +55,9 @@ Map<String, Object?> listenBrainzPayload(
 
   final releaseName = _presence(song.albumName) ?? _presence(album?.name);
   final artistMbids = artistIds.isEmpty ? null : artistIds;
+  final artistNames = [
+    for (final artist in song.effectiveArtists) ?_presence(artist.name),
+  ];
   final disc = (song.discNumber ?? 0) > 0 ? song.discNumber : null;
   final durationMs = song.duration.inMilliseconds;
 
@@ -73,6 +76,7 @@ Map<String, Object?> listenBrainzPayload(
         if (durationMs > 0) 'duration_ms': durationMs,
         if (song.indexNumber > 0) 'tracknumber': song.indexNumber,
         'discnumber': ?disc,
+        if (artistNames.length > 1) 'artist_names': artistNames,
         'artist_mbids': ?artistMbids,
         'recording_mbid': ?recordingId,
         'track_mbid': ?trackId,

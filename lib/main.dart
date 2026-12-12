@@ -20,6 +20,7 @@ import 'package:jplayer/src/core/home_widget/now_playing_widget_sync.dart';
 import 'package:jplayer/src/core/home_widget/widget_commands.dart';
 import 'package:jplayer/src/core/lastfm/lastfm_scrobbler.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_scrobbler.dart';
+import 'package:jplayer/src/core/listenbrainz/listenbrainz_service.dart';
 import 'package:jplayer/src/core/remote_output/remote_output_session.dart';
 import 'package:jplayer/src/core/scrobbling/play_history_scrobbler.dart';
 import 'package:jplayer/src/core/scrobbling/scrobble_handler.dart';
@@ -228,6 +229,11 @@ Future<void> main() async {
     container,
     scrobblers: [
       ListenBrainzScrobbler(container, clientVersion: appInfo.version),
+      ListenBrainzScrobbler(
+        container,
+        clientVersion: appInfo.version,
+        service: ListenBrainzService.koito,
+      ),
       LastFmScrobbler(container),
       PlayHistoryScrobbler(container),
     ],

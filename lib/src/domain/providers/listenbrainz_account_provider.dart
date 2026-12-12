@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_client.dart';
+import 'package:jplayer/src/core/listenbrainz/listenbrainz_service.dart';
 import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
@@ -43,20 +44,20 @@ class ListenBrainzAccountNotifier extends StateNotifier<ListenBrainzAccount> {
     String? profile,
     ListenBrainzClient? client,
     bool restore = true,
+    this.service = ListenBrainzService.listenBrainz,
   }) : _ref = ref,
        _profile = profile,
        _client = client ?? ListenBrainzClient(),
-       super(const ListenBrainzAccount(status: ListenBrainzStatus.loading)) {
+       super(
+         ListenBrainzAccount(
+           status: ListenBrainzStatus.loading,
+           apiUrl: service.defaultApiUrl ?? '',
+         ),
+       ) {
     if (restore) unawaited(_restore());
   }
 
-  static const String tokenKey = ProfileSecrets.listenBrainzToken;
-  static const String userKey = ProfileSecrets.listenBrainzUser;
-  static const String apiUrlKey = ProfileSecrets.listenBrainzApiUrl;
-  static const _disconnected = ListenBrainzAccount(
-    status: ListenBrainzStatus.disconnected,
-  );
-
+  final ListenBrainzService service;
   final Ref _ref;
   final String? _profile;
   final ListenBrainzClient _client;
@@ -66,9 +67,9 @@ class ListenBrainzAccountNotifier extends StateNotifier<ListenBrainzAccount> {
     final attempt = _attempt;
     try {
       final keychain = KeychainAccess(_ref.read(secureStorageProvider));
-      final token = await keychain.readSessionKey(_key(tokenKey));
-      final userName = await keychain.readSessionKey(_key(userKey));
-      final apiUrl = await keychain.readSessionKey(_key(apiUrlKey));
+      final token = await keychain.readSessionKey(_key(service.tokenKey));
+      final userName = await keychain.readSessionKey(_key(service.userKey));
+      final apiUrl = await keychain.readSessionKey(_key(service.apiUrlKey));
       if (!mounted || attempt != _attempt) return;
       if (token != null &&
           token.isNotEmpty &&
@@ -78,14 +79,12 @@ class ListenBrainzAccountNotifier extends StateNotifier<ListenBrainzAccount> {
           status: ListenBrainzStatus.connected,
           userName: userName,
           token: token,
-          apiUrl: apiUrl == null || apiUrl.isEmpty
-              ? ListenBrainzClient.defaultApiUrl
-              : apiUrl,
+          apiUrl: apiUrl == null || apiUrl.isEmpty ? _defaultApiUrl : apiUrl,
         );
         return;
       }
     } on Object catch (error) {
-      debugPrint('[ListenBrainz] restoring the account failed: $error');
+      debugPrint('[${service.name}] restoring the account failed: $error');
     }
     if (mounted && attempt == _attempt) state = _disconnected;
   }
@@ -93,71 +92,101 @@ class ListenBrainzAccountNotifier extends StateNotifier<ListenBrainzAccount> {
   Future<bool> connect(String token, {String? apiUrl}) async {
     final trimmed = token.trim();
     if (trimmed.isEmpty) {
-      _fail('Enter your ListenBrainz user token');
+      _fail('Enter your ${service.name} ${service.tokenNoun}');
       return false;
     }
-    final endpoint = ListenBrainzClient.normalizeApiUrl(apiUrl ?? '');
-    if (endpoint == null) {
-      _fail('Enter a valid ListenBrainz API URL');
+    final candidates = service.candidateApiUrls(apiUrl ?? '');
+    if (candidates.isEmpty) {
+      _fail(
+        service.defaultApiUrl == null
+            ? 'Enter the address of your ${service.name} server'
+            : 'Enter a valid ${service.name} API URL',
+      );
       return false;
     }
 
     final attempt = ++_attempt;
     state = ListenBrainzAccount(
       status: ListenBrainzStatus.connecting,
+      apiUrl: candidates.first,
+    );
+    Object? failure;
+    for (final endpoint in candidates) {
+      final String userName;
+      try {
+        userName = await _client.validateToken(trimmed, apiUrl: endpoint);
+      } on Object catch (error) {
+        if (attempt != _attempt) return false;
+        if (failure == null || !_answered(failure) || _answered(error)) {
+          failure = error;
+        }
+        if (error is ScrobbleException && error.isUnauthorized) break;
+        continue;
+      }
+      return _save(attempt, trimmed, userName, endpoint);
+    }
+    final address = (apiUrl ?? '').trim();
+    _fail(switch (failure) {
+      NotListenBrainzServerException(apiUrl: final url) =>
+        '${address.isEmpty ? url : address} is not a ${service.name} server',
+      ScrobbleException(isUnauthorized: true) =>
+        '${service.name} did not accept this ${service.tokenNoun}',
+      ScrobbleException(:final message) =>
+        'Could not reach ${service.name}: $message',
+      _ => 'Connecting failed: $failure',
+    });
+    return false;
+  }
+
+  static bool _answered(Object error) =>
+      error is NotListenBrainzServerException ||
+      (error is ScrobbleException && error.statusCode != null);
+
+  Future<bool> _save(
+    int attempt,
+    String token,
+    String userName,
+    String endpoint,
+  ) async {
+    if (!mounted || attempt != _attempt) return false;
+    final storage = _ref.read(secureStorageProvider);
+    await storage.write(key: _key(service.tokenKey), value: token);
+    await storage.write(key: _key(service.userKey), value: userName);
+    if (endpoint == service.defaultApiUrl) {
+      await storage.delete(key: _key(service.apiUrlKey));
+    } else {
+      await storage.write(key: _key(service.apiUrlKey), value: endpoint);
+    }
+    if (!mounted || attempt != _attempt) return false;
+    state = ListenBrainzAccount(
+      status: ListenBrainzStatus.connected,
+      userName: userName,
+      token: token,
       apiUrl: endpoint,
     );
-    try {
-      final userName = await _client.validateToken(trimmed, apiUrl: endpoint);
-      if (!mounted || attempt != _attempt) return false;
-      final storage = _ref.read(secureStorageProvider);
-      await storage.write(key: _key(tokenKey), value: trimmed);
-      await storage.write(key: _key(userKey), value: userName);
-      if (endpoint == ListenBrainzClient.defaultApiUrl) {
-        await storage.delete(key: _key(apiUrlKey));
-      } else {
-        await storage.write(key: _key(apiUrlKey), value: endpoint);
-      }
-      if (!mounted || attempt != _attempt) return false;
-      state = ListenBrainzAccount(
-        status: ListenBrainzStatus.connected,
-        userName: userName,
-        token: trimmed,
-        apiUrl: endpoint,
-      );
-      Telemetry.integrationConnected('listenbrainz');
-      return true;
-    } on NotListenBrainzServerException catch (error) {
-      if (attempt != _attempt) return false;
-      _fail('${error.apiUrl} is not a ListenBrainz server');
-      return false;
-    } on ScrobbleException catch (error) {
-      if (attempt != _attempt) return false;
-      _fail(
-        error.isUnauthorized
-            ? 'ListenBrainz did not accept this token'
-            : 'Could not reach ListenBrainz: ${error.message}',
-      );
-      return false;
-    } on Object catch (error) {
-      if (attempt != _attempt) return false;
-      _fail('Connecting failed: $error');
-      return false;
-    }
+    Telemetry.integrationConnected(service.id);
+    return true;
   }
 
   Future<void> disconnect() async {
     _attempt++;
     state = _disconnected;
     final storage = _ref.read(secureStorageProvider);
-    for (final key in const [tokenKey, userKey, apiUrlKey]) {
+    for (final key in [service.tokenKey, service.userKey, service.apiUrlKey]) {
       try {
         await storage.delete(key: _key(key));
       } on Object catch (error) {
-        debugPrint('[ListenBrainz] removing $key failed: $error');
+        debugPrint('[${service.name}] removing $key failed: $error');
       }
     }
   }
+
+  String get _defaultApiUrl => service.defaultApiUrl ?? '';
+
+  ListenBrainzAccount get _disconnected => ListenBrainzAccount(
+    status: ListenBrainzStatus.disconnected,
+    apiUrl: _defaultApiUrl,
+  );
 
   String _key(String name) => ProfileSecrets.key(name, _profile);
 
@@ -169,7 +198,8 @@ class ListenBrainzAccountNotifier extends StateNotifier<ListenBrainzAccount> {
       token: state.token,
       apiUrl: state.apiUrl,
       error:
-          'ListenBrainz rejected the saved token. Connect again with a new one.',
+          '${service.name} rejected the saved ${service.tokenNoun}. '
+          'Connect again with a new one.',
     );
   }
 
@@ -190,3 +220,19 @@ final listenBrainzAccountProvider =
         profile: ref.watch(activeProfileIdProvider),
       ),
     );
+
+final koitoAccountProvider =
+    StateNotifierProvider<ListenBrainzAccountNotifier, ListenBrainzAccount>(
+      (ref) => ListenBrainzAccountNotifier(
+        ref,
+        profile: ref.watch(activeProfileIdProvider),
+        service: ListenBrainzService.koito,
+      ),
+    );
+
+StateNotifierProvider<ListenBrainzAccountNotifier, ListenBrainzAccount>
+listenBrainzAccountProviderFor(ListenBrainzService service) =>
+    switch (service) {
+      ListenBrainzService.listenBrainz => listenBrainzAccountProvider,
+      ListenBrainzService.koito => koitoAccountProvider,
+    };
