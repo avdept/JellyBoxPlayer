@@ -59,7 +59,11 @@ class _MobileAlbumPageState extends ConsumerState<MobileAlbumPage>
 
   @override
   Widget build(BuildContext context) {
-    final video = _animatedCover();
+    final found = _animatedCover();
+    final video =
+        found != null && !ref.watch(animatedCoverHiddenProvider(found))
+        ? found
+        : null;
     return MobileCoverScaffold(
       controller: scrollController,
       titleKey: titleKey,
@@ -70,6 +74,15 @@ class _MobileAlbumPageState extends ConsumerState<MobileAlbumPage>
           : AnimatedCoverVideo(
               url: video,
               maxWidth: MediaQuery.sizeOf(context).width,
+            ),
+      onCoverMenu: found == null
+          ? null
+          : (position, {required longPress}) => showLiveCoverMenu(
+              context,
+              ref,
+              found,
+              position: position,
+              longPress: longPress,
             ),
       tint: _coverTint(),
       panel: _panel(),

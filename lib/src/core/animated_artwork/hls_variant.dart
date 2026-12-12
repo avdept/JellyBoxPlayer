@@ -103,8 +103,8 @@ Map<String, String> _attributes(String source) {
     if (separator <= 0) return;
     final key = pair.substring(0, separator).trim().toUpperCase();
     final value = pair.substring(separator + 1).trim();
-    attributes[key] = value.length >= 2 && value.startsWith('"') &&
-            value.endsWith('"')
+    attributes[key] =
+        value.length >= 2 && value.startsWith('"') && value.endsWith('"')
         ? value.substring(1, value.length - 1)
         : value;
   }
@@ -120,4 +120,25 @@ Map<String, String> _attributes(String source) {
   }
   take();
   return attributes;
+}
+
+Uri? hlsSingleFile(String playlist, {required Uri base}) {
+  final lines = const LineSplitter().convert(playlist);
+  final files = <String>{};
+  var segments = 0;
+  for (final raw in lines) {
+    final line = raw.trim();
+    if (line.isEmpty) continue;
+    if (line.startsWith('#EXT-X-MAP:')) {
+      final map = _attributes(line.substring('#EXT-X-MAP:'.length))['URI'];
+      if (map != null) files.add(map);
+      continue;
+    }
+    if (line.startsWith('#EXT-X-STREAM-INF:')) return null;
+    if (line.startsWith('#')) continue;
+    segments++;
+    files.add(line);
+  }
+  if (segments == 0 || files.length != 1) return null;
+  return base.resolve(files.single);
 }

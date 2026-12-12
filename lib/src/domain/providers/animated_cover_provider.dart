@@ -9,6 +9,66 @@ import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 const animatedCoverRetryAfter = Duration(days: 30);
 
+class HiddenAnimatedCoversNotifier extends StateNotifier<Set<String>> {
+  HiddenAnimatedCoversNotifier(this._store, {DateTime Function()? now})
+    : _now = now ?? DateTime.now,
+      super(const {}) {
+    restored = reload();
+  }
+
+  final AnimatedCoverDatabase _store;
+  final DateTime Function() _now;
+
+  late final Future<void> restored;
+
+  Future<void> reload() async {
+    try {
+      final ids = await _store.hiddenIds();
+      if (mounted) state = ids;
+    } on Object catch (error) {
+      debugPrint('[AnimatedCover] could not load hidden covers: $error');
+    }
+  }
+
+  bool isHidden(Uri url) =>
+      state.contains(AnimatedCoverDatabase.hiddenIdOf(url));
+
+  Future<void> hide(Uri url) async {
+    final id = AnimatedCoverDatabase.hiddenIdOf(url);
+    await _store.hide(id, _now());
+    if (mounted) state = {...state, id};
+  }
+
+  Future<void> show(Uri url) async {
+    final id = AnimatedCoverDatabase.hiddenIdOf(url);
+    await _store.unhide(id);
+    if (mounted) state = {...state}..remove(id);
+  }
+
+  Future<void> toggle(Uri url) => isHidden(url) ? show(url) : hide(url);
+
+  Future<void> showAll() async {
+    await _store.unhideAll();
+    if (mounted) state = const {};
+  }
+}
+
+final hiddenAnimatedCoversProvider =
+    StateNotifierProvider<HiddenAnimatedCoversNotifier, Set<String>>(
+      (ref) => HiddenAnimatedCoversNotifier(
+        ref.watch(animatedCoverDatabaseProvider),
+      ),
+    );
+
+final AutoDisposeProviderFamily<bool, Uri> animatedCoverHiddenProvider =
+    Provider.autoDispose.family<bool, Uri>(
+      (ref, url) => ref.watch(
+        hiddenAnimatedCoversProvider.select(
+          (ids) => ids.contains(AnimatedCoverDatabase.hiddenIdOf(url)),
+        ),
+      ),
+    );
+
 typedef AnimatedCoverQuery = ({String artist, String album});
 
 final AutoDisposeFutureProviderFamily<Uri?, AnimatedCoverQuery>

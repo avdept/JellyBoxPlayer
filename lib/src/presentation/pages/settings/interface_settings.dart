@@ -171,6 +171,21 @@ class InterfaceSettings extends ConsumerWidget {
             setting: AppSetting.animatedCoversLandscape,
             label: 'Show in landscape mode',
           ),
+        if (ref.watch(hiddenAnimatedCoversProvider).length case final hidden
+            when hidden > 0)
+          TextButton.icon(
+            onPressed: () => ref
+                .read(hiddenAnimatedCoversProvider.notifier)
+                .showAll()
+                .ignore(),
+            style: settingsButtonStyle(),
+            icon: const Icon(Icons.motion_photos_on_outlined),
+            label: Text(
+              hidden == 1
+                  ? 'Show 1 hidden live cover'
+                  : 'Show $hidden hidden live covers',
+            ),
+          ),
         if (TvMode.isChoosable) ...[
           const SettingsGroupHeader('TV'),
           SettingsEnumDropdown<TvModePreference>(

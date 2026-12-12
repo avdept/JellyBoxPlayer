@@ -190,7 +190,7 @@ class _DesktopAlbumPageState extends ConsumerState<DesktopAlbumPage>
   );
 }
 
-class _CoverWithVideo extends StatelessWidget {
+class _CoverWithVideo extends ConsumerWidget {
   const _CoverWithVideo({
     required this.image,
     required this.height,
@@ -204,19 +204,24 @@ class _CoverWithVideo extends StatelessWidget {
   final double? videoWidth;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final video = this.video;
-    return Stack(
-      children: [
-        Image(image: image, height: height),
-        if (video != null)
-          Positioned.fill(
-            child: AnimatedCoverVideo(
-              url: video,
-              maxWidth: videoWidth ?? height,
+    final hidden =
+        video != null && ref.watch(animatedCoverHiddenProvider(video));
+    return LiveCoverMenuRegion(
+      url: video,
+      child: Stack(
+        children: [
+          Image(image: image, height: height),
+          if (video != null && !hidden)
+            Positioned.fill(
+              child: AnimatedCoverVideo(
+                url: video,
+                maxWidth: videoWidth ?? height,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

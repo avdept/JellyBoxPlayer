@@ -19,6 +19,7 @@ import 'package:jplayer/src/presentation/widgets/aurora_background.dart';
 import 'package:jplayer/src/presentation/widgets/desktop_window_chrome.dart';
 import 'package:jplayer/src/presentation/widgets/flip_panel.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
+import 'package:jplayer/src/presentation/widgets/live_cover_menu.dart';
 import 'package:jplayer/src/presentation/widgets/lyrics_overlay.dart';
 import 'package:jplayer/src/presentation/widgets/play_pause_button.dart';
 import 'package:jplayer/src/presentation/widgets/position_labels.dart';
@@ -257,7 +258,12 @@ class _StudioModeViewState extends ConsumerState<_StudioModeView> {
 
   @override
   Widget build(BuildContext context) {
-    final motionCover = _motionCover();
+    final foundCover = _motionCover();
+    final motionCover =
+        foundCover != null &&
+            !ref.watch(animatedCoverHiddenProvider(foundCover))
+        ? foundCover
+        : null;
     final videoShown = motionCover != null && motionCover == _readyVideoUrl;
     final coverOverVideo = ref.watch(
       settingProvider(AppSetting.studioModeCoverOverVideo),
@@ -315,6 +321,11 @@ class _StudioModeViewState extends ConsumerState<_StudioModeView> {
                           ),
                         ),
                 ),
+                if (foundCover != null)
+                  LiveCoverMenuRegion(
+                    url: foundCover,
+                    child: const SizedBox.expand(),
+                  ),
                 RepaintBoundary(
                   child: SafeArea(
                     child: placement == StudioLyricsPlacement.separate
