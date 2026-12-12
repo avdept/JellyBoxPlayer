@@ -230,9 +230,19 @@ final koitoAccountProvider =
       ),
     );
 
+final rockskyAccountProvider =
+    StateNotifierProvider<ListenBrainzAccountNotifier, ListenBrainzAccount>(
+      (ref) => ListenBrainzAccountNotifier(
+        ref,
+        profile: ref.watch(activeProfileIdProvider),
+        service: ListenBrainzService.rocksky,
+      ),
+    );
+
 StateNotifierProvider<ListenBrainzAccountNotifier, ListenBrainzAccount>
 listenBrainzAccountProviderFor(ListenBrainzService service) =>
     switch (service) {
       ListenBrainzService.listenBrainz => listenBrainzAccountProvider,
       ListenBrainzService.koito => koitoAccountProvider,
+      ListenBrainzService.rocksky => rockskyAccountProvider,
     };

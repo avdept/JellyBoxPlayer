@@ -19,6 +19,7 @@ class ListenBrainzConnectForm extends ConsumerStatefulWidget {
   static final Uri tokenPageUri = Uri.parse(
     'https://listenbrainz.org/settings/',
   );
+  static final Uri rockskyKeysUri = Uri.parse('https://rocksky.app/apikeys');
 
   final ListenBrainzService service;
   final EdgeInsets padding;
@@ -80,7 +81,31 @@ class _ListenBrainzConnectFormState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final service = widget.service;
-    final isKoito = service == ListenBrainzService.koito;
+    final tokenLabel = service == ListenBrainzService.listenBrainz
+        ? 'User token'
+        : 'API key';
+    final (intro, urlLabel, tokenPage, tokenLink) = switch (service) {
+      ListenBrainzService.listenBrainz => (
+        'Paste the user token from your ListenBrainz settings.',
+        'API URL',
+        ListenBrainzConnectForm.tokenPageUri,
+        'Get your token from listenbrainz.org',
+      ),
+      ListenBrainzService.koito => (
+        'Create an API key in Koito under Settings → API Keys '
+            'and paste it here.',
+        'Server URL',
+        null,
+        null,
+      ),
+      ListenBrainzService.rocksky => (
+        'Create an API key on rocksky.app under API Applications '
+            'and paste it here.',
+        'API URL',
+        ListenBrainzConnectForm.rockskyKeysUri,
+        'Create a key on rocksky.app',
+      ),
+    };
     return SafeArea(
       top: false,
       minimum: widget.padding,
@@ -91,10 +116,7 @@ class _ListenBrainzConnectFormState
           ModalFormHeader('Connect ${service.name}'),
           const SizedBox(height: 8),
           Text(
-            isKoito
-                ? 'Create an API key in Koito under Settings → API Keys '
-                      'and paste it here.'
-                : 'Paste the user token from your ListenBrainz settings.',
+            intro,
             style: TextStyle(
               fontSize: 14,
               color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
@@ -103,18 +125,16 @@ class _ListenBrainzConnectFormState
           const SizedBox(height: 16),
           LabeledTextField(
             controller: _apiUrlController,
-            label: isKoito ? 'Server URL' : 'API URL',
-            placeholder: isKoito
-                ? 'https://koito.example.com'
-                : ListenBrainzClient.defaultApiUrl,
+            label: urlLabel,
+            placeholder: service.defaultApiUrl ?? 'https://koito.example.com',
             keyboardType: TextInputType.url,
             textInputAction: TextInputAction.next,
           ),
           const SizedBox(height: 12),
           LabeledTextField(
             controller: _tokenController,
-            label: isKoito ? 'API key' : 'User token',
-            placeholder: isKoito ? 'API key' : 'User token',
+            label: tokenLabel,
+            placeholder: tokenLabel,
             obscureText: true,
             autofocus: true,
             textInputAction: TextInputAction.done,
@@ -130,9 +150,10 @@ class _ListenBrainzConnectFormState
           ValueListenableBuilder(
             valueListenable: _apiUrlController,
             builder: (context, value, _) {
-              if (isKoito ||
+              if (tokenPage == null ||
+                  tokenLink == null ||
                   ListenBrainzClient.normalizeApiUrl(value.text) !=
-                      ListenBrainzClient.defaultApiUrl) {
+                      service.defaultApiUrl) {
                 return const SizedBox.shrink();
               }
               return Padding(
@@ -142,12 +163,12 @@ class _ListenBrainzConnectFormState
                   child: TextButton(
                     onPressed: () => unawaited(
                       launchUrl(
-                        ListenBrainzConnectForm.tokenPageUri,
+                        tokenPage,
                         mode: LaunchMode.externalApplication,
                       ),
                     ),
                     style: ModalFormActions.buttonStyle(context),
-                    child: const Text('Get your token from listenbrainz.org'),
+                    child: Text(tokenLink),
                   ),
                 ),
               );

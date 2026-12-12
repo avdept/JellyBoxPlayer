@@ -175,6 +175,35 @@ void main() {
     );
   });
 
+  test('keeps a plain-text error body as the message', () async {
+    when(() => adapter.fetch(any(), any(), any())).thenAnswer(
+      (_) async => ResponseBody.fromString(
+        'Invalid token: Invalid token',
+        401,
+        headers: {
+          Headers.contentTypeHeader: ['text/plain; charset=utf-8'],
+        },
+      ),
+    );
+
+    await expectLater(
+      client.submitListens(
+        token: 't',
+        listenType: ListenType.single,
+        payload: const [],
+      ),
+      throwsA(
+        isA<ScrobbleException>()
+            .having((e) => e.isUnauthorized, 'isUnauthorized', isTrue)
+            .having(
+              (e) => e.message,
+              'message',
+              'Invalid token: Invalid token',
+            ),
+      ),
+    );
+  });
+
   test('topRecordingsForArtist reads the public popularity endpoint', () async {
     respond(200, [
       {

@@ -531,4 +531,35 @@ void main() {
       );
     });
   });
+
+  test('Rocksky connects to its hosted API by default', () async {
+    final container = createProviderContainer(
+      overrides: [
+        secureStorageProvider.overrideWithValue(storage),
+        activeProfileIdProvider.overrideWith((ref) => null),
+        rockskyAccountProvider.overrideWith(
+          (ref) => ListenBrainzAccountNotifier(
+            ref,
+            client: client,
+            service: ListenBrainzService.rocksky,
+          ),
+        ),
+      ],
+    );
+    final notifier = container.read(rockskyAccountProvider.notifier);
+    await container.read(sharedPreferencesProvider.future);
+    await pumpEventQueue();
+    await pumpEventQueue();
+
+    expect(
+      await notifier.connect('good', apiUrl: notifier.state.apiUrl),
+      isTrue,
+    );
+
+    expect(client.apiUrls.single, 'https://audioscrobbler.rocksky.app');
+    verify(
+      () => storage.write(key: ProfileSecrets.rockskyApiKey, value: 'good'),
+    ).called(1);
+    verify(() => storage.delete(key: ProfileSecrets.rockskyApiUrl)).called(1);
+  });
 }

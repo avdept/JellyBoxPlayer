@@ -24,7 +24,7 @@ class ListenBrainzScrobbler implements Scrobbler {
   String get id => service.id;
 
   @override
-  int get maxBatchSize => 100;
+  int get maxBatchSize => service.maxBatchSize;
 
   @override
   ProviderListenable<ScrobblerAvailability> get availability =>
@@ -72,11 +72,18 @@ class ListenBrainzScrobbler implements Scrobbler {
     if (!account.isConnected || token == null) {
       throw ScrobbleException('${service.name} is not connected');
     }
-    await _client.submitListens(
-      token: token,
-      listenType: listenType,
-      payload: payload,
-      apiUrl: account.apiUrl,
-    );
+    try {
+      await _client.submitListens(
+        token: token,
+        listenType: listenType,
+        payload: payload,
+        apiUrl: account.apiUrl,
+      );
+    } on ScrobbleException catch (error) {
+      if (error.isUnauthorized && !service.rejectsKey(error.message)) {
+        throw ScrobbleException(error.message, statusCode: error.statusCode);
+      }
+      rethrow;
+    }
   }
 }

@@ -234,6 +234,11 @@ Future<void> main() async {
         clientVersion: appInfo.version,
         service: ListenBrainzService.koito,
       ),
+      ListenBrainzScrobbler(
+        container,
+        clientVersion: appInfo.version,
+        service: ListenBrainzService.rocksky,
+      ),
       LastFmScrobbler(container),
       PlayHistoryScrobbler(container),
     ],

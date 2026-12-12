@@ -27,6 +27,7 @@ class _Submission {
 
 class _FakeClient extends ListenBrainzClient {
   final submissions = <_Submission>[];
+  ScrobbleException? failure;
 
   @override
   Future<void> submitListens({
@@ -36,6 +37,7 @@ class _FakeClient extends ListenBrainzClient {
     String apiUrl = ListenBrainzClient.defaultApiUrl,
   }) async {
     submissions.add(_Submission(token, listenType, payload, apiUrl));
+    if (failure case final error?) throw error;
   }
 }
 
@@ -198,6 +200,100 @@ void main() {
     expect(
       koito.read(listenBrainzAccountProvider).status,
       ListenBrainzStatus.connected,
+    );
+  });
+
+  ListenBrainzScrobbler rockskyScrobbler(_FakeClient client) =>
+      ListenBrainzScrobbler(
+        createProviderContainer(
+          overrides: [
+            rockskyAccountProvider.overrideWith(
+              (ref) => _StubAccount(
+                ref,
+                const ListenBrainzAccount(
+                  status: ListenBrainzStatus.connected,
+                  userName: 'alex.bsky.social',
+                  token: 'rocksky-key',
+                  apiUrl: 'https://audioscrobbler.rocksky.app',
+                ),
+              ),
+            ),
+          ],
+        ),
+        clientVersion: '2.0',
+        client: client,
+        service: ListenBrainzService.rocksky,
+      );
+
+  test('Rocksky submits one single listen at a time', () async {
+    final rocksky = rockskyScrobbler(client = _FakeClient());
+
+    expect(rocksky.maxBatchSize, 1);
+    await rocksky.scrobble([listen]);
+    final sent = client.submissions.single;
+    expect(sent.listenType, ListenType.single);
+    expect(sent.token, 'rocksky-key');
+    expect(sent.apiUrl, 'https://audioscrobbler.rocksky.app');
+  });
+
+  group('Rocksky 401', () {
+    Future<ScrobbleException> failureFor(String message) async {
+      final rocksky = rockskyScrobbler(
+        client = _FakeClient()
+          ..failure = ScrobbleException.fromStatus(401, message),
+      );
+      try {
+        await rocksky.scrobble([listen]);
+      } on ScrobbleException catch (error) {
+        return error;
+      }
+      fail('expected a ScrobbleException');
+    }
+
+    test('an unknown key is unauthorized', () async {
+      final error = await failureFor('Invalid token: Invalid token');
+      expect(error.isUnauthorized, isTrue);
+    });
+
+    test('an expired Bluesky session is unauthorized', () async {
+      final error = await failureFor(
+        'Invalid token: ATProto session expired, please logout and login '
+        'in https://rocksky.app and try again',
+      );
+      expect(error.isUnauthorized, isTrue);
+    });
+
+    test('a failed profile check is retried', () async {
+      final error = await failureFor(
+        'Invalid token: HTTP status server error (502 Bad Gateway) for url '
+        '(https://api.rocksky.app/xrpc/app.rocksky.actor.getProfile)',
+      );
+      expect(error.isUnauthorized, isFalse);
+      expect(error.failure, ScrobbleFailure.unavailable);
+      expect(error.statusCode, 401);
+    });
+
+    test('a 401 without a body is unauthorized', () async {
+      final error = await failureFor('Request failed');
+      expect(error.isUnauthorized, isTrue);
+    });
+  });
+
+  test('other services treat every 401 as unauthorized', () async {
+    build(connected);
+    client.failure = ScrobbleException.fromStatus(
+      401,
+      'Invalid token: HTTP status server error',
+    );
+    await expectLater(
+      scrobbler.scrobble([listen]),
+      throwsA(
+        isA<ScrobbleException>().having(
+          (e) => e.isUnauthorized,
+          'isUnauthorized',
+          isTrue,
+        ),
+      ),
     );
   });
 }
