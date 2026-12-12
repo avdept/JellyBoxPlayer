@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
@@ -29,17 +30,40 @@ final paletteProvider = FutureProvider<ColorScheme>((ref) async {
 });
 
 final AutoDisposeProvider<Uri?> currentArtUriProvider = Provider.autoDispose(
-  (ref) => ref.watch(barMediaItemProvider)?.artUri,
+  (ref) => ref.watch(settledMediaItemProvider.select((item) => item?.artUri)),
 );
+
+final AutoDisposeFutureProviderFamily<int?, Uri> artworkSeedProvider =
+    FutureProvider.autoDispose.family<int?, Uri>((ref, uri) async {
+      final key = uri.toString();
+      final cached = _artworkSeeds[key];
+      if (cached != null) return cached;
+      final provider = ref.read(imageServiceProvider).artworkImage(uri);
+      final seed = await _serialSeed(
+        () => _coverSeed(provider, size: _artworkSampleSize),
+      );
+      if (seed == null) return null;
+      _artworkSeeds[key] = seed;
+      if (_artworkSeeds.length > _coverSchemeLimit) {
+        _artworkSeeds.remove(_artworkSeeds.keys.first);
+      }
+      return seed;
+    });
 
 final AutoDisposeFutureProvider<ColorScheme?> artworkSchemeProvider =
     FutureProvider.autoDispose<ColorScheme?>((ref) async {
-      final artUri = ref.watch(currentArtUriProvider);
-      if (artUri == null) return null;
+      final artUri =
+          ref.watch(currentArtUriProvider) ??
+          ImageService.assetUri(Images.album);
+      final brightness = AppColors.of(
+        ref.watch(colorThemeProvider),
+      ).brightness;
       try {
-        return await ColorScheme.fromImageProvider(
-          provider: ref.read(imageServiceProvider).artworkImage(artUri),
-          brightness: AppColors.of(ref.watch(colorThemeProvider)).brightness,
+        final seed = await ref.watch(artworkSeedProvider(artUri).future);
+        if (seed == null) return null;
+        return ColorScheme.fromSeed(
+          seedColor: Color(seed),
+          brightness: brightness,
         );
       } on Object {
         return null;
@@ -51,10 +75,30 @@ final AutoDisposeFutureProvider<PaletteGenerator?> artworkPaletteProvider =
       final artUri = ref.watch(currentArtUriProvider);
       if (artUri == null) return null;
       try {
-        return await PaletteGenerator.fromImageProvider(
-          ref.read(imageServiceProvider).artworkImage(artUri),
-          size: const Size(128, 128),
-          maximumColorCount: 12,
+        final image = await _decodeImage(
+          ResizeImage(
+            ref.read(imageServiceProvider).artworkImage(artUri),
+            width: _paletteSampleSize,
+            height: _paletteSampleSize,
+            policy: ResizeImagePolicy.fit,
+          ),
+        );
+        final int width;
+        final int height;
+        final ByteData? bytes;
+        try {
+          width = image.width;
+          height = image.height;
+          bytes = await image.toByteData();
+        } finally {
+          image.dispose();
+        }
+        if (bytes == null) return null;
+        return await Isolate.run(
+          () => PaletteGenerator.fromByteData(
+            EncodedImage(bytes!, width: width, height: height),
+            maximumColorCount: 12,
+          ),
         );
       } on Object {
         return null;
@@ -162,7 +206,9 @@ itemCoverSchemeProvider = FutureProvider.autoDispose
       if (cached != null) return cached;
       try {
         final provider = ref.read(imageServiceProvider).itemImage(item);
-        final seed = await _serialSeed(() => _coverSeed(provider));
+        final seed = await _serialSeed(
+          () => _coverSeed(provider, size: _seedSampleSize),
+        );
         if (seed == null) return null;
         final scheme = ColorScheme.fromSeed(
           seedColor: Color(seed),
@@ -181,7 +227,10 @@ itemCoverSchemeProvider = FutureProvider.autoDispose
 
 const _coverSchemeLimit = 300;
 const _seedSampleSize = 64;
+const _artworkSampleSize = 112;
+const _paletteSampleSize = 128;
 final _coverSchemes = <String, ColorScheme>{};
+final _artworkSeeds = <String, int>{};
 Future<void> _seedQueue = Future.value();
 
 Future<T> _serialSeed<T>(Future<T> Function() task) {
@@ -190,12 +239,12 @@ Future<T> _serialSeed<T>(Future<T> Function() task) {
   return result;
 }
 
-Future<int?> _coverSeed(ImageProvider provider) async {
+Future<int?> _coverSeed(ImageProvider provider, {required int size}) async {
   final image = await _decodeImage(
     ResizeImage(
       provider,
-      width: _seedSampleSize,
-      height: _seedSampleSize,
+      width: size,
+      height: size,
       policy: ResizeImagePolicy.fit,
     ),
   );

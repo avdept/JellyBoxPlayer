@@ -290,6 +290,12 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
               key: ValueKey(song?.id),
               song: song,
               setting: AppSetting.animatedCoversLandscape,
+              enabled:
+                  song != null &&
+                  ref.watch(
+                        settledMediaItemProvider.select((item) => item?.id),
+                      ) ==
+                      song.id,
               child: Image(
                 image: ref
                     .watch(imageServiceProvider)

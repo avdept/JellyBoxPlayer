@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -83,7 +84,10 @@ class _SearchResultsPageState extends ConsumerState<SearchResultsPage> {
         return ArtistAvatarCard(
           name: item.name,
           size: size,
-          image: imageService.itemImage(item),
+          image: imageService.itemImage(
+            item,
+            size: ImageService.displaySize(context, size),
+          ),
           optionsBuilder: (context) => _options(context, ref, item),
           onTap: () => openSearchResult(context, ref, ItemList.artists, item),
         );

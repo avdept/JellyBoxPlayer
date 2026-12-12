@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -154,10 +155,10 @@ class SearchResultsSliver extends ConsumerWidget {
               showArtist: false,
               showDownloadBadge: false,
               subtitle: '${songs.length} songs',
-              coverOverride: CoverMosaic(
+              coverOverride: CoverMosaic.sized(
                 images: [
                   for (final song in songs.take(4))
-                    imageService.itemImage(song),
+                    (size) => imageService.itemImage(song, size: size),
                 ],
               ),
               onTap: (_) {
@@ -309,7 +310,10 @@ class SearchResultsSliver extends ConsumerWidget {
               return ArtistAvatarCard(
                 name: item.name,
                 size: size,
-                image: imageService.itemImage(item),
+                image: imageService.itemImage(
+                  item,
+                  size: ImageService.displaySize(context, size),
+                ),
                 onTap: () =>
                     openSearchResult(context, ref, ItemList.artists, item),
               );

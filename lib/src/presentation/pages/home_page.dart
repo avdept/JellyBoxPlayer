@@ -153,8 +153,11 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (songs == null || songs.isEmpty) return null;
 
     final imageService = ref.read(imageServiceProvider);
-    return CoverMosaic(
-      images: [for (final song in songs) imageService.itemImage(song)],
+    return CoverMosaic.sized(
+      images: [
+        for (final song in songs)
+          (size) => imageService.itemImage(song, size: size),
+      ],
     );
   }
 
@@ -229,9 +232,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (songs == null || songs.isEmpty) return null;
 
     final imageService = ref.read(imageServiceProvider);
-    return CoverMosaic(
+    return CoverMosaic.sized(
       images: [
-        for (final song in songs.take(4)) imageService.itemImage(song),
+        for (final song in songs.take(4))
+          (size) => imageService.itemImage(song, size: size),
       ],
     );
   }

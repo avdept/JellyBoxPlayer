@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -111,7 +112,12 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
                     isRound ? imageSize / 2 : 6,
                   ),
                   child: Image(
-                    image: ref.watch(imageServiceProvider).itemImage(item),
+                    image: ref
+                        .watch(imageServiceProvider)
+                        .itemImage(
+                          item,
+                          size: ImageService.displaySize(context, imageSize),
+                        ),
                     width: imageSize,
                     height: imageSize,
                     fit: BoxFit.cover,
