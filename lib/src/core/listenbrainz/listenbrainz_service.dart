@@ -19,6 +19,16 @@ enum ListenBrainzService {
     userKey: ProfileSecrets.koitoUser,
     apiUrlKey: ProfileSecrets.koitoServerUrl,
     apiPath: '/apis/listenbrainz',
+  ),
+  rocksky(
+    id: 'rocksky',
+    name: 'Rocksky',
+    tokenNoun: 'API key',
+    tokenKey: ProfileSecrets.rockskyApiKey,
+    userKey: ProfileSecrets.rockskyUser,
+    apiUrlKey: ProfileSecrets.rockskyApiUrl,
+    defaultApiUrl: 'https://audioscrobbler.rocksky.app',
+    maxBatchSize: 1,
   );
 
   const ListenBrainzService({
@@ -30,6 +40,7 @@ enum ListenBrainzService {
     required this.apiUrlKey,
     this.defaultApiUrl,
     this.apiPath = '',
+    this.maxBatchSize = 100,
   });
 
   final String id;
@@ -40,6 +51,7 @@ enum ListenBrainzService {
   final String apiUrlKey;
   final String? defaultApiUrl;
   final String apiPath;
+  final int maxBatchSize;
 
   List<String> candidateApiUrls(String input) {
     final value = input.trim();
@@ -48,6 +60,14 @@ enum ListenBrainzService {
     if (url == null) return const [];
     if (value.contains('://')) return [url];
     return [url, url.replaceFirst('https://', 'http://')];
+  }
+
+  bool rejectsKey(String message) {
+    if (this != rocksky) return true;
+    const prefix = 'Invalid token: ';
+    if (!message.startsWith(prefix)) return true;
+    final reason = message.substring(prefix.length);
+    return reason == 'Invalid token' || reason.contains('session expired');
   }
 
   String? _withPath(String? url) {

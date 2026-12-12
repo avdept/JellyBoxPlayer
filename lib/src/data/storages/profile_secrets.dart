@@ -18,12 +18,16 @@ abstract final class ProfileSecrets {
   static const koitoApiKey = 'koito_api_key';
   static const koitoUser = 'koito_user';
   static const koitoServerUrl = 'koito_server_url';
+  static const rockskyApiKey = 'rocksky_api_key';
+  static const rockskyUser = 'rocksky_user';
+  static const rockskyApiUrl = 'rocksky_api_url';
   static const String linkAccount = JellyboxCloud.accountStorageKey;
 
   static const List<String> scrobbleServices = [
     'listenbrainz',
     'lastfm',
     'koito',
+    'rocksky',
   ];
 
   static const _appSettingsKey = 'app_settings';
@@ -38,6 +42,7 @@ abstract final class ProfileSecrets {
       settings: [lastFmUser],
     ),
     (secrets: [koitoApiKey, koitoUser, koitoServerUrl], settings: []),
+    (secrets: [rockskyApiKey, rockskyUser, rockskyApiUrl], settings: []),
     (secrets: [linkAccount], settings: []),
   ];
 

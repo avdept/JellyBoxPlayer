@@ -129,9 +129,11 @@ class ListenBrainzClient {
     } on DioException catch (error) {
       final response = error.response;
       final data = response?.data;
-      final message = data is Map && data['error'] != null
-          ? data['error'].toString()
-          : (error.message ?? 'Request failed');
+      final message = switch (data) {
+        {'error': final Object detail} => detail.toString(),
+        final String text when text.trim().isNotEmpty => text.trim(),
+        _ => error.message ?? 'Request failed',
+      };
       throw ScrobbleException.fromStatus(
         response?.statusCode,
         message,

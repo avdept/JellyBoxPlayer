@@ -21,6 +21,8 @@ class IntegrationsSettings extends ConsumerWidget {
       const LastFmSettings(),
       const SettingsGroupHeader('Koito'),
       const ListenBrainzSettings(service: ListenBrainzService.koito),
+      const SettingsGroupHeader('Rocksky'),
+      const ListenBrainzSettings(service: ListenBrainzService.rocksky),
       if (supportsDiscordPresence) ...[
         const SettingsGroupHeader('Discord'),
         SettingCheckbox(
