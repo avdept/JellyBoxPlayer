@@ -23,6 +23,7 @@ import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
 import 'package:jplayer/src/presentation/widgets/position_slider.dart';
 import 'package:jplayer/src/presentation/widgets/player_time.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/skip_aware_artwork.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
@@ -630,18 +631,20 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     final images = ref.read(imageServiceProvider);
     return SizedBox.expand(
       key: ValueKey(currentSong?.id),
-      child: LayoutBuilder(
-        builder: (context, constraints) => Image(
-          image: images.artworkImage(
-            currentSong?.artUri,
-            size: ImageService.displaySize(
-              context,
-              constraints.biggest.shortestSide,
+      child: SkipAwareArtwork(
+        child: LayoutBuilder(
+          builder: (context, constraints) => Image(
+            image: images.artworkImage(
+              currentSong?.artUri,
+              size: ImageService.displaySize(
+                context,
+                constraints.biggest.shortestSide,
+              ),
             ),
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stack) =>
+                Image.asset(Images.album, fit: BoxFit.cover),
           ),
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stack) =>
-              Image.asset(Images.album, fit: BoxFit.cover),
         ),
       ),
     );
