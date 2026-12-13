@@ -25,18 +25,4 @@ import UIKit
     default: return nil
     }
   }
-
-  override func application(
-    _ application: UIApplication,
-    handle intent: INIntent,
-    completionHandler: @escaping (INIntentResponse) -> Void
-  ) {
-    guard let intent = intent as? INPlayMediaIntent else {
-      completionHandler(INPlayMediaIntentResponse(code: .failure, userActivity: nil))
-      return
-    }
-    SiriMedia.play(intent) { code in
-      completionHandler(INPlayMediaIntentResponse(code: code, userActivity: nil))
-    }
-  }
 }

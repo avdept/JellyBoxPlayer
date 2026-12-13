@@ -197,7 +197,9 @@ final class PlayMediaHandler: NSObject, INPlayMediaIntentHandling {
     intent: INPlayMediaIntent,
     completion: @escaping (INPlayMediaIntentResponse) -> Void
   ) {
-    completion(INPlayMediaIntentResponse(code: .handleInApp, userActivity: nil))
+    SiriMedia.play(intent) { code in
+      completion(INPlayMediaIntentResponse(code: code, userActivity: nil))
+    }
   }
 }
 
