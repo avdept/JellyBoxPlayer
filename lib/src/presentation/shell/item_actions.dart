@@ -176,18 +176,31 @@ final class ItemSvg extends ItemActionIcon {
   final String asset;
 }
 
+typedef ItemActionLook = ({ItemActionIcon icon, String label});
+
 class ItemAction {
   const ItemAction({
     required this.entry,
     required this.icon,
     required this.label,
+    this.liveLook,
     this.run,
     this.children = const [],
   });
 
+  ItemAction.live({
+    required this.entry,
+    required ItemActionLook look,
+    required ItemActionLook Function(WidgetRef ref) this.liveLook,
+    this.run,
+  }) : icon = look.icon,
+       label = look.label,
+       children = const [];
+
   final ContextMenuEntry entry;
   final ItemActionIcon icon;
   final String label;
+  final ItemActionLook Function(WidgetRef ref)? liveLook;
   final Future<void> Function()? run;
   final List<ItemAction> children;
 }
@@ -616,15 +629,21 @@ class _ItemActions {
   );
 
   ItemAction download() {
-    final downloaded = switch (item.kind) {
-      ItemKind.album || ItemKind.playlist =>
-        ref.read(downloadBadgeProvider((item.kind, item.id))) != null,
-      _ => ref.read(isSongDownloadedProvider(item.id)).valueOrNull ?? false,
-    };
-    return ItemAction(
-      entry: ContextMenuEntry.download,
+    final item = this.item;
+    bool downloaded(T Function<T>(ProviderListenable<T> provider) get) =>
+        switch (item.kind) {
+          ItemKind.album || ItemKind.playlist =>
+            get(downloadBadgeProvider((item.kind, item.id))) != null,
+          _ => get(isSongDownloadedProvider(item.id)).valueOrNull ?? false,
+        };
+    ItemActionLook look(bool downloaded) => (
       icon: ItemGlyph(downloaded ? Icons.delete_outline : JPlayer.download),
       label: downloaded ? 'Remove download' : 'Download',
+    );
+    return ItemAction.live(
+      entry: ContextMenuEntry.download,
+      look: look(downloaded(ref.read)),
+      liveLook: (ref) => look(downloaded(ref.watch)),
       run: () async {
         final downloading = ref.read(downloadProgressProvider(item.id)) != null;
         final result = await ref
@@ -655,12 +674,16 @@ class _ItemActions {
   }
 
   ItemAction pin({required bool isDesktop}) {
-    final pinned = ref.read(isPinnedProvider(item.id));
+    final itemId = item.id;
     final place = isDesktop ? 'sidebar' : 'home';
-    return ItemAction(
-      entry: ContextMenuEntry.pin,
+    ItemActionLook look(bool pinned) => (
       icon: ItemGlyph(pinned ? Icons.push_pin : Icons.push_pin_outlined),
       label: pinned ? 'Unpin from $place' : 'Pin to $place',
+    );
+    return ItemAction.live(
+      entry: ContextMenuEntry.pin,
+      look: look(ref.read(isPinnedProvider(itemId))),
+      liveLook: (ref) => look(ref.watch(isPinnedProvider(itemId))),
       run: () => ref.read(pinsProvider.notifier).toggle(item),
     );
   }

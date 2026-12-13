@@ -39,10 +39,10 @@ void openShellDestination(
         ),
       );
     case InstantMixDestination(:final mix):
-      final inBrowse = GoRouterState.of(
-        context,
-      ).matchedLocation.startsWith(Routes.browse.path);
-      if (jump || inBrowse) {
+      if (jump ||
+          GoRouterState.of(
+            context,
+          ).matchedLocation.startsWith(Routes.browse.path)) {
         push(Routes.instantMix, {'mix': mix});
       } else {
         unawaited(

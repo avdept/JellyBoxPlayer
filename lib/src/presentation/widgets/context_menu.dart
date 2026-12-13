@@ -233,8 +233,18 @@ Widget itemActionIcon(ItemActionIcon icon) => switch (icon) {
 
 ContextMenuAction classicMenuAction(ItemAction action) => ContextMenuAction(
   entry: action.entry,
-  icon: itemActionIcon(action.icon),
-  label: Text(action.label),
+  icon: switch (action.liveLook) {
+    final look? => Consumer(
+      builder: (context, ref, _) => itemActionIcon(look(ref).icon),
+    ),
+    null => itemActionIcon(action.icon),
+  },
+  label: switch (action.liveLook) {
+    final look? => Consumer(
+      builder: (context, ref, _) => Text(look(ref).label),
+    ),
+    null => Text(action.label),
+  },
   run: action.run,
   children: [for (final child in action.children) classicMenuAction(child)],
 );
