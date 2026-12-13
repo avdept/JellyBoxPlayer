@@ -354,7 +354,11 @@ class _Message extends StatelessWidget {
     child: Text(
       text,
       textAlign: TextAlign.center,
-      style: style.copyWith(color: color.withValues(alpha: 0.7), fontSize: 18),
+      style: style.copyWith(
+        color: color.withValues(alpha: 0.7),
+        fontSize: 18,
+        fontWeight: FontWeight.w400,
+      ),
     ),
   );
 }
