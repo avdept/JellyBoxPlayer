@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS HiddenAnimatedCovers (
+    Id TEXT NOT NULL,
+    HiddenAt INTEGER NOT NULL,
+    PRIMARY KEY (Id)
+)

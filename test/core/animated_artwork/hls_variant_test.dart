@@ -6,6 +6,20 @@ import 'package:mocktail/mocktail.dart';
 
 class MockHttpClientAdapter extends Mock implements HttpClientAdapter {}
 
+const _media = '''
+#EXTM3U
+#EXT-X-TARGETDURATION:3
+#EXT-X-PLAYLIST-TYPE:VOD
+#EXT-X-MAP:URI="P1_video_486-.mp4",BYTERANGE="898@0"
+#EXTINF:3.33667,
+#EXT-X-BYTERANGE:307808@898
+P1_video_486-.mp4
+#EXTINF:3.33667,
+#EXT-X-BYTERANGE:373872@308706
+P1_video_486-.mp4
+#EXT-X-ENDLIST
+''';
+
 const _master = '''
 #EXTM3U
 #EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=179042,CODECS="avc1.64001f",RESOLUTION=486x486,URI="trick_486.m3u8"
@@ -146,7 +160,10 @@ known.m3u8
 
     setUp(() {
       adapter = MockHttpClientAdapter();
-      resolver = HlsVariantResolver(dio: Dio()..httpClientAdapter = adapter);
+      resolver = HlsVariantResolver(
+        dio: Dio()..httpClientAdapter = adapter,
+        playSingleFile: false,
+      );
     });
 
     void respond(int status, String body) {
@@ -202,6 +219,71 @@ known.m3u8
 
       expect(small, isNot(large));
       verify(() => adapter.fetch(any(), any(), any())).called(2);
+    });
+  });
+
+  group('hlsSingleFile', () {
+    final media = Uri.parse('https://cdn.example.com/art/v/video_486.m3u8');
+
+    test('- returns the one file every segment reads from', () {
+      expect(
+        hlsSingleFile(_media, base: media),
+        Uri.parse('https://cdn.example.com/art/v/P1_video_486-.mp4'),
+      );
+    });
+
+    test('- returns nothing when segments are separate files', () {
+      const split = '#EXTM3U\n#EXTINF:3,\nseg1.ts\n#EXTINF:3,\nseg2.ts\n';
+      expect(hlsSingleFile(split, base: media), isNull);
+    });
+
+    test('- returns nothing for a master playlist', () {
+      expect(hlsSingleFile(_master, base: _base), isNull);
+    });
+  });
+
+  group('HlsVariantResolver playing a single file', () {
+    late MockHttpClientAdapter adapter;
+    late HlsVariantResolver resolver;
+
+    setUpAll(() => registerFallbackValue(RequestOptions()));
+
+    setUp(() {
+      adapter = MockHttpClientAdapter();
+      resolver = HlsVariantResolver(
+        dio: Dio()..httpClientAdapter = adapter,
+        playSingleFile: true,
+      );
+    });
+
+    test('- swaps the chosen variant for the file behind it', () async {
+      when(() => adapter.fetch(any(), any(), any())).thenAnswer((invocation) {
+        final options = invocation.positionalArguments.first as RequestOptions;
+        final body = options.uri.path.endsWith('P1_default.m3u8')
+            ? _master
+            : _media;
+        return Future.value(ResponseBody.fromString(body, 200));
+      });
+
+      expect(
+        await resolver.resolve(_base, targetWidth: 400),
+        Uri.parse('https://cdn.example.com/art/P1_video_486-.mp4'),
+      );
+    });
+
+    test('- keeps the variant when its playlist cannot be read', () async {
+      when(() => adapter.fetch(any(), any(), any())).thenAnswer((invocation) {
+        final options = invocation.positionalArguments.first as RequestOptions;
+        if (options.uri.path.endsWith('P1_default.m3u8')) {
+          return Future.value(ResponseBody.fromString(_master, 200));
+        }
+        throw Exception('offline');
+      });
+
+      expect(
+        await resolver.resolve(_base, targetWidth: 400),
+        Uri.parse('https://cdn.example.com/art/video_486_low.m3u8'),
+      );
     });
   });
 }

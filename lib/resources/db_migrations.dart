@@ -40,4 +40,6 @@ class DbMigrations {
       'assets/db/migrations/smart_playlist_songs_v20.sql';
   static const String downloadOwnersV21 =
       'assets/db/migrations/download_owners_v21.sql';
+  static const String hiddenAnimatedCoversV22 =
+      'assets/db/migrations/hidden_animated_covers_v22.sql';
 }

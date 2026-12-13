@@ -57,6 +57,7 @@ enum ContextMenuEntry {
   editSmartRules,
   saveSmartAsPlaylist,
   deleteSmartPlaylist,
+  liveCover,
 }
 
 const contextMenuLayout =
@@ -416,7 +417,8 @@ List<ContextMenuAction> contextMenuActions(
         ContextMenuEntry.removeFromPlaylist ||
         ContextMenuEntry.deletePlaylist ||
         ContextMenuEntry.addToLidarr ||
-        ContextMenuEntry.preview => null,
+        ContextMenuEntry.preview ||
+        ContextMenuEntry.liveCover => null,
       },
   ].nonNulls.toList();
 }

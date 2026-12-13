@@ -12,6 +12,7 @@ import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/profile_secrets.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/playback/play_request.dart';
+import 'package:jplayer/src/domain/providers/animated_cover_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/instant_mix_provider.dart';
@@ -122,6 +123,10 @@ class CloudNotifier extends StateNotifier<CloudState> {
       ..listen(
         instantMixesProvider,
         (_, _) => track(const {'k': 'instant_mixes'}),
+      )
+      ..listen(
+        hiddenAnimatedCoversProvider,
+        (_, _) => track(const {'k': 'hidden_animated_covers'}),
       )
       ..listen(
         generatedPlaylistsChangedProvider,

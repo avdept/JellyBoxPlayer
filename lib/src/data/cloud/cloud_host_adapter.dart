@@ -21,6 +21,7 @@ import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/sync_hydrator_provider.dart';
 import 'package:jplayer/src/domain/providers/todays_playlists_provider.dart';
+import 'package:jplayer/src/domain/providers/animated_cover_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
@@ -326,6 +327,8 @@ class CloudHostAdapter implements CloudHost<LibraryItem> {
         await _ref.read(pinsProvider.notifier).reload();
       case 'playlist_covers':
         await _ref.read(playlistCoversProvider.notifier).reload();
+      case 'hidden_animated_covers':
+        await _ref.read(hiddenAnimatedCoversProvider.notifier).reload();
       case 'smart_playlists':
         await _ref.read(smartPlaylistsProvider.notifier).applyRemote();
       case 'instant_mixes':

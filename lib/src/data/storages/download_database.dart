@@ -21,7 +21,7 @@ class DownloadDatabase {
     @visibleForTesting Database? db,
   }) : _db = db;
 
-  static const _schemaVersion = 21;
+  static const _schemaVersion = 22;
 
   static const _owners = 'DownloadOwners';
   static const _songKind = 'song';
@@ -107,6 +107,7 @@ class DownloadDatabase {
     await _migrateToV19(db);
     await _migrateToV20(db);
     await _migrateToV21(db);
+    await _migrateToV22(db);
   }
 
   Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
@@ -130,6 +131,13 @@ class DownloadDatabase {
     if (oldVersion < 19) await _migrateToV19(db);
     if (oldVersion < 20) await _migrateToV20(db);
     if (oldVersion < 21) await _migrateToV21(db);
+    if (oldVersion < 22) await _migrateToV22(db);
+  }
+
+  Future<void> _migrateToV22(Database db) async {
+    await db.execute(
+      await rootBundle.loadString(DbMigrations.hiddenAnimatedCoversV22),
+    );
   }
 
   Future<void> _migrateToV21(Database db) async {

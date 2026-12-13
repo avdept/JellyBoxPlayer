@@ -18,6 +18,7 @@ class MobileCoverScaffold extends StatefulWidget {
     required this.panel,
     required this.slivers,
     this.coverOverlay,
+    this.onCoverMenu,
     this.tint,
     this.edgePadding = 16,
     this.titleFontSize = 14,
@@ -31,6 +32,7 @@ class MobileCoverScaffold extends StatefulWidget {
   final Widget panel;
   final List<Widget> slivers;
   final Widget? coverOverlay;
+  final void Function(Offset position, {required bool longPress})? onCoverMenu;
   final Color? tint;
   final double edgePadding;
   final double titleFontSize;
@@ -125,9 +127,7 @@ class _MobileCoverScaffoldState extends State<MobileCoverScaffold> {
               parent: AlwaysScrollableScrollPhysics(),
             ),
             slivers: [
-              SliverToBoxAdapter(
-                child: SizedBox(height: _coverExtent - _panelOverlap),
-              ),
+              SliverToBoxAdapter(child: _coverHitArea()),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
                   widget.edgePadding,
@@ -150,6 +150,20 @@ class _MobileCoverScaffoldState extends State<MobileCoverScaffold> {
           child: _floatingNavBar(theme, base),
         ),
       ],
+    );
+  }
+
+  Widget _coverHitArea() {
+    final spacer = SizedBox(height: _coverExtent - _panelOverlap);
+    final onCoverMenu = widget.onCoverMenu;
+    if (onCoverMenu == null) return spacer;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onLongPressStart: (details) =>
+          onCoverMenu(details.globalPosition, longPress: true),
+      onSecondaryTapUp: (details) =>
+          onCoverMenu(details.globalPosition, longPress: false),
+      child: spacer,
     );
   }
 

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/data/storages/animated_cover_database.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
+import 'package:jplayer/src/domain/providers/animated_cover_provider.dart';
 import 'package:path/path.dart' hide equals;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -76,6 +77,69 @@ void main() {
       await database.put(key, url);
 
       expect((await database.get(key))?.url, url);
+    });
+  });
+
+  group('hidden animated covers', () {
+    final url = Uri.parse('https://mvod.example.com/a/cover.m3u8');
+    final other = Uri.parse('https://mvod.example.com/b/cover.m3u8');
+
+    test('- the id follows the video, not its query', () {
+      expect(
+        AnimatedCoverDatabase.hiddenIdOf(url),
+        AnimatedCoverDatabase.hiddenIdOf(url.replace(query: 'token=1')),
+      );
+      expect(
+        AnimatedCoverDatabase.hiddenIdOf(url),
+        isNot(AnimatedCoverDatabase.hiddenIdOf(other)),
+      );
+    });
+
+    test('- a hidden cover stays hidden after a restart', () async {
+      final database = await freshDb();
+      final notifier = HiddenAnimatedCoversNotifier(database);
+      await notifier.restored;
+
+      await notifier.hide(url);
+      expect(notifier.isHidden(url), isTrue);
+      expect(notifier.isHidden(other), isFalse);
+
+      final restarted = HiddenAnimatedCoversNotifier(database);
+      await restarted.restored;
+      expect(restarted.isHidden(url), isTrue);
+      expect(restarted.isHidden(other), isFalse);
+    });
+
+    test('- toggling shows it again, and show all clears the list', () async {
+      final database = await freshDb();
+      final notifier = HiddenAnimatedCoversNotifier(database);
+      await notifier.restored;
+
+      await notifier.toggle(url);
+      await notifier.toggle(other);
+      await notifier.toggle(url);
+      expect(notifier.isHidden(url), isFalse);
+      expect(await database.hiddenIds(), {
+        AnimatedCoverDatabase.hiddenIdOf(other),
+      });
+
+      await notifier.showAll();
+      expect(notifier.state, isEmpty);
+      expect(await database.hiddenIds(), isEmpty);
+    });
+
+    test('- reload picks up rows written by sync', () async {
+      final database = await freshDb();
+      final notifier = HiddenAnimatedCoversNotifier(database);
+      await notifier.restored;
+
+      await database.hide(
+        AnimatedCoverDatabase.hiddenIdOf(url),
+        DateTime.utc(2026, 12, 12),
+      );
+      expect(notifier.isHidden(url), isFalse);
+      await notifier.reload();
+      expect(notifier.isHidden(url), isTrue);
     });
   });
 }
