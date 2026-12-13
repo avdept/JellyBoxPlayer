@@ -1,13 +1,27 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart' hide LibraryPage;
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/presentation/pages/pages.dart';
+import 'package:jplayer/src/presentation/shell/home_auto_refresh.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/tv/pages/tv_now_playing_page.dart';
 import 'package:optional_features/catalog.dart';
 
 class ScreenFactory {
   const ScreenFactory();
+
+  ThemeData theme(WidgetRef ref) => Themes.of(
+    ref.watch(colorThemeProvider),
+    font: ref.watch(appFontProvider),
+  );
+
+  @protected
+  Page<void> pushedPage({required Widget child, LocalKey? key}) =>
+      CupertinoPage(key: key, child: child);
 
   @protected
   LibraryItem itemParam(GoRouterState router, String key) {
@@ -30,11 +44,14 @@ class ScreenFactory {
         ? params['album'] as LibraryItem
         : LibraryItem.fromJson(params['album'] as Map<String, dynamic>);
 
-    return CupertinoPage(
+    return pushedPage(
       key: _pageKey(router, 'album', album.id),
-      child: AlbumPage(album: album),
+      child: albumView(album),
     );
   }
+
+  @protected
+  Widget albumView(LibraryItem album) => AlbumPage(album: album);
 
   Page<void> artistPage(
     BuildContext context,
@@ -45,18 +62,21 @@ class ScreenFactory {
         ? params['artist'] as LibraryItem
         : LibraryItem.fromJson(params['artist'] as Map<String, dynamic>);
 
-    return CupertinoPage(
+    return pushedPage(
       key: _pageKey(router, 'artist', artist.id),
-      child: ArtistPage(artist: artist),
+      child: artistView(artist),
     );
   }
+
+  @protected
+  Widget artistView(LibraryItem artist) => ArtistPage(artist: artist);
 
   Page<void> catalogArtistPage(
     BuildContext context,
     GoRouterState router,
   ) {
     final params = router.extra! as Map<String, dynamic>;
-    return CupertinoPage(
+    return pushedPage(
       child: CatalogArtistPage(artist: params['artist'] as CatalogArtist),
     );
   }
@@ -66,7 +86,7 @@ class ScreenFactory {
     GoRouterState router,
   ) {
     final params = router.extra! as Map<String, dynamic>;
-    return CupertinoPage(
+    return pushedPage(
       child: CatalogAlbumPage(album: params['album'] as CatalogAlbum),
     );
   }
@@ -80,7 +100,7 @@ class ScreenFactory {
         ? params['genre'] as LibraryItem
         : LibraryItem.fromJson(params['genre'] as Map<String, dynamic>);
 
-    return CupertinoPage(
+    return pushedPage(
       key: _pageKey(router, 'genre', genre.id),
       child: GenreAlbumsPage(genre: genre),
     );
@@ -95,7 +115,7 @@ class ScreenFactory {
         ? params['playlist'] as LibraryItem
         : LibraryItem.fromJson(params['playlist'] as Map<String, dynamic>);
 
-    return CupertinoPage(
+    return pushedPage(
       key: _pageKey(router, 'generated-playlist', playlist.id),
       child: GeneratedPlaylistPage(playlist: playlist),
     );
@@ -110,7 +130,7 @@ class ScreenFactory {
         ? params['mix'] as LibraryItem
         : LibraryItem.fromJson(params['mix'] as Map<String, dynamic>);
 
-    return CupertinoPage(
+    return pushedPage(
       key: _pageKey(router, 'mix', mix.id),
       child: InstantMixPage(mix: mix),
     );
@@ -129,8 +149,8 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const CupertinoPage(
-      child: InitialPage(),
+    return pushedPage(
+      child: const InitialPage(),
     );
   }
 
@@ -156,8 +176,8 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const CupertinoPage(
-      child: FavouritesPage(),
+    return pushedPage(
+      child: const FavouritesPage(),
     );
   }
 
@@ -165,8 +185,8 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const CupertinoPage(
-      child: FavouriteSongsPage(),
+    return pushedPage(
+      child: const FavouriteSongsPage(),
     );
   }
 
@@ -174,8 +194,8 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const CupertinoPage(
-      child: OnRepeatPage(),
+    return pushedPage(
+      child: const OnRepeatPage(),
     );
   }
 
@@ -184,7 +204,7 @@ class ScreenFactory {
     GoRouterState router,
   ) {
     return const NoTransitionPage(
-      child: HomePage(),
+      child: HomeAutoRefresh(child: HomePage()),
     );
   }
 
@@ -201,8 +221,8 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const CupertinoPage(
-      child: LoginPage(),
+    return pushedPage(
+      child: const LoginPage(),
     );
   }
 
@@ -213,7 +233,7 @@ class ScreenFactory {
     final prefill = router.extra is Map<String, Object?>
         ? router.extra! as Map<String, Object?>
         : const <String, Object?>{};
-    return CupertinoPage(
+    return pushedPage(
       child: LoginPage(
         addingServer: true,
         serverUrl: prefill['serverUrl'] as String?,
@@ -227,8 +247,8 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const CupertinoPage(
-      child: TvNowPlayingPage(),
+    return pushedPage(
+      child: const TvNowPlayingPage(),
     );
   }
 
@@ -237,7 +257,7 @@ class ScreenFactory {
     GoRouterState router,
     StatefulNavigationShell shell,
   ) {
-    return CupertinoPage(
+    return pushedPage(
       child: MainPage(shell: shell),
     );
   }
@@ -278,7 +298,7 @@ class ScreenFactory {
         ? params['playlist'] as LibraryItem
         : LibraryItem.fromJson(params['playlist'] as Map<String, dynamic>);
 
-    return CupertinoPage(
+    return pushedPage(
       key: _pageKey(router, 'playlist', playlist.id),
       child: PlaylistPage(playlist: playlist),
     );
@@ -290,7 +310,7 @@ class ScreenFactory {
   ) {
     final params = router.extra! as Map<String, dynamic>;
 
-    return CupertinoPage(
+    return pushedPage(
       child: SearchResultsPage(category: params['category'] as ItemList),
     );
   }
@@ -311,7 +331,7 @@ class ScreenFactory {
     final section =
         SettingsSection.byName(router.pathParameters['section']) ??
         SettingsSection.servers;
-    return CupertinoPage(
+    return pushedPage(
       key: ValueKey(section),
       child: SettingsSectionPage(section: section),
     );
@@ -321,8 +341,8 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const CupertinoPage(
-      child: SupportPage(),
+    return pushedPage(
+      child: const SupportPage(),
     );
   }
 }

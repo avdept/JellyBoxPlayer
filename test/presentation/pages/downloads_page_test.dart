@@ -10,7 +10,7 @@ import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
-import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
+import 'package:jplayer/src/domain/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/pages/downloads_page.dart';

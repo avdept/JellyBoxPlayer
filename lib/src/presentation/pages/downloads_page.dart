@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
@@ -35,32 +34,26 @@ class DownloadsPage extends StatelessWidget {
       );
 
   void _onAlbumTap(BuildContext context, DownloadedAlbum album) =>
-      context.pushNamed(
-        Routes.album.name,
-        extra: {'album': album.item},
-      );
+      context.open(AlbumDestination(album.item));
 
   void _onPlaylistTap(BuildContext context, DownloadedPlaylist playlist) {
     final item = playlist.item;
     switch (EphemeralPlaylistId.parse(item.id)?.kind) {
       case EphemeralPlaylistKind.likedSongs:
-        context.pushNamed(Routes.homeFavouriteSongs.name);
+        context.open(const FavouriteSongsDestination());
       case EphemeralPlaylistKind.onRepeat:
-        context.pushNamed(Routes.homeOnRepeat.name);
+        context.open(const OnRepeatDestination());
       case EphemeralPlaylistKind.instantMix:
       case EphemeralPlaylistKind.soundMix:
       case EphemeralPlaylistKind.genreInstantMix:
-        context.pushNamed(Routes.homeInstantMix.name, extra: {'mix': item});
+        context.open(InstantMixDestination(item));
       case EphemeralPlaylistKind.genreMix:
       case EphemeralPlaylistKind.genreDiscovery:
-        context.pushNamed(
-          Routes.homeGeneratedPlaylist.name,
-          extra: {'playlist': item},
-        );
+        context.open(GeneratedPlaylistDestination(item));
       case EphemeralPlaylistKind.smart:
       case EphemeralPlaylistKind.shuffleAll:
       case null:
-        context.pushNamed(Routes.playlist.name, extra: {'playlist': item});
+        context.open(PlaylistDestination(item));
     }
   }
 

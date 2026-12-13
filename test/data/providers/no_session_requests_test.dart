@@ -6,6 +6,7 @@ import 'package:jplayer/main.dart';
 import 'package:jplayer/src/core/lyrics/server_lyrics_source.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/lyrics_provider.dart';
+import 'package:jplayer/src/domain/providers/server_capabilities_provider.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

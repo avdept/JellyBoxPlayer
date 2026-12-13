@@ -8,10 +8,10 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/platform/tv_home_channel.dart';
-import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
 import 'package:jplayer/src/presentation/widgets/profiles.dart';
@@ -61,7 +61,7 @@ class _TvMainPageState extends ConsumerState<TvMainPage> {
     final router = GoRouter.of(context);
     final location = router.routerDelegate.currentConfiguration.uri.path;
     if (location == Routes.nowPlaying.path) return;
-    unawaited(context.pushNamed(Routes.nowPlaying.name));
+    context.open(const NowPlayingDestination());
   }
 
   Future<void> _openPendingAlbum() async {
@@ -73,8 +73,8 @@ class _TvMainPageState extends ConsumerState<TvMainPage> {
     final LibraryItem album;
     try {
       album = await ref
-          .read(mediaServerClientProvider)
-          .getItem(albumId, kind: ItemKind.album);
+          .read(libraryActionsProvider)
+          .lookup(albumId, kind: ItemKind.album);
     } on Object catch (error) {
       debugPrint('[TvMainPage] could not open album $albumId: $error');
       return;
@@ -246,7 +246,7 @@ class _TvMainPageState extends ConsumerState<TvMainPage> {
                 TvRailItem(
                   icon: JPlayer.play_circle_outlined,
                   label: 'Now playing',
-                  onSelect: () => context.pushNamed(Routes.nowPlaying.name),
+                  onSelect: () => context.open(const NowPlayingDestination()),
                 ),
               ],
               footer: [

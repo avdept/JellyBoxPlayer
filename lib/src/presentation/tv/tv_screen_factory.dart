@@ -1,8 +1,13 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
 import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
+import 'package:jplayer/src/presentation/screen_factory.dart';
+import 'package:jplayer/src/presentation/shell/home_auto_refresh.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/tv/pages/tv_album_page.dart';
 import 'package:jplayer/src/presentation/tv/pages/tv_artist_page.dart';
 import 'package:jplayer/src/presentation/tv/pages/tv_browse_page.dart';
@@ -15,10 +20,16 @@ import 'package:jplayer/src/presentation/tv/pages/tv_now_playing_page.dart';
 import 'package:jplayer/src/presentation/tv/pages/tv_playlist_page.dart';
 import 'package:jplayer/src/presentation/tv/pages/tv_profiles_page.dart';
 import 'package:jplayer/src/presentation/tv/pages/tv_settings_page.dart';
-import 'package:jplayer/src/screen_factory.dart';
 
 class TvScreenFactory extends ScreenFactory {
   const TvScreenFactory();
+
+  @override
+  ThemeData theme(WidgetRef ref) => Themes.of(
+    ref.watch(colorThemeProvider),
+    font: ref.watch(appFontProvider),
+    tv: true,
+  );
 
   @override
   Page<void> initialPage(BuildContext context, GoRouterState router) =>
@@ -41,7 +52,9 @@ class TvScreenFactory extends ScreenFactory {
 
   @override
   Page<void> homePage(BuildContext context, GoRouterState router) =>
-      const NoTransitionPage(child: TvHomePage());
+      const NoTransitionPage(
+        child: HomeAutoRefresh(child: TvHomePage()),
+      );
 
   @override
   Page<void> settingsPage(BuildContext context, GoRouterState router) =>

@@ -3,32 +3,28 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/entypo_icons.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/resources/resources.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
-import 'package:jplayer/src/providers/image_service_provider.dart';
-import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
-import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
-import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
-import 'package:jplayer/src/presentation/widgets/position_slider.dart';
-import 'package:jplayer/src/presentation/widgets/player_time.dart';
+import 'package:jplayer/src/presentation/shell/play_on.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
+import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
+import 'package:jplayer/src/presentation/widgets/player_time.dart';
+import 'package:jplayer/src/presentation/widgets/position_slider.dart';
 import 'package:jplayer/src/presentation/widgets/skip_aware_artwork.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
+import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
-import 'package:jplayer/src/presentation/widgets/volume_control.dart';
 import 'package:responsive_builder/responsive_builder.dart';
 
 const _sheetHorizontalPadding = 30.0;
@@ -278,14 +274,11 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                             final artistId =
                                 currentSong!.extras!['artistId'] as String;
                             final item = await ref
-                                .read(mediaServerClientProvider)
-                                .getItem(artistId, kind: ItemKind.artist);
+                                .read(libraryActionsProvider)
+                                .lookup(artistId, kind: ItemKind.artist);
                             if (!context.mounted) return;
                             Navigator.of(context).pop();
-                            context.goNamed(
-                              Routes.artist.name,
-                              extra: {'artist': item},
-                            );
+                            context.open(ArtistDestination(item), jump: true);
                           }
                         : null,
                     textStyle: TextStyle(
@@ -422,7 +415,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       builder: (context, ref, _) {
         final playingElsewhere = ref.watch(playingElsewhereProvider);
         final isEmpty = !ref.watch(barHasQueueProvider);
-        final device = _isDesktop ? null : ref.watch(activeDeviceProvider);
+        final device = _isDesktop ? null : ref.watch(activeOutputProvider);
         final currentSong = ref.watch(barMediaItemProvider);
         final floating = FloatingPanels.enabled(context);
         final hasStrip = floating && ref.watch(remoteRendererProvider) != null;
@@ -554,15 +547,15 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                                               currentSong!.extras!['artistId']
                                                   as String;
                                           final item = await ref
-                                              .read(mediaServerClientProvider)
-                                              .getItem(
+                                              .read(libraryActionsProvider)
+                                              .lookup(
                                                 artistId,
                                                 kind: ItemKind.artist,
                                               );
                                           if (!context.mounted) return;
-                                          context.goNamed(
-                                            Routes.artist.name,
-                                            extra: {'artist': item},
+                                          context.open(
+                                            ArtistDestination(item),
+                                            jump: true,
                                           );
                                         }
                                       : null,
@@ -786,18 +779,18 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     final albumId = _currentQueueSong?.albumId;
     if (albumId == null) return;
     final item = await ref
-        .read(mediaServerClientProvider)
-        .getItem(albumId, kind: ItemKind.album);
+        .read(libraryActionsProvider)
+        .lookup(albumId, kind: ItemKind.album);
     if (!mounted) return;
-    context.goNamed(Routes.album.name, extra: {'album': item});
+    context.open(AlbumDestination(item), jump: true);
   }
 
-  Widget _deviceLine(ActiveDevice device) => Padding(
+  Widget _deviceLine(ActiveOutput device) => Padding(
     padding: const EdgeInsets.only(top: 4),
     child: Row(
       children: [
         Icon(
-          device.icon,
+          activeOutputIcon(device),
           size: _isMobile ? 17 : 21,
           color: _theme.colorScheme.primary,
         ),

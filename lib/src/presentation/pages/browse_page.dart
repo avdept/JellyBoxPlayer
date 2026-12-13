@@ -3,19 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
+import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_editor.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 
@@ -79,28 +77,17 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   };
 
   void _onAlbumTap(LibraryItem album) {
-    context.pushNamed(
-      Routes.album.name,
-      extra: {'album': album},
-    );
+    context.open(AlbumDestination(album));
   }
 
-  void _onArtistTap(LibraryItem artist) => context.pushNamed(
-    Routes.artist.name,
-    extra: {'artist': artist},
-  );
+  void _onArtistTap(LibraryItem artist) =>
+      context.open(ArtistDestination(artist));
 
-  void _onGenreTap(LibraryItem genre) => context.pushNamed(
-    Routes.genre.name,
-    extra: {'genre': genre},
-  );
+  void _onGenreTap(LibraryItem genre) => context.open(GenreDestination(genre));
 
   void _onPlaylistTap(LibraryItem playlist) {
     ref.read(currentPlaylistProvider.notifier).setPlaylist(playlist);
-    context.pushNamed(
-      Routes.playlist.name,
-      extra: {'playlist': playlist},
-    );
+    context.open(PlaylistDestination(playlist));
   }
 
   Future<void> _onPlaySetPressed(LibraryItem item, ItemList view) async {
@@ -150,9 +137,8 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   Future<void> _onItemLikePressed(LibraryItem item, ItemList view) async {
     final isFavorite = item.userData.isFavorite;
     await ref
-        .read(mediaServerClientProvider)
-        .setFavorite(item.id, favorite: !isFavorite);
-    ref.read(favouritesChangedProvider.notifier).state++;
+        .read(libraryActionsProvider)
+        .setFavourite(item, favourite: !isFavorite);
     ref
         .read(itemListProvider(view).notifier)
         .updateItem(
@@ -202,8 +188,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       ),
     );
     if ((shouldDelete ?? false) && mounted) {
-      await ref.read(mediaServerClientProvider).deletePlaylist(playlist.id);
-      ref.invalidate(playlistsProvider);
+      await ref.read(libraryActionsProvider).deletePlaylist(playlist.id);
     }
   }
 

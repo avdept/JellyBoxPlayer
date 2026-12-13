@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
 import 'package:jplayer/src/presentation/widgets/hover_zoom.dart';
 import 'package:jplayer/src/presentation/widgets/snow_surface.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
 
 class HoverIconButton extends ConsumerWidget {
   const HoverIconButton({

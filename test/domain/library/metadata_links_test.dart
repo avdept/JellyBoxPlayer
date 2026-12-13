@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jplayer/src/data/services/metadata_link_service.dart';
+import 'package:jplayer/src/domain/library/metadata_links.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
 void main() {

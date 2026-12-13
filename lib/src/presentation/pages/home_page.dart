@@ -1,15 +1,11 @@
 import 'dart:async';
 
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -27,39 +23,10 @@ class _HomePageState extends ConsumerState<HomePage> {
   static const _iconRowHeight = 48.0;
 
   late DeviceType _device;
-  Timer? _updateTimer;
 
   double get _horizontalPadding => _device.isMobile ? 16 : 30;
 
   double get _navigationBarHeight => _device.isMobile ? _iconRowHeight : 100;
-
-  @override
-  void initState() {
-    super.initState();
-    ref.listenManual(
-      contentUpdateIntervalProvider,
-      (_, interval) => _scheduleUpdates(interval),
-      fireImmediately: true,
-    );
-  }
-
-  @override
-  void dispose() {
-    _updateTimer?.cancel();
-    super.dispose();
-  }
-
-  void _scheduleUpdates(ContentUpdateInterval interval) {
-    _updateTimer?.cancel();
-    final duration = interval.duration;
-    if (duration == null) return;
-    _updateTimer = Timer.periodic(duration, (_) => _updateContent());
-  }
-
-  void _updateContent() {
-    if (ref.read(isOfflineProvider)) return;
-    ref.refreshHomeSections();
-  }
 
   @override
   void didChangeDependencies() {
@@ -96,38 +63,25 @@ class _HomePageState extends ConsumerState<HomePage> {
   );
 
   void _onAlbumTap(LibraryItem album) {
-    context.pushNamed(
-      branchAwareName(context, Routes.album),
-      extra: {'album': album},
-    );
+    context.open(AlbumDestination(album));
   }
 
   void _onPlaylistTap(LibraryItem playlist) {
     if (isLikedSongsId(playlist.id)) {
-      context.pushNamed(branchAwareName(context, Routes.favouriteSongs));
+      context.open(const FavouriteSongsDestination());
       return;
     }
     if (isOnRepeatId(playlist.id)) {
-      context.pushNamed(branchAwareName(context, Routes.onRepeat));
+      context.open(const OnRepeatDestination());
       return;
     }
     ref.read(currentPlaylistProvider.notifier).setPlaylist(playlist);
-    context.pushNamed(
-      branchAwareName(context, Routes.playlist),
-      extra: {'playlist': playlist},
-    );
+    context.open(PlaylistDestination(playlist));
   }
 
-  Future<void> _onPlayAlbum(LibraryItem album) => _play(
-    album,
-    () => ref.read(setPlaybackProvider.notifier).playAlbum(album),
-  );
-
-  Future<void> _onPlayPlaylist(LibraryItem playlist) => _play(
-    playlist,
-    () => isLikedSongsId(playlist.id)
-        ? ref.read(setPlaybackProvider.notifier).playFavouriteSongs(playlist)
-        : ref.read(setPlaybackProvider.notifier).playPlaylist(playlist),
+  Future<void> _onPlay(LibraryItem item) => _play(
+    item,
+    () => ref.read(setPlaybackProvider.notifier).playItem(item),
   );
 
   Future<void> _play(
@@ -142,27 +96,12 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
   }
 
-  void _onGeneratedPlaylistTap(LibraryItem playlist) => context.pushNamed(
-    Routes.homeGeneratedPlaylist.name,
-    extra: {'playlist': playlist},
-  );
+  void _onGeneratedPlaylistTap(LibraryItem playlist) =>
+      context.open(GeneratedPlaylistDestination(playlist));
 
-  Future<void> _onPlayGeneratedPlaylist(LibraryItem playlist) => _play(
-    playlist,
-    () =>
-        ref.read(setPlaybackProvider.notifier).playGeneratedPlaylist(playlist),
-  );
-
-  Widget? _generatedPlaylistCover(LibraryItem playlist) {
-    if (ref.watch(customPlaylistCoverProvider(playlist.id)) != null) {
-      return null;
-    }
-    final playlists = ref.watch(todaysPlaylistsProvider).valueOrNull;
-    final songs = playlists
-        ?.firstWhereOrNull((candidate) => candidate.item.id == playlist.id)
-        ?.coverSongs;
-    if (songs == null || songs.isEmpty) return null;
-
+  Widget? _mixCover(LibraryItem item) {
+    final songs = ref.watch(mixCoverSongsProvider(item.id));
+    if (songs == null) return null;
     final imageService = ref.read(imageServiceProvider);
     return CoverMosaic.sized(
       images: [
@@ -221,43 +160,13 @@ class _HomePageState extends ConsumerState<HomePage> {
   void _onRecentlyPlayedTap(LibraryItem item) {
     if (!isInstantMixId(item.id)) return _onAlbumTap(item);
     ref.read(instantMixesProvider.notifier).touch(item.id);
-    unawaited(
-      context.pushNamed(Routes.homeInstantMix.name, extra: {'mix': item}),
-    );
-  }
-
-  Future<void> _onPlayRecentlyPlayed(LibraryItem item) async {
-    if (!isInstantMixId(item.id)) return _onPlayAlbum(item);
-    final mix = ref.read(instantMixesProvider.notifier).byId(item.id);
-    if (mix == null) return;
-    await ref.read(setPlaybackProvider.notifier).playInstantMix(mix);
-  }
-
-  Widget? _instantMixCover(LibraryItem item) {
-    if (!isInstantMixId(item.id)) return null;
-    if (ref.watch(customPlaylistCoverProvider(item.id)) != null) return null;
-    final songs = ref
-        .watch(libraryInstantMixesProvider)
-        .firstWhereOrNull((mix) => mix.item.id == item.id)
-        ?.songs;
-    if (songs == null || songs.isEmpty) return null;
-
-    final imageService = ref.read(imageServiceProvider);
-    return CoverMosaic.sized(
-      images: [
-        for (final song in songs.take(4))
-          (size) => imageService.itemImage(song, size: size),
-      ],
-    );
+    context.open(InstantMixDestination(item));
   }
 
   void _onResumeItemTap(LibraryItem item) {
     switch (item.kind) {
       case ItemKind.artist:
-        context.pushNamed(
-          branchAwareName(context, Routes.artist),
-          extra: {'artist': item},
-        );
+        context.open(ArtistDestination(item));
       case ItemKind.playlist when isInstantMixId(item.id):
         _onRecentlyPlayedTap(item);
       case ItemKind.playlist:
@@ -280,48 +189,18 @@ class _HomePageState extends ConsumerState<HomePage> {
   void _onFavouriteTap(LibraryItem item) =>
       item.kind == ItemKind.playlist ? _onPlaylistTap(item) : _onAlbumTap(item);
 
-  Future<void> _onPlayFavourite(LibraryItem item) =>
-      item.kind == ItemKind.playlist
-      ? _onPlayPlaylist(item)
-      : _onPlayAlbum(item);
-
-  void _refreshFavourites() => ref
-    ..invalidate(favouriteAlbumsProvider)
-    ..invalidate(favouritePlaylistsProvider);
-
-  Future<void> _reloadFavourites() async {
-    _refreshFavourites();
-    await Future.wait([
-      ref.read(favouritePlaylistsProvider.future),
-      ref.read(favouriteAlbumsProvider.future),
-    ]);
-  }
-
-  void _onFavouritesTap() =>
-      context.pushNamed(branchAwareName(context, Routes.favourites));
+  void _onFavouritesTap() => context.open(const FavouritesDestination());
 
   void _onPlaylistsTap() {
     ref.read(browseViewRequestProvider.notifier).state = ItemList.playlists;
-    context.goNamed(Routes.browse.name);
+    context.open(const BrowseDestination());
   }
 
   @override
   Widget build(BuildContext context) {
     final isOffline = ref.watch(isOfflineProvider);
     final resumePoints = ref.watch(jumpBackInProvider);
-    final serverPlaylists = ref.watch(homePlaylistsProvider);
-    final playlists =
-        (serverPlaylists.isLoading && serverPlaylists.hasValue
-                ? AsyncValue.data(serverPlaylists.requireValue)
-                : serverPlaylists)
-            .whenData(
-              (list) => [
-                ?ref.watch(likedSongsPlaylistProvider),
-                ?ref.watch(onRepeatCardProvider).valueOrNull,
-                ...ref.watch(smartPlaylistItemsProvider),
-                ...list,
-              ],
-            );
+    final playlists = ref.watch(homePlaylistCardsProvider);
 
     return ScrollablePageScaffold(
       useGradientBackground: true,
@@ -389,7 +268,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               device: _device,
               horizontalPadding: _horizontalPadding,
               onItemTap: _onAlbumTap,
-              onPlayPressed: _onPlayAlbum,
+              onPlayPressed: _onPlay,
               optionsBuilder: _cardOptions(recentlyAddedAlbumsProvider),
               onRetry: () => ref.invalidate(recentlyAddedAlbumsProvider),
               onRefresh: () => ref.refresh(recentlyAddedAlbumsProvider.future),
@@ -403,7 +282,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 device: _device,
                 horizontalPadding: _horizontalPadding,
                 onItemTap: _onAlbumTap,
-                onPlayPressed: _onPlayAlbum,
+                onPlayPressed: _onPlay,
                 optionsBuilder: _cardOptions(recentReleasesProvider),
                 onRetry: () => ref.invalidate(recentReleasesProvider),
               ),
@@ -418,8 +297,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                 device: _device,
                 horizontalPadding: _horizontalPadding,
                 onItemTap: _onGeneratedPlaylistTap,
-                onPlayPressed: _onPlayGeneratedPlaylist,
-                coverBuilder: _generatedPlaylistCover,
+                onPlayPressed: _onPlay,
+                coverBuilder: _mixCover,
                 optionsBuilder: _setOptions,
                 onRetry: () => ref.invalidate(todaysPlaylistsProvider),
                 trailing: ref.watch(devToolsEnabledProvider)
@@ -438,7 +317,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 horizontalPadding: _horizontalPadding,
                 onItemTap: _onResumeItemTap,
                 onPlayPressed: _onResume,
-                coverBuilder: _instantMixCover,
+                coverBuilder: _mixCover,
                 optionsBuilder: _jumpBackInOptions,
               ),
             ),
@@ -450,8 +329,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                 device: _device,
                 horizontalPadding: _horizontalPadding,
                 onItemTap: _onRecentlyPlayedTap,
-                onPlayPressed: _onPlayRecentlyPlayed,
-                coverBuilder: _instantMixCover,
+                onPlayPressed: _onPlay,
+                coverBuilder: _mixCover,
                 optionsBuilder: _cardOptions(recentlyPlayedAlbumsProvider),
                 onRetry: () => ref.invalidate(recentlyPlayedAlbumsProvider),
                 onRefresh: () =>
@@ -466,11 +345,11 @@ class _HomePageState extends ConsumerState<HomePage> {
                 device: _device,
                 horizontalPadding: _horizontalPadding,
                 onItemTap: _onFavouriteTap,
-                onPlayPressed: _onPlayFavourite,
+                onPlayPressed: _onPlay,
                 onTitleTap: _onFavouritesTap,
                 optionsBuilder: _cardOptions(homeFavouritesProvider),
-                onRetry: _refreshFavourites,
-                onRefresh: _reloadFavourites,
+                onRetry: ref.read(homeActionsProvider).refreshFavourites,
+                onRefresh: ref.read(homeActionsProvider).reloadFavourites,
               ),
             ),
           SliverToBoxAdapter(
@@ -481,7 +360,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               device: _device,
               horizontalPadding: _horizontalPadding,
               onItemTap: _onPlaylistTap,
-              onPlayPressed: _onPlayPlaylist,
+              onPlayPressed: _onPlay,
               optionsBuilder: _cardOptions(homePlaylistsProvider),
               onRetry: () => ref.invalidate(homePlaylistsProvider),
               onRefresh: () => ref.refresh(homePlaylistsProvider.future),
@@ -497,7 +376,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               device: _device,
               horizontalPadding: _horizontalPadding,
               onItemTap: _onAlbumTap,
-              onPlayPressed: _onPlayAlbum,
+              onPlayPressed: _onPlay,
               optionsBuilder: _cardOptions(frequentlyPlayedAlbumsProvider),
               onRetry: () => ref.invalidate(frequentlyPlayedAlbumsProvider),
               onRefresh: () =>

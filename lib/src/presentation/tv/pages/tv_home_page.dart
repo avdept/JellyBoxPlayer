@@ -3,17 +3,15 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
-import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/platform/tv_home_channel.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/shell/item_actions.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/cover_mosaic.dart';
 import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
@@ -28,8 +26,6 @@ class TvHomePage extends ConsumerStatefulWidget {
 }
 
 class _TvHomePageState extends ConsumerState<TvHomePage> {
-  Timer? _updateTimer;
-
   @override
   void initState() {
     super.initState();
@@ -47,66 +43,30 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
       },
       fireImmediately: true,
     );
-    ref.listenManual(
-      contentUpdateIntervalProvider,
-      (_, interval) => _scheduleUpdates(interval),
-      fireImmediately: true,
-    );
-  }
-
-  @override
-  void dispose() {
-    _updateTimer?.cancel();
-    super.dispose();
-  }
-
-  void _scheduleUpdates(ContentUpdateInterval interval) {
-    _updateTimer?.cancel();
-    final duration = interval.duration;
-    if (duration == null) return;
-    _updateTimer = Timer.periodic(duration, (_) {
-      if (!ref.read(isOfflineProvider)) ref.refreshHomeSections();
-    });
   }
 
   ImageProvider _image(LibraryItem item) =>
       ref.read(imageServiceProvider).itemImage(item, size: 400);
 
   void _openAlbum(LibraryItem album) {
-    unawaited(
-      context.pushNamed(
-        branchAwareName(context, Routes.album),
-        extra: {'album': album},
-      ),
-    );
+    context.open(AlbumDestination(album));
   }
 
   void _openPlaylist(LibraryItem playlist) {
     if (isLikedSongsId(playlist.id)) {
-      unawaited(
-        context.pushNamed(branchAwareName(context, Routes.favouriteSongs)),
-      );
+      context.open(const FavouriteSongsDestination());
       return;
     }
     if (isOnRepeatId(playlist.id)) {
-      unawaited(context.pushNamed(branchAwareName(context, Routes.onRepeat)));
+      context.open(const OnRepeatDestination());
       return;
     }
     ref.read(currentPlaylistProvider.notifier).setPlaylist(playlist);
-    unawaited(
-      context.pushNamed(
-        branchAwareName(context, Routes.playlist),
-        extra: {'playlist': playlist},
-      ),
-    );
+    context.open(PlaylistDestination(playlist));
   }
 
-  void _openGenerated(LibraryItem playlist) => unawaited(
-    context.pushNamed(
-      Routes.homeGeneratedPlaylist.name,
-      extra: {'playlist': playlist},
-    ),
-  );
+  void _openGenerated(LibraryItem playlist) =>
+      context.open(GeneratedPlaylistDestination(playlist));
 
   Future<void> _playInstantMix(LibraryItem item) async {
     final mix = ref.read(instantMixesProvider.notifier).byId(item.id);

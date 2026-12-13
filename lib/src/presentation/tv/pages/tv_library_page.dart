@@ -2,12 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/resources/resources.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
 import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
@@ -28,7 +27,7 @@ class _TvLibraryPageState extends ConsumerState<TvLibraryPage> {
 
   Future<void> _select(LibraryItem library) async {
     await ref.read(currentLibraryProvider.notifier).setLibrary(library);
-    if (mounted) context.goNamed(Routes.home.name);
+    if (mounted) context.open(const HomeDestination());
   }
 
   void _autoSelectSingle(LibraryItem library) {

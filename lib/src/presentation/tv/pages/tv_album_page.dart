@@ -3,16 +3,15 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/presentation/pages/album/album_page.dart';
-import 'package:jplayer/src/presentation/pages/album/album_page_state.dart';
+import 'package:jplayer/src/presentation/shell/album_data.dart';
+import 'package:jplayer/src/presentation/shell/item_actions.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/context_menu.dart';
+import 'package:jplayer/src/presentation/widgets/album_details_row.dart';
 import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -27,24 +26,19 @@ class TvAlbumPage extends ConsumerStatefulWidget {
   ConsumerState<TvAlbumPage> createState() => _TvAlbumPageState();
 }
 
-class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumPageState {
+class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumData {
   @override
   LibraryItem get album => widget.album;
 
   @override
-  AlbumPageKeys? get testKeys => null;
+  void notify(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
 
-  @override
-  double get edgePadding => TvTokens.pagePaddingH;
-
-  @override
-  double get navTitleFontSize => 16;
-
-  @override
   double get discHeaderFontSize => 15;
-
-  @override
-  double get sectionTitleFontSize => 18;
 
   Future<void> _playAlbum() async {
     final SetPlaybackResult result;
@@ -59,7 +53,7 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumPageState {
       return;
     }
     if (result == SetPlaybackResult.started && mounted) {
-      unawaited(context.pushNamed(Routes.nowPlaying.name));
+      context.open(const NowPlayingDestination());
     }
   }
 
@@ -74,7 +68,7 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumPageState {
     await ref
         .read(playbackProvider.notifier)
         .play(song, songs, album, sourceId: album.id);
-    if (mounted) unawaited(context.pushNamed(Routes.nowPlaying.name));
+    if (mounted) context.open(const NowPlayingDestination());
   }
 
   void _songOptions(LibraryItem song) => unawaited(
@@ -88,12 +82,7 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumPageState {
   );
 
   void _openAlbum(LibraryItem other) {
-    unawaited(
-      context.pushNamed(
-        branchAwareName(context, Routes.album),
-        extra: {'album': other},
-      ),
-    );
+    context.open(AlbumDestination(other));
   }
 
   @override
@@ -103,7 +92,11 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumPageState {
       cover: Image(image: albumCover, fit: BoxFit.cover),
       title: album.name,
       subtitle: album.artistLabel,
-      details: albumDetails(),
+      details: AlbumDetailsRow(
+        duration: album.duration,
+        songCount: songs.length,
+        year: album.productionYear,
+      ),
       actions: [
         TvButton(
           label: 'Play',

@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page_state.dart';
+import 'package:jplayer/src/presentation/shell/album_data.dart';
+import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
 
 class MobileAlbumPage extends ConsumerStatefulWidget {
   const MobileAlbumPage({
@@ -23,7 +24,7 @@ class MobileAlbumPage extends ConsumerStatefulWidget {
 }
 
 class _MobileAlbumPageState extends ConsumerState<MobileAlbumPage>
-    with AlbumPageState {
+    with AlbumData, AlbumPageState {
   @override
   LibraryItem get album => widget.album;
 

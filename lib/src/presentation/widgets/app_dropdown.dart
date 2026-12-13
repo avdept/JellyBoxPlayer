@@ -3,8 +3,8 @@ import 'dart:math';
 import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
 import 'package:jplayer/src/presentation/widgets/hover_zoom.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
 
 class AppDropdownEntry<T> {
   const AppDropdownEntry({

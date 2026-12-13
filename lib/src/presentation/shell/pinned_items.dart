@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -29,18 +28,17 @@ String pinnedItemKindLabel(ItemKind kind) => switch (kind) {
 Future<LibraryItem?> resolvePinnedItem(
   WidgetRef ref,
   PinnedItem pin, {
-  ScaffoldMessengerState? messenger,
+  void Function(String message)? notify,
 }) async {
-  void notify(String message) =>
-      messenger?.showSnackBar(SnackBar(content: Text(message)));
+  notify ??= (_) {};
   if (ref.read(isOfflineProvider)) {
     notify('Not available offline');
     return null;
   }
   try {
     return await ref
-        .read(mediaServerClientProvider)
-        .getItem(pin.itemId, kind: pin.kind);
+        .read(libraryActionsProvider)
+        .lookup(pin.itemId, kind: pin.kind);
   } on Object {
     notify('Could not open "${pin.name}"');
     return null;
@@ -50,7 +48,7 @@ Future<LibraryItem?> resolvePinnedItem(
 Future<void> playResolvedPinnedItem(
   WidgetRef ref,
   LibraryItem item, {
-  ScaffoldMessengerState? messenger,
+  void Function(String message)? notify,
 }) async {
   final notifier = ref.read(setPlaybackProvider.notifier);
   try {
@@ -62,13 +60,9 @@ Future<void> playResolvedPinnedItem(
       _ => Future.value(SetPlaybackResult.busy),
     };
     if (result == SetPlaybackResult.empty) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text('Nothing to play in "${item.name}"')),
-      );
+      notify?.call('Nothing to play in "${item.name}"');
     }
   } on Object {
-    messenger?.showSnackBar(
-      SnackBar(content: Text('Could not start playing "${item.name}"')),
-    );
+    notify?.call('Could not start playing "${item.name}"');
   }
 }

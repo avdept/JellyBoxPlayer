@@ -3,16 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
-import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
-import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
+import 'package:jplayer/src/domain/providers/library_actions_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
+import 'package:jplayer/src/domain/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/mix_page_scaffold.dart';
 import 'package:jplayer/src/presentation/widgets/collection_download_button.dart';
+import 'package:jplayer/src/presentation/widgets/mix_page_scaffold.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/presentation/widgets/song_list_sliver.dart';
@@ -122,12 +121,12 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
         if (liked != null)
           CollectionDownloadButton(
             item: liked,
-            songs: () => fetchAllFavouriteSongs(
-              ref.read(mediaServerClientProvider),
-              libraryId: ref.read(currentLibraryProvider).valueOrNull.queryId,
-              sort: filter.orderBy.itemSort,
-              direction: sortDirectionOf(descending: filter.desc),
-            ),
+            songs: () => ref
+                .read(libraryActionsProvider)
+                .allFavouriteSongs(
+                  sort: filter.orderBy.itemSort,
+                  descending: filter.desc,
+                ),
           ),
       ],
       slivers: [

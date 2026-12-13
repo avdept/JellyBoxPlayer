@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -35,10 +35,7 @@ class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage> {
   }
 
   void _onAlbumTap(LibraryItem album) {
-    context.pushNamed(
-      branchAwareName(context, Routes.album),
-      extra: {'album': album},
-    );
+    context.open(AlbumDestination(album));
   }
 
   Future<void> _onPlayPressed() async {

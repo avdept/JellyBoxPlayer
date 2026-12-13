@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/core/audio/quality_extras.dart';
+import 'package:jplayer/src/presentation/shell/audio_quality.dart';
+import 'package:jplayer/src/presentation/themes/app_colors.dart';
 
 class AudioQualityBadge extends StatelessWidget {
   const AudioQualityBadge({
@@ -33,6 +34,9 @@ class AudioQualityBadge extends StatelessWidget {
     );
   }
 
+  static String labelFor({String? codec, int? bitRate, int? sampleRate}) =>
+      audioQualityLabel(codec: codec, bitRate: bitRate, sampleRate: sampleRate);
+
   final String? codec;
   final int? bitRate;
   final int? sampleRate;
@@ -43,24 +47,9 @@ class AudioQualityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bitrateLabel = bitRate != null
-        ? '${(bitRate! / 1000).round()}kbps'
-        : null;
-    final freqLabel = sampleRate != null
-        ? '${(sampleRate! / 1000.0).toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '')}kHz'
-        : null;
-
-    final qualityParts = [
-      if (bitrateLabel != null) bitrateLabel,
-      if (freqLabel != null) freqLabel,
-    ].join('/');
-
     final label =
         this.label ??
-        [
-          if (codec != null) codec!.toUpperCase(),
-          if (qualityParts.isNotEmpty) qualityParts,
-        ].join(' ');
+        labelFor(codec: codec, bitRate: bitRate, sampleRate: sampleRate);
 
     if (label.isEmpty) return const SizedBox.shrink();
 

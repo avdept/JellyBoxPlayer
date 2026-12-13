@@ -3,21 +3,21 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
-import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
-import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/domain/providers/catalog_provider.dart';
+import 'package:jplayer/src/domain/providers/collection_source_provider.dart';
 import 'package:jplayer/src/domain/providers/fanart_provider.dart';
+import 'package:jplayer/src/domain/providers/library_actions_provider.dart';
+import 'package:jplayer/src/domain/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
+import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
@@ -75,9 +75,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
     if (ref.read(settingProvider(AppSetting.artistPopularHidden))) return;
     final List<LibraryItem> songs;
     try {
-      songs = await ref
-          .read(mediaServerClientProvider)
-          .getTopSongs(widget.artist);
+      songs = await ref.read(collectionSourceProvider).topSongs(widget.artist);
     } on Object {
       return;
     }
@@ -101,8 +99,8 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
     final LibraryItem fresh;
     try {
       fresh = await ref
-          .read(mediaServerClientProvider)
-          .getItem(widget.artist.id, kind: ItemKind.artist);
+          .read(libraryActionsProvider)
+          .lookup(widget.artist.id, kind: ItemKind.artist);
     } on Object {
       return;
     }
@@ -166,32 +164,20 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
   }
 
   Future<void> _getAppearsOn() async {
-    final resp = await ref
-        .read(mediaServerClientProvider)
-        .getAlbums(
-          LibraryQuery(
-            sort: ItemSort.releaseDate,
-            direction: SortDirection.descending,
-            appearsOnArtistId: widget.artist.id,
-          ),
-        );
+    final albums = await ref
+        .read(collectionSourceProvider)
+        .appearsOn(widget.artist.id);
     setState(() {
-      _appearsOn = resp.items;
+      _appearsOn = albums;
     });
   }
 
   Future<void> _getAlbums() async {
-    final resp = await ref
-        .read(mediaServerClientProvider)
-        .getAlbums(
-          LibraryQuery(
-            sort: ItemSort.releaseDate,
-            direction: SortDirection.descending,
-            artistIds: [widget.artist.id],
-          ),
-        );
+    final albums = await ref
+        .read(collectionSourceProvider)
+        .artistAlbums(widget.artist.id);
     setState(() {
-      _albums = resp.items;
+      _albums = albums;
     });
   }
 
@@ -746,10 +732,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
         album: missing,
         muted: true,
         subtitle: 'Not in your library',
-        onTap: () => context.pushNamed(
-          branchAwareName(context, Routes.catalogAlbum),
-          extra: {'album': missing},
-        ),
+        onTap: () => context.open(CatalogAlbumDestination(missing)),
       );
     }
     return owned == null ? null : _albumCard(owned);
@@ -919,10 +902,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
     onLike: _onAlbumLikePressed,
   );
 
-  void _onAlbumTap(LibraryItem album) => context.pushNamed(
-    branchAwareName(context, Routes.album),
-    extra: {'album': album, 'artist': widget.artist},
-  );
+  void _onAlbumTap(LibraryItem album) => context.open(AlbumDestination(album));
 
   Widget _albumCard(LibraryItem album) => AlbumView(
     showArtist: false,
@@ -987,10 +967,8 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
     }
     final albums = missing.valueOrNull ?? const <CatalogAlbum>[];
     if (albums.isEmpty) return const [];
-    void open(CatalogAlbum album) => context.pushNamed(
-      branchAwareName(context, Routes.catalogAlbum),
-      extra: {'album': album},
-    );
+    void open(CatalogAlbum album) =>
+        context.open(CatalogAlbumDestination(album));
     return [
       _sectionHeading('Not in your library'),
       if (_albumsAsRows)

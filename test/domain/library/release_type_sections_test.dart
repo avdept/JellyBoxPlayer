@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/presentation/utils/release_type_sections.dart';
+import 'package:jplayer/src/domain/library/release_type_sections.dart';
 
 LibraryItem album(String id, {List<String> releaseTypes = const []}) =>
     LibraryItem(

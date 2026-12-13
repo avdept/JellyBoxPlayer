@@ -1,13 +1,11 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/album_card_metrics.dart';
 import 'package:jplayer/src/presentation/widgets/artist_avatar_card.dart';
@@ -19,19 +17,9 @@ import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 void openSimilarArtist(BuildContext context, SimilarArtist artist) {
   final owned = artist.owned;
   if (owned != null) {
-    unawaited(
-      context.pushNamed(
-        branchAwareName(context, Routes.artist),
-        extra: {'artist': owned},
-      ),
-    );
+    context.open(ArtistDestination(owned));
   } else {
-    unawaited(
-      context.pushNamed(
-        branchAwareName(context, Routes.catalogArtist),
-        extra: {'artist': artist.artist},
-      ),
-    );
+    context.open(CatalogArtistDestination(artist.artist));
   }
 }
 

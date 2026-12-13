@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/presentation/pages/settings/about_settings.dart';
 import 'package:jplayer/src/presentation/pages/settings/connection_settings.dart';
 import 'package:jplayer/src/presentation/pages/settings/general_settings.dart';
@@ -11,6 +9,7 @@ import 'package:jplayer/src/presentation/pages/settings/player_settings.dart';
 import 'package:jplayer/src/presentation/pages/settings/servers_settings.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_section.dart';
 import 'package:jplayer/src/presentation/pages/settings/support_settings.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
@@ -100,10 +99,7 @@ class _SettingsPageState extends State<SettingsPage> {
         SettingsSectionTile(
           section: section,
           subtitle: section.summary(mobile: device.isMobile),
-          onTap: () => context.pushNamed(
-            Routes.settingsSection.name,
-            pathParameters: {'section': section.name},
-          ),
+          onTap: () => context.open(SettingsDestination(section: section.name)),
         ),
     ],
   );

@@ -2,10 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/tv_button.dart';
 import 'package:jplayer/src/presentation/tv/widgets/tv_focusable.dart';
@@ -52,7 +51,7 @@ class TvMiniPlayer extends ConsumerWidget {
                       Expanded(
                         child: TvFocusable(
                           onSelect: () =>
-                              context.pushNamed(Routes.nowPlaying.name),
+                              context.open(const NowPlayingDestination()),
                           scrollOnFocus: false,
                           debugLabel: 'mini-player',
                           builder: (context, focused) => AnimatedContainer(

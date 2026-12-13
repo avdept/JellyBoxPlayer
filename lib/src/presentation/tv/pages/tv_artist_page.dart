@@ -3,17 +3,14 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
-import 'package:jplayer/src/data/backend/library_query.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/shell/item_actions.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 class TvArtistPage extends ConsumerStatefulWidget {
@@ -39,26 +36,14 @@ class _TvArtistPageState extends ConsumerState<TvArtistPage> {
   }
 
   Future<void> _load() async {
-    final client = ref.read(mediaServerClientProvider);
+    final source = ref.read(collectionSourceProvider);
     try {
-      final albums = await client.getAlbums(
-        LibraryQuery(
-          sort: ItemSort.releaseDate,
-          direction: SortDirection.descending,
-          artistIds: [_artist.id],
-        ),
-      );
-      final appearsOn = await client.getAlbums(
-        LibraryQuery(
-          sort: ItemSort.releaseDate,
-          direction: SortDirection.descending,
-          appearsOnArtistId: _artist.id,
-        ),
-      );
+      final albums = await source.artistAlbums(_artist.id);
+      final appearsOn = await source.appearsOn(_artist.id);
       if (!mounted) return;
       setState(() {
-        _albums = albums.items;
-        _appearsOn = appearsOn.items;
+        _albums = albums;
+        _appearsOn = appearsOn;
         _loading = false;
       });
     } on Object catch (error) {
@@ -84,7 +69,7 @@ class _TvArtistPageState extends ConsumerState<TvArtistPage> {
       return;
     }
     if (result == SetPlaybackResult.started && mounted) {
-      unawaited(context.pushNamed(Routes.nowPlaying.name));
+      context.open(const NowPlayingDestination());
     }
   }
 
@@ -100,12 +85,7 @@ class _TvArtistPageState extends ConsumerState<TvArtistPage> {
     if (mounted) setState(() => _artist = updated);
   }
 
-  void _openAlbum(LibraryItem album) => unawaited(
-    context.pushNamed(
-      branchAwareName(context, Routes.album),
-      extra: {'album': album},
-    ),
-  );
+  void _openAlbum(LibraryItem album) => context.open(AlbumDestination(album));
 
   void _albumOptions(LibraryItem album) => unawaited(
     showTvItemOptions(

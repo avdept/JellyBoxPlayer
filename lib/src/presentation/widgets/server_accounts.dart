@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/data/backend/server_type.dart';
-import 'package:jplayer/src/data/services/server_data_cleaner.dart';
-import 'package:jplayer/src/data/storages/account_store.dart';
+import 'package:jplayer/src/domain/models/account/server_account.dart';
+import 'package:jplayer/src/domain/providers/account_actions_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
 import 'package:jplayer/src/presentation/utils/server_logo.dart';
@@ -96,17 +96,9 @@ Future<void> confirmRemoveAccount(
   ServerAccount account,
 ) async {
   final auth = ref.read(authProvider.notifier);
-  final shared = ref
-      .read(accountsProvider)
-      .any(
-        (other) =>
-            other.serverId == account.serverId &&
-            other.userId != account.userId,
-      );
-  final summary = await ServerDataCleaner(
-    account.serverId,
-    userId: account.userId,
-  ).downloads(wholeServer: !shared);
+  final (:shared, downloads: summary) = await ref
+      .read(accountActionsProvider)
+      .removalPreview(account);
   if (!context.mounted) return;
   final name = shared && account.userName != null
       ? '${account.userName} on ${account.displayName}'

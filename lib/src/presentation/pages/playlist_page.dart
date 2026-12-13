@@ -4,12 +4,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
-import 'package:jplayer/src/data/backend/playlist_songs_batch.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
-import 'package:jplayer/src/domain/providers/favourites_provider.dart';
+import 'package:jplayer/src/domain/providers/collection_source_provider.dart';
+import 'package:jplayer/src/domain/providers/library_actions_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
@@ -17,11 +15,11 @@ import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
+import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_bar.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
@@ -130,8 +128,8 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     }
 
     _songsSubscription = ref
-        .read(mediaServerClientProvider)
-        .streamPlaylistSongs(widget.playlist.id)
+        .read(collectionSourceProvider)
+        .playlistSongs(widget.playlist.id)
         .listen(
           (batch) {
             loaded.addAll(batch.songs);
@@ -217,11 +215,11 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
 
   Future<void> _getDownloadedSongs() async {
     final downloaded = await ref
-        .read(downloadDatabaseProvider)
-        .getDownloadedPlaylistSongs(widget.playlist.id);
+        .read(collectionSourceProvider)
+        .downloadedPlaylistSongs(widget.playlist.id);
     if (!mounted) return;
     setState(() {
-      songs = downloaded.map((s) => s.item).toList();
+      songs = downloaded;
       _songsLoaded = true;
     });
   }
@@ -416,10 +414,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   }
 
   Future<void> _onSongLikePressed(LibraryItem song) async {
-    await ref
-        .read(mediaServerClientProvider)
-        .setFavorite(song.id, favorite: !song.userData.isFavorite);
-    ref.read(favouritesChangedProvider.notifier).state++;
+    await ref.read(libraryActionsProvider).toggleFavourite(song);
     unawaited(_getSongs());
   }
 
@@ -437,9 +432,8 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       return;
     }
     await ref
-        .read(mediaServerClientProvider)
-        .removePlaylistItem(playlistId: widget.playlist.id, entryId: entryId);
-    ref.read(downloadSyncProvider).syncPlaylist(widget.playlist.id);
+        .read(libraryActionsProvider)
+        .removeFromPlaylist(widget.playlist.id, entryId);
     unawaited(_getSongs());
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

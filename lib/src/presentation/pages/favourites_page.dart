@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/album_card_metrics.dart';
 import 'package:jplayer/src/presentation/widgets/album_view.dart';
@@ -134,9 +133,8 @@ class _FavouritesPageState extends ConsumerState<FavouritesPage> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(
-                    onPressed: () => context.pushNamed(
-                      branchAwareName(context, Routes.favouriteSongs),
-                    ),
+                    onPressed: () =>
+                        context.open(const FavouriteSongsDestination()),
                     child: Text(
                       'Show all ${songsPage.totalRecordCount} songs',
                     ),
