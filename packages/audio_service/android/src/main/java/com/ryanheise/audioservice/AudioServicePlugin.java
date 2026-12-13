@@ -864,6 +864,11 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
                     });
                     break;
                 }
+                case "setQueueTitle": {
+                    AudioService.setQueueTitle((String)args.get("title"));
+                    result.success(null);
+                    break;
+                }
                 case "setState": {
                     Map<?, ?> stateMap = (Map<?, ?>)args.get("state");
                     AudioProcessingState processingState = AudioProcessingState.values()[(Integer)stateMap.get("processingState")];

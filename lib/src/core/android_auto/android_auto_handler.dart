@@ -27,6 +27,8 @@ class AndroidAutoHandler implements AudioBrowseDelegate {
   static const favouriteAction = 'jellybox.favourite';
   static const instantMixAction = 'jellybox.instant_mix';
 
+  static const String queueTitle = 'Up next';
+
   static const _styleSupported = 'android.media.browse.CONTENT_STYLE_SUPPORTED';
   static const _searchSupported = 'android.media.browse.SEARCH_SUPPORTED';
   static const _browsableHint =
@@ -62,6 +64,7 @@ class AndroidAutoHandler implements AudioBrowseDelegate {
     JustAudioBackground.shuffleModeHandler = handler.setShuffleMode;
     JustAudioBackground.customActionHandler = handler.customAction;
     JustAudioBackground.customControls = handler.customControls;
+    unawaited(JustAudioBackground.setQueueTitle(queueTitle));
     const MethodChannel(coverArtChannel).setMethodCallHandler((call) async {
       if (call.method != 'artwork') throw MissingPluginException();
       final url = remoteCovers.urlFor(call.arguments as String? ?? '');

@@ -138,6 +138,9 @@ class JustAudioBackground {
     _audioHandler.customActionHandler = handler;
   }
 
+  static Future<void> setQueueTitle(String title) =>
+      AudioService.setAndroidQueueTitle(title);
+
   static void refreshPlaybackState() {
     _playerAudioHandler._broadcastStateIfActive();
   }
