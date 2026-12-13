@@ -12,6 +12,7 @@
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		5AE145E470FE460B6BD19302 /* WidgetCommandRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C15C73394C87E5FFE08B9A34 /* WidgetCommandRunner.swift */; };
+		A1C3E5F70B2D4F6A8C0E1A01 /* SiriIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C3E5F70B2D4F6A8C0E1A02 /* SiriIntents.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		7C01CDE1E45963FA3A169995 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A2D84BE0AA0451F85FC6FC6A /* Pods_Runner.framework */; };
@@ -94,6 +95,7 @@
 		A55D92B77C49C3C2B63591A1 /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		AB715F8CB3FE5775DF3D1ADA /* NowPlayingWidgetExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = NowPlayingWidgetExtension.entitlements; sourceTree = "<group>"; };
 		C15C73394C87E5FFE08B9A34 /* WidgetCommandRunner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetCommandRunner.swift; sourceTree = "<group>"; };
+		A1C3E5F70B2D4F6A8C0E1A02 /* SiriIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SiriIntents.swift; sourceTree = "<group>"; };
 		C2F0EA578587FE652CC7C4FE /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		CA0CA9002E410001004A0002 /* CarPlayBridge.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CarPlayBridge.swift; sourceTree = "<group>"; };
 		CA0CA9022E410001004A0004 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
@@ -246,6 +248,7 @@
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				DA014BA80CFFF492CC0565D5 /* WidgetIntents.swift */,
 				C15C73394C87E5FFE08B9A34 /* WidgetCommandRunner.swift */,
+				A1C3E5F70B2D4F6A8C0E1A02 /* SiriIntents.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -508,6 +511,7 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				8BC23C9B7747F397A3681EE1 /* WidgetIntents.swift in Sources */,
 				5AE145E470FE460B6BD19302 /* WidgetCommandRunner.swift in Sources */,
+				A1C3E5F70B2D4F6A8C0E1A01 /* SiriIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

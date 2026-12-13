@@ -201,11 +201,11 @@ class CarContent {
   }
 
   List<CarEntry> _withUserPlaylists(List<LibraryItem> playlists) => [
-    ..._userPlaylists(),
+    ...userPlaylists(),
     ...playlists.map(entry),
   ];
 
-  List<CarEntry> _userPlaylists() {
+  List<CarEntry> userPlaylists() {
     _userPlaylistsSub ??= _ref.listen(
       availableUserPlaylistsProvider,
       (previous, next) => _notifyChanged(),

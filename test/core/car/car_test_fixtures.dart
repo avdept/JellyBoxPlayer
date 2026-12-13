@@ -122,6 +122,7 @@ class CarTestEnv {
     List<DownloadedPlaylist> downloadedPlaylists = const [],
     PlaybackState? playback,
     bool playingElsewhere = false,
+    List<Override> overrides = const [],
   }) {
     SharedPreferences.setMockInitialValues({});
     offlineState = StateProvider<bool>((_) => offline);
@@ -179,6 +180,7 @@ class CarTestEnv {
         playerProvider.overrideWithValue(player),
         playingElsewhereProvider.overrideWithValue(playingElsewhere),
         outputControllerProvider.overrideWithValue(outputController),
+        ...overrides,
       ],
     );
   }

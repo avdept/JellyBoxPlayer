@@ -30,17 +30,26 @@ class PlaybackToggles {
   }
 
   Future<void> toggleFavourite() async {
+    final song = _currentSong;
+    if (song == null) return;
+    await setFavourite(favourite: !song.userData.isFavorite);
+  }
+
+  LibraryItem? get _currentSong {
     final state = _ref.read(playbackProvider);
     final index = state.currentMediaIndex;
-    final song = index == null ? null : state.songs.elementAtOrNull(index);
-    if (song == null || _ref.read(isOfflineProvider)) return;
-    final favourite = !song.userData.isFavorite;
+    return index == null ? null : state.songs.elementAtOrNull(index);
+  }
+
+  Future<bool> setFavourite({required bool favourite}) async {
+    final song = _currentSong;
+    if (song == null || _ref.read(isOfflineProvider)) return false;
     try {
       await _ref
           .read(mediaServerClientProvider)
           .setFavorite(song.id, favorite: favourite);
     } on Object {
-      return;
+      return false;
     }
     _ref.invalidate(favouriteSongsProvider);
     _ref.read(favouritesChangedProvider.notifier).state++;
@@ -51,6 +60,7 @@ class PlaybackToggles {
             userData: song.userData.copyWith(isFavorite: favourite),
           ),
         );
+    return true;
   }
 
   Future<void> startInstantMix() async {
