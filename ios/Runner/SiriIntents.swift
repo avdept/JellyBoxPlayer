@@ -47,8 +47,8 @@ final class SiriBridge {
         completion(reply)
       }
       DispatchQueue.main.asyncAfter(deadline: .now() + timeout) { finish(nil) }
-      let send = { [weak self] in
-        guard let channel = self?.channel else { return }
+      let send = {
+        guard let channel = self.channel else { return }
         channel.invokeMethod(method, arguments: arguments) { reply in
           finish(reply as? [String: Any] ?? ["status": "failed"])
         }
@@ -260,10 +260,9 @@ final class AddMediaHandler: NSObject, INAddMediaIntentHandling {
   ) {
     guard
       let destination = intent.mediaDestination,
-      destination.mediaDestinationType == .playlist,
-      let name = destination.playlistName
+      case .playlist(let name) = destination
     else {
-      completion(.success(with: .library()))
+      completion(.success(with: .library))
       return
     }
     SiriBridge.shared.call(
@@ -286,11 +285,11 @@ final class AddMediaHandler: NSObject, INAddMediaIntentHandling {
     intent: INAddMediaIntent,
     completion: @escaping (INAddMediaIntentResponse) -> Void
   ) {
-    let destination = intent.mediaDestination
-    let toPlaylist = destination?.mediaDestinationType == .playlist
+    let playlistName = intent.mediaDestination?.playlistName
+    let toPlaylist = playlistName != nil
     SiriBridge.shared.call(
       toPlaylist ? "addToPlaylist" : "like",
-      toPlaylist ? ["name": destination?.playlistName ?? ""] : ["liked": true],
+      toPlaylist ? ["name": playlistName ?? ""] : ["liked": true],
       timeout: SiriMedia.actionTimeout
     ) { reply in
       completion(

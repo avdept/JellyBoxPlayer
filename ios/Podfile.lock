@@ -4,14 +4,20 @@ PODS:
     - Flutter
   - media_kit_native_event_loop (1.0.0):
     - Flutter
+  - media_kit_video (0.0.1):
+    - Flutter
   - native_route_picker (0.0.1):
+    - Flutter
+  - optional_features (0.1.0):
     - Flutter
 
 DEPENDENCIES:
   - Flutter (from `Flutter`)
   - home_screen_widgets (from `.symlinks/plugins/home_screen_widgets/ios`)
   - media_kit_native_event_loop (from `.symlinks/plugins/media_kit_native_event_loop/ios`)
+  - media_kit_video (from `.symlinks/plugins/media_kit_video/ios`)
   - native_route_picker (from `.symlinks/plugins/native_route_picker/ios`)
+  - optional_features (from `.symlinks/plugins/optional_features/ios`)
 
 EXTERNAL SOURCES:
   Flutter:
@@ -20,14 +26,20 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/home_screen_widgets/ios"
   media_kit_native_event_loop:
     :path: ".symlinks/plugins/media_kit_native_event_loop/ios"
+  media_kit_video:
+    :path: ".symlinks/plugins/media_kit_video/ios"
   native_route_picker:
     :path: ".symlinks/plugins/native_route_picker/ios"
+  optional_features:
+    :path: ".symlinks/plugins/optional_features/ios"
 
 SPEC CHECKSUMS:
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
   home_screen_widgets: b8bab176f6dd1d5a6063ea6f83a13195bd6e509b
   media_kit_native_event_loop: 02f537bbf34235ec34dbbc7439a97ee96b776193
+  media_kit_video: f3b0d035d89def15cfbbcf7dc2ae278f201e2f83
   native_route_picker: a73e48e8dc7a45df456bc1bda7dfba41dc7e92d3
+  optional_features: afebf1e510a849f72bc67b4d904c23f60d70f2dc
 
 PODFILE CHECKSUM: b2e52f8d7b4da8f44cfe81b7f2636e3d26d55617
 
