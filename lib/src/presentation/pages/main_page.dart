@@ -22,6 +22,7 @@ import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/server_addresses_provider.dart';
 import 'package:updatify_flutter/updatify_flutter.dart';
+import 'package:window_manager/window_manager.dart' show kWindowCaptionHeight;
 
 class MainPage extends ConsumerStatefulWidget {
   const MainPage({
@@ -266,6 +267,9 @@ class _MainPageState extends ConsumerState<MainPage> {
   }) {
     const margin = FloatingPanels.margin;
     final hasPlayer = _floatingPlayerHeight > 0;
+    final captionInset = showsDesktopTitleBar && banner == null
+        ? kWindowCaptionHeight
+        : 0.0;
     final panels = FloatingPanels(
       radius: ref.watch(panelRadiusProvider),
       shadow: AppColors.from(context).isLight
@@ -284,11 +288,23 @@ class _MainPageState extends ConsumerState<MainPage> {
       translucent: translucent,
       overlay: fullWidth,
       child: CustomMultiChildLayout(
-        delegate: _FloatingLayout(fullWidth: fullWidth),
+        delegate: _FloatingLayout(fullWidth: fullWidth, top: captionInset),
         children: [
           LayoutId(
             id: _FloatingSlot.page,
-            child: Builder(builder: pageArea),
+            child: Builder(
+              builder: (context) {
+                final mediaQuery = MediaQuery.of(context);
+                return MediaQuery(
+                  data: mediaQuery.copyWith(
+                    padding: mediaQuery.padding.copyWith(
+                      top: mediaQuery.padding.top + captionInset,
+                    ),
+                  ),
+                  child: Builder(builder: pageArea),
+                );
+              },
+            ),
           ),
           LayoutId(
             id: _FloatingSlot.player,
@@ -315,9 +331,19 @@ class _MainPageState extends ConsumerState<MainPage> {
       ),
     );
     if (banner == null) return panels;
+    final mediaQuery = MediaQuery.of(context);
     return Column(
       children: [
-        banner,
+        MediaQuery(
+          data: mediaQuery.copyWith(
+            padding: mediaQuery.padding.copyWith(
+              top:
+                  mediaQuery.padding.top +
+                  (showsDesktopTitleBar ? kWindowCaptionHeight : 0),
+            ),
+          ),
+          child: banner,
+        ),
         Expanded(
           child: MediaQuery.removePadding(
             context: context,
@@ -538,14 +564,15 @@ class _MainPageState extends ConsumerState<MainPage> {
 enum _FloatingSlot { page, player, rail }
 
 class _FloatingLayout extends MultiChildLayoutDelegate {
-  _FloatingLayout({required this.fullWidth});
+  _FloatingLayout({required this.fullWidth, required this.top});
 
   final bool fullWidth;
+  final double top;
 
   @override
   void performLayout(Size size) {
     const margin = FloatingPanels.margin;
-    final railHeight = max(0.0, size.height - margin * 2);
+    final railHeight = max<double>(0, size.height - top - margin * 2);
     final rail = layoutChild(
       _FloatingSlot.rail,
       BoxConstraints(
@@ -554,7 +581,7 @@ class _FloatingLayout extends MultiChildLayoutDelegate {
         maxHeight: railHeight,
       ),
     );
-    positionChild(_FloatingSlot.rail, const Offset(margin, margin));
+    positionChild(_FloatingSlot.rail, Offset(margin, top + margin));
 
     final left = rail.width + margin * 2;
     final player = layoutChild(
@@ -583,5 +610,5 @@ class _FloatingLayout extends MultiChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_FloatingLayout oldDelegate) =>
-      fullWidth != oldDelegate.fullWidth;
+      fullWidth != oldDelegate.fullWidth || top != oldDelegate.top;
 }
