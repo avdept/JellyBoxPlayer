@@ -1,3 +1,13 @@
+## 0.18.19+jellybox.2 (LOCAL FORK)
+
+* PATCH (Android): the session queue published to controllers starts at the
+  active item and holds at most `UP_NEXT_LIMIT` (100) items. Android Auto
+  opens its queue screen at the first item and never scrolls to the active
+  one (JellyBoxPlayer#555), so a full queue showed the songs already played.
+  Queue item ids stay the item's index in the full queue, so the active item
+  id and `onSkipToQueueItem` are unchanged. `AudioService.setAndroidQueueTitle`
+  sets the title shown above the queue.
+
 ## 0.18.19+jellybox.1 (LOCAL FORK)
 
 * PATCH (iOS/macOS): `AudioServicePlugin.m` registers the `MPRemoteCommandCenter`

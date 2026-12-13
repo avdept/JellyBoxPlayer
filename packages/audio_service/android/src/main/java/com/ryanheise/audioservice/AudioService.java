@@ -104,6 +104,9 @@ public class AudioService extends MediaBrowserServiceCompat {
     private static PendingIntent contentIntent;
     private static ServiceListener listener;
     private static List<MediaSessionCompat.QueueItem> queue = new ArrayList<>();
+    static final int UP_NEXT_LIMIT = 100;
+    private static long activeQueueItemId = -1;
+    private static CharSequence queueTitle;
     private static final Map<String, MediaMetadataCompat> mediaMetadataCache = new HashMap<>();
 
     public static void init(ServiceListener listener) {
@@ -320,7 +323,8 @@ public class AudioService extends MediaBrowserServiceCompat {
         mediaSession.setPlaybackState(stateBuilder.build());
         mediaSession.setCallback(mediaSessionCallback = new MediaSessionCallback());
         setSessionToken(mediaSession.getSessionToken());
-        mediaSession.setQueue(queue);
+        publishQueue();
+        mediaSession.setQueueTitle(queueTitle);
 
         PowerManager pm = (PowerManager)getSystemService(Context.POWER_SERVICE);
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, AudioService.class.getName());
@@ -536,8 +540,10 @@ public class AudioService extends MediaBrowserServiceCompat {
             stateBuilder.addCustomAction(action);
         }
 
-        if (queueIndex != null)
+        if (queueIndex != null) {
             stateBuilder.setActiveQueueItemId(queueIndex);
+            setActiveQueueItemId(queueIndex);
+        }
         if (errorCode != null && errorMessage != null)
             stateBuilder.setErrorMessage(errorCode, errorMessage);
         else if (errorMessage != null)
@@ -764,7 +770,35 @@ public class AudioService extends MediaBrowserServiceCompat {
      */
     synchronized void setQueue(List<MediaSessionCompat.QueueItem> queue) {
         AudioService.queue = queue;
-        mediaSession.setQueue(queue);
+        publishQueue();
+    }
+
+    static List<MediaSessionCompat.QueueItem> upNext(List<MediaSessionCompat.QueueItem> queue, long activeId, int limit) {
+        int start = 0;
+        for (int i = 0; i < queue.size(); i++) {
+            if (queue.get(i).getQueueId() == activeId) {
+                start = i;
+                break;
+            }
+        }
+        return new ArrayList<>(queue.subList(start, Math.min(queue.size(), start + limit)));
+    }
+
+    private synchronized void setActiveQueueItemId(long id) {
+        if (id == activeQueueItemId) return;
+        activeQueueItemId = id;
+        publishQueue();
+    }
+
+    private synchronized void publishQueue() {
+        if (mediaSession == null) return;
+        mediaSession.setQueue(upNext(queue, activeQueueItemId, UP_NEXT_LIMIT));
+    }
+
+    static void setQueueTitle(CharSequence title) {
+        queueTitle = title;
+        AudioService service = instance;
+        if (service != null && service.mediaSession != null) service.mediaSession.setQueueTitle(title);
     }
 
     void playMediaItem(MediaDescriptionCompat description) {

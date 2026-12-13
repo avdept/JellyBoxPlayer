@@ -1,3 +1,9 @@
+## 0.0.1-beta.17+jellybox.11 (LOCAL FORK)
+
+* PATCH: `JustAudioBackground.setQueueTitle` passes the queue title to the
+  forked audio_service (Android only), so the app can name the Android Auto
+  queue screen.
+
 ## 0.0.1-beta.17+jellybox.10 (LOCAL FORK)
 
 * PATCH: no native call runs inside the handler's `_lock` any more. A native

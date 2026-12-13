@@ -1228,6 +1228,13 @@ class AudioService {
     );
   }
 
+  /// Sets the title Android shows above the session queue (Android Auto).
+  static Future<void> setAndroidQueueTitle(String title) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    await const MethodChannel('com.ryanheise.audio_service.handler.methods')
+        .invokeMethod<void>('setQueueTitle', {'title': title});
+  }
+
   /// Stops the service.
   static Future<void> _stop() async {
     await _platform.stopService(const StopServiceRequest());

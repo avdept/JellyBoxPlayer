@@ -33,8 +33,16 @@ enum AppSetting {
   panelShadow('panel_shadow', defaultValue: 'normal'),
   artworkAccent('artwork_accent', defaultValue: true),
   animatedCoversAlbum('animated_covers_album', defaultValue: true),
-  animatedCoversNowPlaying('animated_covers_now_playing', defaultValue: true),
-  animatedCoversLandscape('animated_covers_landscape', defaultValue: true),
+  animatedCoversNowPlaying(
+    'animated_covers_now_playing',
+    defaultValue: true,
+    syncs: true,
+  ),
+  animatedCoversLandscape(
+    'animated_covers_landscape',
+    defaultValue: true,
+    syncs: true,
+  ),
   animationSpeed('animation_speed', defaultValue: 'medium'),
   generatedPlaylistsDisabled('disable_generated_playlists'),
   favouritesHidden('hide_favourites'),
