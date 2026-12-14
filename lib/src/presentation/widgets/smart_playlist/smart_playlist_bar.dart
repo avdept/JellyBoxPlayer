@@ -156,7 +156,7 @@ class _FrozenDownloadNote extends ConsumerWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          "Downloaded songs aren't updated for \"Every time\" playlists. "
+          "Downloaded songs aren't updated for \"On opening\" playlists. "
           'Last updated $date.',
           style: style,
         ),

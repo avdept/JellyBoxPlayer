@@ -83,10 +83,10 @@ String smartSortLabel(SmartSortField field, {bool linked = false}) =>
     };
 
 String smartRefreshLabel(SmartRefresh refresh) => switch (refresh) {
-  SmartRefresh.live => 'Every time',
+  SmartRefresh.live => 'On opening',
   SmartRefresh.daily => 'Daily',
   SmartRefresh.weekly => 'Weekly',
-  SmartRefresh.manual => 'Only when I refresh',
+  SmartRefresh.manual => 'Manually',
 };
 
 String smartUpdatedLabel(DateTime refreshedAt, {required DateTime now}) {
