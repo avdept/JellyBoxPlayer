@@ -495,6 +495,12 @@ class _MainPageState extends ConsumerState<MainPage> {
       ),
     );
 
+    final captionHeight = showsDesktopTitleBar ? kWindowCaptionHeight : 0.0;
+    final railExtent = !_device.isDesktop || floating
+        ? 0.0
+        : sidebarCollapsed
+        ? CustomNavigationRail.defaultCollapsedWidth
+        : CustomNavigationRail.defaultWidth;
     final body = floating
         ? _floatingBody(
             rail: rail,
@@ -508,13 +514,16 @@ class _MainPageState extends ConsumerState<MainPage> {
             children: [
               Visibility(visible: _device.isDesktop, child: rail),
               Expanded(
-                child: Column(
-                  children: [
-                    ?banner,
-                    Expanded(child: Builder(builder: pageArea)),
-                    const BottomPlayer(),
-                    const PlayingElsewhereStrip(),
-                  ],
+                child: Padding(
+                  padding: EdgeInsets.only(top: captionHeight),
+                  child: Column(
+                    children: [
+                      ?banner,
+                      Expanded(child: Builder(builder: pageArea)),
+                      const BottomPlayer(),
+                      const PlayingElsewhereStrip(),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -524,13 +533,16 @@ class _MainPageState extends ConsumerState<MainPage> {
       body: Stack(
         children: [
           body,
-          if (_device.isDesktop) const Positioned.fill(child: QueueSidebar()),
+          if (_device.isDesktop)
+            Positioned.fill(top: captionHeight, child: const QueueSidebar()),
           if (showsDesktopTitleBar)
-            const Positioned(
+            AnimatedPositioned(
+              duration: railCollapseDuration,
+              curve: railWidthCurve,
               top: 0,
-              left: 0,
+              left: railExtent,
               right: 0,
-              child: DesktopTitleBar(),
+              child: const DesktopTitleBar(),
             ),
         ],
       ),
