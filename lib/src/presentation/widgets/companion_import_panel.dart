@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/config/constants.dart';
 import 'package:jplayer/src/core/companion/companion_client.dart';
 import 'package:jplayer/src/core/companion/companion_files.dart';
 import 'package:jplayer/src/core/companion/companion_models.dart';
@@ -16,6 +17,11 @@ import 'package:path/path.dart' as p;
 bool get companionUsesDrop =>
     Platform.isLinux || Platform.isMacOS || Platform.isWindows;
 
+bool get companionCanPickOnDesktop =>
+    Platform.isLinux ||
+    Platform.isWindows ||
+    (Platform.isMacOS && kDirectDownloadBuild);
+
 final companionPanelOpenProvider = StateProvider<bool>((ref) => false);
 
 final companionDraggingProvider = StateProvider<bool>((ref) => false);
@@ -24,6 +30,7 @@ Future<void> showCompanionImport(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final open = container.read(companionPanelOpenProvider.notifier);
   if (open.state) return;
+  container.read(companionImportProvider.notifier).clearFinished();
   open.state = true;
   try {
     await showFormModal<void>(
@@ -83,6 +90,15 @@ Future<void> pickAndSendToCompanion(BuildContext context, WidgetRef ref) async {
   if (context.mounted) await showCompanionImport(context);
 }
 
+Future<void> pickFolderAndSendToCompanion(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final dir = await FilePicker.pickDirectory();
+  if (dir == null || dir.scheme != 'file' || !context.mounted) return;
+  await sendPathsToCompanion(context, ref, [dir.toFilePath()]);
+}
+
 class CompanionImportPanel extends ConsumerWidget {
   const CompanionImportPanel({super.key});
 
@@ -107,9 +123,30 @@ class CompanionImportPanel extends ConsumerWidget {
               'Pair with the companion in Settings > Integrations first.',
               style: TextStyle(color: muted),
             )
-          else if (companionUsesDrop && !state.active)
-            const _DropZone()
-          else if (state.batches.isEmpty)
+          else if (companionUsesDrop && !state.active) ...[
+            const _DropZone(),
+            if (companionCanPickOnDesktop)
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 4,
+                children: [
+                  TextButton.icon(
+                    onPressed: () =>
+                        unawaited(pickAndSendToCompanion(context, ref)),
+                    style: CompanionSettings.buttonStyle,
+                    icon: const Icon(Icons.upload_file),
+                    label: const Text('Add files'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () =>
+                        unawaited(pickFolderAndSendToCompanion(context, ref)),
+                    style: CompanionSettings.buttonStyle,
+                    icon: const Icon(Icons.drive_folder_upload_outlined),
+                    label: const Text('Add folder'),
+                  ),
+                ],
+              ),
+          ] else if (state.batches.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text('Nothing sent yet.', style: TextStyle(color: muted)),

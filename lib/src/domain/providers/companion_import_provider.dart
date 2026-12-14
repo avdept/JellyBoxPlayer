@@ -175,6 +175,27 @@ class CompanionImportNotifier extends StateNotifier<CompanionImportState> {
 
   void cancel(int batchId) => _cancels[batchId]?.cancel();
 
+  void clearFinished() {
+    bool finished(UploadBatch b) => switch (b.status) {
+      UploadBatchStatus.failed || UploadBatchStatus.cancelled => true,
+      UploadBatchStatus.started => state.jobFor(b)?.finished ?? true,
+      _ => false,
+    };
+    final gone = state.batches.where(finished).toList();
+    if (gone.isEmpty) return;
+    final jobs = {...state.jobs};
+    for (final b in gone) {
+      jobs.remove(b.jobId);
+    }
+    state = state.copyWith(
+      batches: [
+        for (final b in state.batches)
+          if (!finished(b)) b,
+      ],
+      jobs: jobs,
+    );
+  }
+
   Future<void> dismiss(UploadBatch batch) async {
     cancel(batch.id);
     final job = state.jobFor(batch);
