@@ -34,6 +34,7 @@ import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/tv/widgets/tv_design_scale.dart';
 import 'package:jplayer/src/presentation/widgets/back_input.dart';
+import 'package:jplayer/src/presentation/widgets/companion_drop_target.dart';
 import 'package:jplayer/src/presentation/widgets/keep_screen_awake.dart';
 import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
 import 'package:jplayer/src/presentation/widgets/playback_keyboard_shortcuts.dart';
@@ -540,7 +541,12 @@ class _AppState extends ConsumerState<App>
             buttons: TvMode.isTv
                 ? BackInput.tvButtons
                 : BackInput.desktopButtons,
-            child: content,
+            child: TvMode.isTv
+                ? content
+                : CompanionDropTarget(
+                    dialogContext: () => _rootNavigatorKey.currentContext,
+                    child: content,
+                  ),
           ),
           _ => content,
         };

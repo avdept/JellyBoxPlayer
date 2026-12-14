@@ -29,7 +29,7 @@ enum SettingsSection {
     home => 'Rows and pins on the home page',
     interface => 'Start page, browse lists, colours',
     player => mobile ? 'Landscape player and lyrics' : 'Studio Mode and lyrics',
-    integrations => 'Scrobbling, artwork, Lidarr',
+    integrations => 'Scrobbling, artwork, Lidarr, Companion',
     support => 'Email, app log, Discord, GitHub',
     about => 'Privacy, changelog, version',
   };

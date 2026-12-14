@@ -1,3 +1,5 @@
+import 'dart:io';
+
 /// Limit for building a mobile or tablet UI
 const int kTabletBreakpoint = 600;
 
@@ -13,6 +15,16 @@ const bool kDirectDownloadBuild = bool.fromEnvironment(
 );
 
 const bool kSideloadBuild = bool.fromEnvironment('JELLYBOX_SIDELOAD');
+
+final List<String> updatifyAudiences = [
+  if (Platform.isAndroid && kSideloadBuild) 'android-apk',
+  if (Platform.isAndroid && !kSideloadBuild) 'android-google-play',
+  if (Platform.isIOS) 'ios',
+  if (Platform.isMacOS && kDirectDownloadBuild) 'macos-dmg',
+  if (Platform.isMacOS && !kDirectDownloadBuild) 'macos',
+  if (Platform.isWindows) 'windows',
+  if (Platform.isLinux) 'linux',
+];
 
 const String discordApplicationId = '1547587702344388712';
 

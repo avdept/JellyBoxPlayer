@@ -24,7 +24,9 @@ class Telemetry {
   static const _platformChannel = MethodChannel('jellybox/platform');
 
   static bool _optedOut = false;
+  static bool _started = false;
   static String? _userAgent;
+  static String? _version;
   static ServerType? _serverType;
   static ServerType? _reportedServerType;
 
@@ -37,6 +39,7 @@ class Telemetry {
     required bool optedOut,
     required FutureOr<void> Function() appRunner,
   }) async {
+    _started = true;
     _optedOut = optedOut;
 
     if (optedOut) {
@@ -80,7 +83,7 @@ class Telemetry {
   }
 
   static void track(String event, {Map<String, String> props = const {}}) {
-    if (_optedOut) return;
+    if (_optedOut || !_started) return;
     unawaited(_sendEvent(event, props: props));
   }
 
@@ -132,6 +135,7 @@ class Telemetry {
   static Map<String, String> get _baseProps => {
     'os': Platform.operatingSystem,
     'platform': _platform,
+    'version': ?_version,
   };
 
   static Future<void> _sendLaunchEvents() async {
@@ -148,6 +152,7 @@ class Telemetry {
     if (kIsWeb) return null;
     try {
       final version = (await PackageInfo.fromPlatform()).version;
+      _version = version;
       final app = 'JellyBox/$version';
       if (Platform.isAndroid) {
         final info = await _platformChannel.invokeMapMethod<String, String>(
