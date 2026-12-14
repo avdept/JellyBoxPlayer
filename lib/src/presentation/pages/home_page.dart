@@ -354,6 +354,9 @@ class _HomePageState extends ConsumerState<HomePage> {
         bottom: 30,
       ),
       slivers: [
+        SliverToBoxAdapter(
+          child: SeasonalGreeting(horizontalPadding: _horizontalPadding),
+        ),
         if (isOffline)
           SliverToBoxAdapter(
             child: Padding(
@@ -370,6 +373,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           SliverToBoxAdapter(
             child: ItemCarousel(
               title: 'Recently added',
+              santaHat: true,
               items: ref.watch(recentlyAddedAlbumsProvider),
               device: _device,
               horizontalPadding: _horizontalPadding,

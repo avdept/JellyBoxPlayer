@@ -13,6 +13,7 @@ import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/studio_stage_layout.dart';
 import 'package:jplayer/src/presentation/widgets/animated_cover_video.dart';
 import 'package:jplayer/src/presentation/widgets/aurora_background.dart';
@@ -24,6 +25,7 @@ import 'package:jplayer/src/presentation/widgets/lyrics_overlay.dart';
 import 'package:jplayer/src/presentation/widgets/play_pause_button.dart';
 import 'package:jplayer/src/presentation/widgets/position_labels.dart';
 import 'package:jplayer/src/presentation/widgets/position_slider.dart';
+import 'package:jplayer/src/presentation/widgets/snowfall.dart';
 import 'package:jplayer/src/presentation/widgets/studio_clock.dart';
 import 'package:jplayer/src/core/shaders/shaders.dart';
 import 'package:jplayer/src/core/window/window_fit.dart';
@@ -269,192 +271,200 @@ class _StudioModeViewState extends ConsumerState<_StudioModeView> {
       settingProvider(AppSetting.studioModeCoverOverVideo),
     );
     final placement = ref.watch(studioLyricsPlacementProvider);
-    return Material(
-      type: MaterialType.transparency,
-      child: Focus(
-        autofocus: true,
-        child: MouseRegion(
-          onHover: (event) {
-            _pointer.value = event.localPosition;
-            _pokeControls();
-          },
-          onExit: (_) => _pointer.value = null,
-          cursor: _controlsVisible
-              ? MouseCursor.defer
-              : SystemMouseCursors.none,
-          child: Listener(
-            behavior: HitTestBehavior.translucent,
-            onPointerDown: _onPointerDown,
-            onPointerMove: (event) {
-              _pointer.value = event.localPosition;
-              _pokeControls();
-            },
-            onPointerUp: _onPointerUp,
-            onPointerCancel: _onPointerCancel,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                const ColoredBox(color: Colors.black),
-                if (supportsKeepScreenOn) const KeepScreenAwake(),
-                switch (ref.watch(studioBackgroundProvider)) {
-                  StudioBackground.fluid => FluidBackground(
-                    animate: ref.watch(animationSpeedProvider).isAnimated,
-                    pointer: _pointer,
-                  ),
-                  StudioBackground.aurora => AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 800),
-                    child: KeyedSubtree(
-                      key: ValueKey(_displayedSongId),
-                      child: _animatedBackground(),
-                    ),
-                  ),
+    return Theme(
+      data: Themes.dark(Theme.of(context)),
+      child: SnowScene(
+        child: Material(
+          type: MaterialType.transparency,
+          child: Focus(
+            autofocus: true,
+            child: MouseRegion(
+              onHover: (event) {
+                _pointer.value = event.localPosition;
+                _pokeControls();
+              },
+              onExit: (_) => _pointer.value = null,
+              cursor: _controlsVisible
+                  ? MouseCursor.defer
+                  : SystemMouseCursors.none,
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: _onPointerDown,
+                onPointerMove: (event) {
+                  _pointer.value = event.localPosition;
+                  _pokeControls();
                 },
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 800),
-                  child: motionCover == null
-                      ? const SizedBox.expand(key: ValueKey(false))
-                      : KeyedSubtree(
-                          key: const ValueKey(true),
-                          child: _motionBackground(
-                            motionCover,
-                            active: videoShown,
-                          ),
+                onPointerUp: _onPointerUp,
+                onPointerCancel: _onPointerCancel,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const ColoredBox(color: Colors.black),
+                    if (supportsKeepScreenOn) const KeepScreenAwake(),
+                    switch (ref.watch(studioBackgroundProvider)) {
+                      StudioBackground.fluid => FluidBackground(
+                        animate: ref.watch(animationSpeedProvider).isAnimated,
+                        pointer: _pointer,
+                      ),
+                      StudioBackground.aurora => AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 800),
+                        child: KeyedSubtree(
+                          key: ValueKey(_displayedSongId),
+                          child: _animatedBackground(),
                         ),
-                ),
-                if (foundCover != null)
-                  LiveCoverMenuRegion(
-                    url: foundCover,
-                    child: const SizedBox.expand(),
-                  ),
-                RepaintBoundary(
-                  child: SafeArea(
-                    child: placement == StudioLyricsPlacement.separate
-                        ? FlipPanel(
-                            side: ref.watch(studioModeLyricsProvider)
-                                ? FlipSide.left
-                                : FlipSide.front,
-                            front: _stageFace(
-                              videoShown: videoShown,
-                              coverOverVideo: coverOverVideo,
-                              lyricsShown: false,
+                      ),
+                    },
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 800),
+                      child: motionCover == null
+                          ? const SizedBox.expand(key: ValueKey(false))
+                          : KeyedSubtree(
+                              key: const ValueKey(true),
+                              child: _motionBackground(
+                                motionCover,
+                                active: videoShown,
+                              ),
                             ),
-                            left: _lyricsFace(),
-                          )
-                        : LayoutBuilder(
-                            builder: (context, constraints) {
-                              final lyricsShown = ref.watch(
-                                studioModeLyricsProvider,
-                              );
-                              if (lyricsShown) _lyricsMounted = true;
-                              final onLeft =
-                                  placement == StudioLyricsPlacement.left;
-                              final lyricsWidth = constraints.maxWidth / 2;
-                              return Stack(
-                                children: [
-                                  AnimatedPositioned(
-                                    duration: _splitDuration,
-                                    curve: _splitCurve,
-                                    top: 0,
-                                    bottom: 0,
-                                    left: lyricsShown && onLeft
-                                        ? lyricsWidth
-                                        : 0,
-                                    width: lyricsShown
-                                        ? constraints.maxWidth - lyricsWidth
-                                        : constraints.maxWidth,
-                                    child: _stageFace(
-                                      videoShown: videoShown,
-                                      coverOverVideo: coverOverVideo,
-                                      lyricsShown: lyricsShown,
-                                    ),
-                                  ),
-                                  AnimatedPositioned(
-                                    duration: _splitDuration,
-                                    curve: _splitCurve,
-                                    top: 0,
-                                    bottom: 0,
-                                    left: onLeft
-                                        ? (lyricsShown ? 0 : -lyricsWidth)
-                                        : (lyricsShown
-                                              ? constraints.maxWidth -
-                                                    lyricsWidth
-                                              : constraints.maxWidth),
-                                    width: lyricsWidth,
-                                    onEnd: () {
-                                      if (!ref.read(
-                                            studioModeLyricsProvider,
-                                          ) &&
-                                          mounted) {
-                                        setState(
-                                          () => _lyricsMounted = false,
-                                        );
-                                      }
-                                    },
-                                    child: AnimatedOpacity(
-                                      opacity: lyricsShown ? 1 : 0,
-                                      duration: _splitDuration,
-                                      child: _lyricsMounted
-                                          ? _lyricsFace(
-                                              scrimFrom: onLeft
-                                                  ? Alignment.centerRight
-                                                  : Alignment.centerLeft,
-                                            )
-                                          : const SizedBox.shrink(),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                  ),
-                ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: WindowDragStrip(
-                    onDragStart: () => _activePointers = 0,
-                  ),
-                ),
-                Positioned(
-                  top: 16,
-                  right: 16,
-                  child: _fadeWithControls(
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (_hasTuning) ...[
-                          HoverIconButton(
-                            onPressed: _toggleTuning,
-                            color: Colors.white,
-                            iconSize: 24,
-                            tooltip: 'Flow tuning',
-                            isSelected: ref.watch(studioTuningPanelProvider),
-                            icon: const Icon(Icons.tune),
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        _lyricsButton(),
-                        const SizedBox(width: 4),
-                        HoverIconButton(
-                          onPressed: _close,
-                          color: Colors.white,
-                          iconSize: 24,
-                          tooltip: 'Exit studio mode',
-                          icon: const Icon(Icons.fullscreen_exit),
-                        ),
-                      ],
                     ),
-                  ),
+                    const SnowfallLayer(),
+                    if (foundCover != null)
+                      LiveCoverMenuRegion(
+                        url: foundCover,
+                        child: const SizedBox.expand(),
+                      ),
+                    RepaintBoundary(
+                      child: SafeArea(
+                        child: placement == StudioLyricsPlacement.separate
+                            ? FlipPanel(
+                                side: ref.watch(studioModeLyricsProvider)
+                                    ? FlipSide.left
+                                    : FlipSide.front,
+                                front: _stageFace(
+                                  videoShown: videoShown,
+                                  coverOverVideo: coverOverVideo,
+                                  lyricsShown: false,
+                                ),
+                                left: _lyricsFace(),
+                              )
+                            : LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final lyricsShown = ref.watch(
+                                    studioModeLyricsProvider,
+                                  );
+                                  if (lyricsShown) _lyricsMounted = true;
+                                  final onLeft =
+                                      placement == StudioLyricsPlacement.left;
+                                  final lyricsWidth = constraints.maxWidth / 2;
+                                  return Stack(
+                                    children: [
+                                      AnimatedPositioned(
+                                        duration: _splitDuration,
+                                        curve: _splitCurve,
+                                        top: 0,
+                                        bottom: 0,
+                                        left: lyricsShown && onLeft
+                                            ? lyricsWidth
+                                            : 0,
+                                        width: lyricsShown
+                                            ? constraints.maxWidth - lyricsWidth
+                                            : constraints.maxWidth,
+                                        child: _stageFace(
+                                          videoShown: videoShown,
+                                          coverOverVideo: coverOverVideo,
+                                          lyricsShown: lyricsShown,
+                                        ),
+                                      ),
+                                      AnimatedPositioned(
+                                        duration: _splitDuration,
+                                        curve: _splitCurve,
+                                        top: 0,
+                                        bottom: 0,
+                                        left: onLeft
+                                            ? (lyricsShown ? 0 : -lyricsWidth)
+                                            : (lyricsShown
+                                                  ? constraints.maxWidth -
+                                                        lyricsWidth
+                                                  : constraints.maxWidth),
+                                        width: lyricsWidth,
+                                        onEnd: () {
+                                          if (!ref.read(
+                                                studioModeLyricsProvider,
+                                              ) &&
+                                              mounted) {
+                                            setState(
+                                              () => _lyricsMounted = false,
+                                            );
+                                          }
+                                        },
+                                        child: AnimatedOpacity(
+                                          opacity: lyricsShown ? 1 : 0,
+                                          duration: _splitDuration,
+                                          child: _lyricsMounted
+                                              ? _lyricsFace(
+                                                  scrimFrom: onLeft
+                                                      ? Alignment.centerRight
+                                                      : Alignment.centerLeft,
+                                                )
+                                              : const SizedBox.shrink(),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: WindowDragStrip(
+                        onDragStart: () => _activePointers = 0,
+                      ),
+                    ),
+                    Positioned(
+                      top: 16,
+                      right: 16,
+                      child: _fadeWithControls(
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_hasTuning) ...[
+                              HoverIconButton(
+                                onPressed: _toggleTuning,
+                                color: Colors.white,
+                                iconSize: 24,
+                                tooltip: 'Flow tuning',
+                                isSelected: ref.watch(
+                                  studioTuningPanelProvider,
+                                ),
+                                icon: const Icon(Icons.tune),
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            _lyricsButton(),
+                            const SizedBox(width: 4),
+                            HoverIconButton(
+                              onPressed: _close,
+                              color: Colors.white,
+                              iconSize: 24,
+                              tooltip: 'Exit studio mode',
+                              icon: const Icon(Icons.fullscreen_exit),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (_tunableShader case final shader?
+                        when ref.watch(studioTuningPanelProvider))
+                      Positioned(
+                        top: 48,
+                        left: 16,
+                        child: StudioTuningPanel(shader: shader),
+                      ),
+                  ],
                 ),
-                if (_tunableShader case final shader?
-                    when ref.watch(studioTuningPanelProvider))
-                  Positioned(
-                    top: 48,
-                    left: 16,
-                    child: StudioTuningPanel(shader: shader),
-                  ),
-              ],
+              ),
             ),
           ),
         ),
@@ -672,7 +682,7 @@ class _StudioModeViewState extends ConsumerState<_StudioModeView> {
   );
 
   Widget _controls() {
-    final artworkScheme = ref.watch(artworkSchemeProvider).valueOrNull;
+    final artworkScheme = ref.watch(darkArtworkSchemeProvider).valueOrNull;
     return Theme(
       data: Theme.of(context).copyWith(colorScheme: artworkScheme),
       child: _controlsColumn(),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/presentation/widgets/hover_zoom.dart';
+import 'package:jplayer/src/presentation/widgets/snow_surface.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 
 class HoverIconButton extends ConsumerWidget {
@@ -45,25 +46,27 @@ class HoverIconButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final accent = ref.watch(accentColorProvider);
     final hover = hoverColor ?? (mutedHover ? muted(accent) : accent);
-    return HoverZoom(
-      enabled: onPressed != null,
-      builder: (context, hovered) => IconButton(
-        onPressed: onPressed,
-        icon: icon,
-        selectedIcon: selectedIcon,
-        isSelected: isSelected,
-        tooltip: tooltip,
-        iconSize: iconSize ?? 20,
-        style: ButtonStyle(
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-          foregroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.disabled)) return disabledColor;
-            if (states.contains(WidgetState.selected)) {
-              return selectedColor ?? accent;
-            }
-            return hovered ? hover : color;
-          }),
-        ).merge(style),
+    return SnowSurface(
+      child: HoverZoom(
+        enabled: onPressed != null,
+        builder: (context, hovered) => IconButton(
+          onPressed: onPressed,
+          icon: icon,
+          selectedIcon: selectedIcon,
+          isSelected: isSelected,
+          tooltip: tooltip,
+          iconSize: iconSize ?? 20,
+          style: ButtonStyle(
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+            foregroundColor: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.disabled)) return disabledColor;
+              if (states.contains(WidgetState.selected)) {
+                return selectedColor ?? accent;
+              }
+              return hovered ? hover : color;
+            }),
+          ).merge(style),
+        ),
       ),
     );
   }

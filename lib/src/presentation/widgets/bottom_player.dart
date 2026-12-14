@@ -85,38 +85,54 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                   final currentSong = ref.watch(barMediaItemProvider);
                   final lyricsExpanded =
                       _isMobile && ref.watch(lyricsShownProvider);
-                  return Column(
-                    mainAxisSize: MainAxisSize.max,
-                    children: [
-                      _sheetHeader(context),
-                      Expanded(
-                        child: ValueListenableBuilder<bool>(
-                          valueListenable: _queueShown,
-                          builder: (context, showQueue, _) => FlipPanel(
-                            side: showQueue ? FlipSide.right : FlipSide.front,
-                            front: Column(
-                              children: [
-                                Expanded(child: _artworkArea()),
-                                AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 250),
-                                  transitionBuilder: (child, animation) =>
-                                      SizeTransition(
-                                        sizeFactor: animation,
-                                        axisAlignment: -1,
-                                        child: child,
+                  return SnowScene(
+                    child: Stack(
+                      children: [
+                        const Positioned.fill(child: SnowfallLayer()),
+                        Column(
+                          mainAxisSize: MainAxisSize.max,
+                          children: [
+                            _sheetHeader(context),
+                            Expanded(
+                              child: ValueListenableBuilder<bool>(
+                                valueListenable: _queueShown,
+                                builder: (context, showQueue, _) => FlipPanel(
+                                  side: showQueue
+                                      ? FlipSide.right
+                                      : FlipSide.front,
+                                  front: Column(
+                                    children: [
+                                      Expanded(child: _artworkArea()),
+                                      AnimatedSwitcher(
+                                        duration: const Duration(
+                                          milliseconds: 250,
+                                        ),
+                                        transitionBuilder: (child, animation) =>
+                                            SizeTransition(
+                                              sizeFactor: animation,
+                                              axisAlignment: -1,
+                                              child: child,
+                                            ),
+                                        child: lyricsExpanded
+                                            ? const SizedBox(
+                                                width: double.infinity,
+                                              )
+                                            : _sheetDetails(
+                                                context,
+                                                currentSong,
+                                              ),
                                       ),
-                                  child: lyricsExpanded
-                                      ? const SizedBox(width: double.infinity)
-                                      : _sheetDetails(context, currentSong),
+                                    ],
+                                  ),
+                                  right: const NowPlayingQueueView(),
                                 ),
-                              ],
+                              ),
                             ),
-                            right: const NowPlayingQueueView(),
-                          ),
+                            _extraControls(),
+                          ],
                         ),
-                      ),
-                      _extraControls(),
-                    ],
+                      ],
+                    ),
                   );
                 },
               ),

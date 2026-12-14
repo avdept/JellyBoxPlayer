@@ -11,6 +11,7 @@ import 'package:jplayer/src/presentation/widgets/album_view.dart';
 import 'package:jplayer/src/presentation/widgets/clickable_widget.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/horizontal_scroll_region.dart';
+import 'package:jplayer/src/presentation/widgets/santa_hat.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/presentation/widgets/vinyl_pull_to_refresh.dart';
 
@@ -28,6 +29,7 @@ class ItemCarousel extends StatelessWidget {
     this.trailing,
     this.coverBuilder,
     this.horizontalPadding = 0,
+    this.santaHat = false,
     super.key,
   });
 
@@ -44,6 +46,7 @@ class ItemCarousel extends StatelessWidget {
   final Widget? trailing;
   final Widget? Function(LibraryItem)? coverBuilder;
   final double horizontalPadding;
+  final bool santaHat;
 
   @override
   Widget build(BuildContext context) {
@@ -98,14 +101,23 @@ class ItemCarousel extends StatelessWidget {
   }
 
   Widget _title(ThemeData theme) {
-    final text = Text(
+    final fontSize = device.isMobile ? 20.0 : 24.0;
+    final plain = Text(
       title,
       style: TextStyle(
-        fontSize: device.isMobile ? 20 : 24,
+        fontSize: fontSize,
         fontWeight: FontWeight.w600,
         color: theme.colorScheme.onPrimary,
       ),
     );
+    final text = santaHat
+        ? SeasonalHat(
+            hatWidth: fontSize * 1.3,
+            top: -fontSize * 0.75 + 10,
+            right: -fontSize * 0.8,
+            child: plain,
+          )
+        : plain;
     if (onTitleTap == null) return text;
 
     return Align(

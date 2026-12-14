@@ -6,9 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
+import 'package:jplayer/src/domain/providers/seasonal_effects_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/smooth_position.dart';
+import 'package:jplayer/src/presentation/widgets/snow_surface.dart';
+import 'package:jplayer/src/presentation/widgets/snowman.dart';
 
 class PositionSlider extends ConsumerStatefulWidget {
   const PositionSlider({super.key}) : _followsBar = false;
@@ -28,6 +31,9 @@ class _PositionSliderState extends ConsumerState<PositionSlider> {
 
   @override
   Widget build(BuildContext context) {
+    final snowman = ref.watch(
+      seasonalEffectProvider(SeasonalEffect.snowman),
+    );
     if (widget._followsBar) {
       final progress = ref.watch(barProgressProvider);
       return Offstage(
@@ -37,6 +43,7 @@ class _PositionSliderState extends ConsumerState<PositionSlider> {
           position: progress.position,
           bufferedPosition: progress.buffered,
           playing: ref.watch(barPlayingProvider),
+          snowman: snowman,
           onChangeEnd: ref.read(barControlsProvider).seek,
         ),
       );
@@ -55,6 +62,7 @@ class _PositionSliderState extends ConsumerState<PositionSlider> {
             : Duration.zero,
         bufferedPosition: playbackState.cacheProgress,
         playing: playbackState.status == PlaybackStatus.playing,
+        snowman: snowman,
         onChangeEnd: (value) => ref.read(playbackProvider.notifier).seek(value),
       ),
     );
@@ -105,6 +113,7 @@ class SeekBar extends StatefulWidget {
     required this.bufferedPosition,
     super.key,
     this.playing = false,
+    this.snowman = false,
     this.onChanged,
     this.onChangeEnd,
   });
@@ -112,6 +121,7 @@ class SeekBar extends StatefulWidget {
   final Duration position;
   final Duration bufferedPosition;
   final bool playing;
+  final bool snowman;
   final ValueChanged<Duration>? onChanged;
   final ValueChanged<Duration>? onChangeEnd;
 
@@ -121,9 +131,12 @@ class SeekBar extends StatefulWidget {
 
 class SeekBarState extends State<SeekBar> {
   static const _hoverThumbRadius = 8.0;
+  static const _snowmanSize = 28.0;
 
   double? _dragValue;
   double? _hoverX;
+  double _thumbFraction = 0;
+  double _width = 0;
   late SliderThemeData _sliderThemeData;
   final _hoverTooltip = OverlayPortalController();
   final _hoverLink = LayerLink();
@@ -135,6 +148,13 @@ class SeekBarState extends State<SeekBar> {
     _sliderThemeData = SliderTheme.of(context).copyWith(
       trackHeight: 2,
     );
+  }
+
+  double _trackThumb(double width, double value) {
+    final total = widget.duration.inMilliseconds;
+    _width = width;
+    _thumbFraction = total <= 0 ? 0 : (value / total).clamp(0.0, 1.0);
+    return value;
   }
 
   double get _trackInset {
@@ -156,8 +176,28 @@ class SeekBarState extends State<SeekBar> {
     if (_hoverTooltip.isShowing) _hoverTooltip.hide();
   }
 
+  Rect _snowTrack(Size size) => Rect.fromLTWH(
+    _trackInset,
+    size.height / 2 - 1,
+    max(0, size.width - _trackInset * 2),
+    2,
+  );
+
+  double? _thumbX() => _width <= 0
+      ? null
+      : _trackInset + _thumbFraction * max(0, _width - _trackInset * 2);
+
   @override
   Widget build(BuildContext context) {
+    return SnowSurface(
+      area: _snowTrack,
+      catchScale: 2,
+      touchable: false,
+      child: _bar(),
+    );
+  }
+
+  Widget _bar() {
     return MouseRegion(
       onHover: _onHover,
       onExit: _onExit,
@@ -199,36 +239,45 @@ class SeekBarState extends State<SeekBar> {
             SliderTheme(
               data: _sliderThemeData.copyWith(
                 inactiveTrackColor: Colors.transparent,
-                thumbShape: const RoundSliderThumbShape(
-                  enabledThumbRadius: _hoverThumbRadius,
-                ),
+                thumbShape: widget.snowman
+                    ? SliderComponentShape.noThumb
+                    : const RoundSliderThumbShape(
+                        enabledThumbRadius: _hoverThumbRadius,
+                      ),
               ),
               child: SmoothPosition(
                 position: widget.position,
                 duration: widget.duration,
                 playing: widget.playing && _dragValue == null,
-                builder: (context, position) => Slider(
-                  max: widget.duration.inMilliseconds.toDouble(),
-                  value: min(
-                    _dragValue ?? position.inMicroseconds / 1000,
-                    widget.duration.inMilliseconds.toDouble(),
+                builder: (context, position) => _withSnowman(
+                  Slider(
+                    max: widget.duration.inMilliseconds.toDouble(),
+                    value: _trackThumb(
+                      constraints.maxWidth,
+                      min(
+                        _dragValue ?? position.inMicroseconds / 1000,
+                        widget.duration.inMilliseconds.toDouble(),
+                      ),
+                    ),
+                    onChanged: (value) {
+                      setState(() {
+                        _dragValue = value;
+                      });
+                      if (widget.onChanged != null) {
+                        widget.onChanged!(
+                          Duration(milliseconds: value.round()),
+                        );
+                      }
+                    },
+                    onChangeEnd: (value) {
+                      if (widget.onChangeEnd != null) {
+                        widget.onChangeEnd!(
+                          Duration(milliseconds: value.round()),
+                        );
+                      }
+                      setState(() => _dragValue = null);
+                    },
                   ),
-                  onChanged: (value) {
-                    setState(() {
-                      _dragValue = value;
-                    });
-                    if (widget.onChanged != null) {
-                      widget.onChanged!(Duration(milliseconds: value.round()));
-                    }
-                  },
-                  onChangeEnd: (value) {
-                    if (widget.onChangeEnd != null) {
-                      widget.onChangeEnd!(
-                        Duration(milliseconds: value.round()),
-                      );
-                    }
-                    setState(() => _dragValue = null);
-                  },
                 ),
               ),
             ),
@@ -236,6 +285,33 @@ class SeekBarState extends State<SeekBar> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _withSnowman(Widget slider) {
+    if (!widget.snowman) return slider;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        slider,
+        Positioned(
+          left: (_thumbX() ?? 0) - _snowmanSize / 2,
+          width: _snowmanSize,
+          top: 0,
+          bottom: 0,
+          child: IgnorePointer(
+            child: Center(
+              child: Transform.translate(
+                offset: const Offset(
+                  0,
+                  (0.5 - Snowman.baseLine) * _snowmanSize,
+                ),
+                child: const Snowman(size: _snowmanSize),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
