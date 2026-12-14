@@ -311,4 +311,51 @@ void main() {
     expect(fake.deletedJobs, isEmpty);
     expect(container.read(companionImportProvider).isEmpty, isTrue);
   });
+
+  test(
+    'reopening the import list drops finished uploads and keeps open ones',
+    () async {
+      final container = await paired();
+      final imports = container.read(companionImportProvider.notifier);
+      final data = Uint8List.fromList([1, 2, 3]);
+      await imports.send([
+        UploadItem(
+          relativePath: 'Album/01.flac',
+          length: data.length,
+          read: (s, e) => Stream.value(data.sublist(s, e)),
+        ),
+      ], title: 'Album');
+      await fake.sendEvent('job', FakeCompanion.job('j1'));
+      await until(
+        () =>
+            container
+                .read(companionImportProvider)
+                .jobs['j1']
+                ?.albums
+                .isNotEmpty ??
+            false,
+      );
+
+      imports.clearFinished();
+      expect(container.read(companionImportProvider).batches, hasLength(1));
+
+      await fake.sendEvent(
+        'job',
+        FakeCompanion.job(
+          'j1',
+          state: 'done',
+          albumState: 'done',
+          updatedAt: '2026-12-14T10:05:00Z',
+        ),
+      );
+      await until(
+        () =>
+            container.read(companionImportProvider).jobs['j1']?.finished ??
+            false,
+      );
+
+      imports.clearFinished();
+      expect(container.read(companionImportProvider).isEmpty, isTrue);
+    },
+  );
 }
