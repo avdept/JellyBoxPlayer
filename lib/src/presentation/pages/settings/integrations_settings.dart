@@ -15,6 +15,9 @@ class IntegrationsSettings extends ConsumerWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 4,
     children: [
+      const SettingsGroupHeader('JellyBox Companion'),
+      const CompanionIntro(),
+      const CompanionSettings(),
       const SettingsGroupHeader('ListenBrainz'),
       const ListenBrainzSettings(),
       const SettingsGroupHeader('Last.fm'),

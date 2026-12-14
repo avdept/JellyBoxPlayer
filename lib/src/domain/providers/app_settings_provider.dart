@@ -142,6 +142,7 @@ enum AppSetting {
   ),
   lidarrSearchOnAdd('lidarr_search_on_add', defaultValue: true),
   lidarrHideAddButton('lidarr_hide_add_button'),
+  companionUrl('companion_url', defaultValue: ''),
   lidarrMonitorArtistConfirmed(
     'lidarr_monitor_artist_confirmed',
   ),
