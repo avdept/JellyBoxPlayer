@@ -7,6 +7,7 @@ import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 
 const tvContextMenuEntries = <ContextMenuEntry>{
   ContextMenuEntry.play,
+  ContextMenuEntry.finishedListening,
   ContextMenuEntry.playNext,
   ContextMenuEntry.addToQueue,
   ContextMenuEntry.like,
@@ -19,6 +20,7 @@ Future<void> showTvItemOptions(
   LibraryItem item, {
   required ContextMenuScope scope,
   Future<void> Function(LibraryItem item)? onLike,
+  bool finishedListening = false,
 }) async {
   final actions = contextMenuActions(
     context,
@@ -26,6 +28,7 @@ Future<void> showTvItemOptions(
     item,
     scope: scope,
     onLike: onLike,
+    finishedListening: finishedListening,
   ).where((a) => tvContextMenuEntries.contains(a.entry) && a.run != null);
   if (actions.isEmpty) return;
 

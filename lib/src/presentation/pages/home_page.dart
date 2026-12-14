@@ -84,6 +84,17 @@ class _HomePageState extends ConsumerState<HomePage> {
   List<ContextMenuAction> _setOptions(BuildContext context, LibraryItem item) =>
       contextMenuActions(context, ref, item, scope: ContextMenuScope.browse);
 
+  List<ContextMenuAction> _jumpBackInOptions(
+    BuildContext context,
+    LibraryItem item,
+  ) => contextMenuActions(
+    context,
+    ref,
+    item,
+    scope: ContextMenuScope.browse,
+    finishedListening: true,
+  );
+
   void _onAlbumTap(LibraryItem album) {
     context.pushNamed(
       branchAwareName(context, Routes.album),
@@ -424,7 +435,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 onItemTap: _onResumeItemTap,
                 onPlayPressed: _onResume,
                 coverBuilder: _instantMixCover,
-                optionsBuilder: _setOptions,
+                optionsBuilder: _jumpBackInOptions,
               ),
             ),
           if (!ref.watch(settingProvider(AppSetting.recentlyPlayedHidden)))
