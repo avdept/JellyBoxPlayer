@@ -20,9 +20,11 @@ import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cast_devices_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/output_route_provider.dart';
+import 'package:jplayer/src/domain/providers/saved_renderers_provider.dart';
 import 'package:jplayer/src/domain/providers/speaker_groups_provider.dart';
 import 'package:jplayer/src/domain/providers/upnp_renderers_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/add_renderer_form.dart';
 import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
 import 'package:jplayer/src/presentation/widgets/anchored_dropdown.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
@@ -437,6 +439,28 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
   void _leave(UpnpRenderer renderer) =>
       unawaited(ref.read(speakerGroupsProvider.notifier).leave(renderer.id));
 
+  void _addByAddress() {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    widget.onDone();
+    unawaited(addRendererByAddress(navigator.context));
+  }
+
+  void _forget(String udn) {
+    ref.read(savedRenderersProvider.notifier).remove(udn);
+    ref.read(upnpRenderersProvider.notifier).forget(udn);
+  }
+
+  bool get _manualDevices =>
+      ref.watch(settingProvider(AppSetting.manualDlnaDevices));
+
+  Widget? _forgetAction(UpnpRenderer renderer, {required bool selected}) {
+    if (selected || !_manualDevices) return null;
+    if (!ref.watch(savedRenderersProvider).any((s) => s.udn == renderer.id)) {
+      return null;
+    }
+    return _ForgetAction(onPressed: () => _forget(renderer.id));
+  }
+
   void _rescan() {
     _cast?.refresh();
     unawaited(ref.read(upnpRenderersProvider.notifier).refresh());
@@ -481,6 +505,12 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
     final onThisDevice =
         active.kind == PlaybackTargetKind.local && elsewhere == null;
     final route = onThisDevice ? ref.watch(externalOutputRouteProvider) : null;
+    final unreached = _manualDevices
+        ? [
+            for (final saved in ref.watch(savedRenderersProvider))
+              if (!discovery.renderers.any((r) => r.id == saved.udn)) saved,
+          ]
+        : const <SavedRenderer>[];
 
     final list = SingleChildScrollView(
       child: Column(
@@ -587,9 +617,22 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
               ),
               if (elsewhere == null && active.id == renderer.id) _volume,
             ],
+          for (final saved in unreached)
+            _TargetTile(
+              icon: Icons.speaker,
+              badge: _dlnaBadge,
+              title: saved.name,
+              subtitle: discovery.scanning
+                  ? 'Looking for it at ${saved.host}…'
+                  : 'Not reachable at ${saved.host}',
+              selected: false,
+              action: _ForgetAction(onPressed: () => _forget(saved.udn)),
+              onTap: null,
+            ),
           if (renderers.isEmpty &&
               cast.devices.isEmpty &&
               conductor.targets.isEmpty &&
+              unreached.isEmpty &&
               !scanning)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -599,6 +642,13 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
                     : 'No DLNA devices found on this network.',
                 style: theme.textTheme.bodySmall,
               ),
+            ),
+          if (_manualDevices)
+            _TargetTile(
+              icon: Icons.add,
+              title: 'Add DLNA device by address',
+              selected: false,
+              onTap: _addByAddress,
             ),
           if (NativeRoutePicker.isSupported) ...[
             Builder(
@@ -777,6 +827,8 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
       action = _GroupAction.join(onPressed: () => _join(renderer));
     } else if (!busy && isActive && !selected) {
       action = _GroupAction.leave(onPressed: () => _leave(renderer));
+    } else if (!busy && !isActive) {
+      action = _forgetAction(renderer, selected: selected);
     }
 
     final subtitle = cluster.members.length > 1 || !isCoordinator
@@ -818,6 +870,7 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
       subtitle: blocked ?? _dlnaSubtitle(renderer, sharedNames),
       selected: selected,
       busy: _connecting == renderer.id,
+      action: _forgetAction(renderer, selected: selected),
       onTap: blocked == null && _connecting == null
           ? () => _selectRenderer(renderer)
           : null,
@@ -999,6 +1052,21 @@ class _GroupAction extends StatelessWidget {
     iconSize: 20,
     color: Theme.of(context).colorScheme.onSurface,
     icon: Icon(icon),
+  );
+}
+
+class _ForgetAction extends StatelessWidget {
+  const _ForgetAction({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => HoverIconButton(
+    onPressed: onPressed,
+    tooltip: 'Remove device',
+    iconSize: 20,
+    color: Theme.of(context).colorScheme.onSurface,
+    icon: const Icon(Icons.delete_outline_rounded),
   );
 }
 

@@ -17,13 +17,13 @@ enum SettingsSection {
   final String title;
   final IconData icon;
 
-  static List<SettingsSection> get visible => [
-    for (final section in values)
-      if (section != general || CloseBehavior.supported) section,
-  ];
+  static List<SettingsSection> get visible => values;
 
   String summary({required bool mobile}) => switch (this) {
-    general => 'Closing the window',
+    general =>
+      CloseBehavior.supported
+          ? 'Closing the window, DLNA devices'
+          : 'DLNA devices',
     servers => 'Accounts and addresses',
     connection => 'Jellybox Link, streaming quality, cache, downloads',
     home => 'Rows and pins on the home page',

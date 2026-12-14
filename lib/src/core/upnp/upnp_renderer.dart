@@ -57,7 +57,9 @@ class UpnpControlPoint {
     SsdpDiscovery? discovery,
     UpnpSoapClient? soap,
     Diagnostics diagnostics = const Diagnostics(),
-  }) : _dio =
+    List<DescriptionCandidate> descriptionCandidates = commonDescriptions,
+  }) : _candidates = descriptionCandidates,
+       _dio =
            dio ??
            Dio(BaseOptions(connectTimeout: UpnpSoapClient.connectTimeout)),
        _discovery = discovery ?? SsdpDiscovery(),
@@ -68,6 +70,7 @@ class UpnpControlPoint {
   final SsdpDiscovery _discovery;
   final UpnpSoapClient _soap;
   final Diagnostics _diagnostics;
+  final List<DescriptionCandidate> _candidates;
 
   Stream<UpnpRenderer> discoverRenderers({
     Duration timeout = const Duration(seconds: 4),
@@ -120,8 +123,49 @@ class UpnpControlPoint {
     return controller.stream;
   }
 
-  Future<UpnpRenderer?> describe(Uri location) async {
-    final device = await _fetchDevice(location);
+  Future<List<UpnpRenderer>> findAt(Uri address) async {
+    if (address.path.isNotEmpty && address.path != '/') {
+      final renderer = await describe(address);
+      return [?renderer];
+    }
+    return probeHost(address);
+  }
+
+  Future<UpnpRenderer?> locate(Uri location, String udn) async {
+    final described = await describe(location);
+    if (described?.id == udn) return described;
+    final found = await probeHost(
+      Uri(scheme: location.scheme, host: location.host),
+    );
+    return found.where((renderer) => renderer.id == udn).firstOrNull;
+  }
+
+  Future<List<UpnpRenderer>> probeHost(Uri address) async {
+    final paths = {for (final candidate in _candidates) candidate.path};
+    final locations = address.hasPort
+        ? [for (final path in paths) address.replace(path: path)]
+        : [
+            for (final candidate in _candidates)
+              address.replace(port: candidate.port, path: candidate.path),
+          ];
+
+    final described = await Future.wait(
+      locations.map((location) => describe(location, quiet: true)),
+    );
+    final renderers = <String, UpnpRenderer>{};
+    for (final renderer in described.nonNulls) {
+      renderers.putIfAbsent(renderer.id, () => renderer);
+    }
+    _diagnostics.trail(
+      'probed ${locations.length} description URLs on ${address.host}: '
+      '${renderers.isEmpty ? 'none answered' : '${renderers.length} found'}',
+      category: 'upnp',
+    );
+    return renderers.values.toList();
+  }
+
+  Future<UpnpRenderer?> describe(Uri location, {bool quiet = false}) async {
+    final device = await _fetchDevice(location, quiet: quiet);
     if (device == null) return null;
 
     final transportService = device.serviceOfType('AVTransport');
@@ -209,7 +253,7 @@ class UpnpControlPoint {
     log: (message) => _diagnostics.trail(message, category: 'upnp'),
   );
 
-  Future<UpnpDevice?> _fetchDevice(Uri location) async {
+  Future<UpnpDevice?> _fetchDevice(Uri location, {bool quiet = false}) async {
     try {
       final response = await _dio.getUri<String>(
         location,
@@ -222,6 +266,7 @@ class UpnpControlPoint {
       if (body == null) return null;
       return UpnpDevice.parse(body, location: location);
     } on Object catch (error) {
+      if (quiet) return null;
       _diagnostics.trail(
         'device description failed for ${location.host}: ${_brief(error)}',
         category: 'upnp',
@@ -271,4 +316,31 @@ class UpnpControlPoint {
       return const {};
     }
   }
+}
+
+typedef DescriptionCandidate = ({int port, String path});
+
+const List<DescriptionCandidate> commonDescriptions = [
+  (port: 49152, path: '/description.xml'),
+  (port: 49153, path: '/description.xml'),
+  (port: 49154, path: '/description.xml'),
+  (port: 59152, path: '/description.xml'),
+  (port: 49494, path: '/description.xml'),
+  (port: 8080, path: '/description.xml'),
+  (port: 49154, path: '/MediaRenderer/desc.xml'),
+  (port: 8080, path: '/MediaRenderer/desc.xml'),
+  (port: 8888, path: '/upnp_descriptor_0'),
+  (port: 1400, path: '/xml/device_description.xml'),
+  (port: 9197, path: '/dmr'),
+  (port: 52323, path: '/dmr.xml'),
+  (port: 60006, path: '/upnp/desc/aios_device/aios_device.xml'),
+];
+
+Uri? parseRendererAddress(String input) {
+  final text = input.trim();
+  if (text.isEmpty || text.contains(RegExp(r'\s'))) return null;
+  final uri = Uri.tryParse(text.contains('://') ? text : 'http://$text');
+  if (uri == null || uri.host.isEmpty) return null;
+  if (uri.scheme != 'http' && uri.scheme != 'https') return null;
+  return uri;
 }
