@@ -48,9 +48,12 @@ class _TvBrowsePageState extends ConsumerState<TvBrowsePage> {
   void initState() {
     super.initState();
     FocusManager.instance.addListener(_trackFocus);
+    final requested = ref.read(browseViewRequestProvider);
     _view =
-        ref.read(browseViewRequestProvider) ??
-        ref.read(defaultBrowseTabProvider);
+        requested != null &&
+            ref.read(visibleBrowseTabsProvider).contains(requested)
+        ? requested
+        : ref.read(defaultBrowseTabProvider);
     _searchController.addListener(_onSearchChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -254,6 +257,12 @@ class _TvBrowsePageState extends ConsumerState<TvBrowsePage> {
   Widget build(BuildContext context) {
     final query = ref.watch(searchProvider)?.trim() ?? '';
     final showResults = _searchOpen && query.isNotEmpty;
+    final tabs = ref.watch(visibleBrowseTabsProvider);
+    ref.listen(visibleBrowseTabsProvider, (previous, next) {
+      if (!next.contains(_view)) {
+        _selectView(ref.read(defaultBrowseTabProvider));
+      }
+    });
 
     return PopScope(
       canPop: !_searchOpen && !_bodyFocused,
@@ -272,7 +281,7 @@ class _TvBrowsePageState extends ConsumerState<TvBrowsePage> {
             ),
             child: Row(
               children: [
-                for (final view in ItemList.values) ...[
+                for (final view in tabs) ...[
                   _Tab(
                     label: _label(view),
                     selected: view == _view,

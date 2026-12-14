@@ -336,9 +336,9 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   void initState() {
     super.initState();
     _searchFocusNode.addListener(_onSearchFocusChanged);
-    final ItemList initialView =
-        ref.read(browseViewRequestProvider) ??
-        ref.read(defaultBrowseTabProvider);
+    final initialView = _shownView(
+      ref.read(browseViewRequestProvider),
+    );
     _currentView = ValueNotifier(initialView)
       ..addListener(() => _restoreSort(_currentView.value));
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -400,9 +400,14 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       defaultBrowseTabProvider,
       (previous, next) => _currentView.value = next,
     );
+    ref.listen(visibleBrowseTabsProvider, (previous, next) {
+      if (!next.contains(_currentView.value)) {
+        _currentView.value = ref.read(defaultBrowseTabProvider);
+      }
+    });
     ref.listen(browseViewRequestProvider, (previous, next) {
       if (next == null) return;
-      _currentView.value = next;
+      _currentView.value = _shownView(next);
       ref.read(browseViewRequestProvider.notifier).state = null;
     });
     ref.listen(browseTabSelectedProvider, (previous, next) => _closeSearch());
@@ -684,12 +689,18 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     super.dispose();
   }
 
+  ItemList _shownView(ItemList? requested) =>
+      requested != null &&
+          ref.read(visibleBrowseTabsProvider).contains(requested)
+      ? requested
+      : ref.read(defaultBrowseTabProvider);
+
   Widget _pageViewToggle() => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     child: Row(
       spacing: 12,
       children: [
-        for (final value in ItemList.values)
+        for (final value in ref.watch(visibleBrowseTabsProvider))
           ValueListenableBuilder(
             valueListenable: _currentView,
             builder: (context, currentView, child) => value == ItemList.artists
