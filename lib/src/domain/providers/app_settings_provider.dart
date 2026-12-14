@@ -54,6 +54,11 @@ enum AppSetting {
   recentReleasesTinted('recent_releases_tinted', defaultValue: true),
   ratingsHidden('hide_ratings', syncs: true),
   defaultBrowseTab('default_browse_tab', defaultValue: 'albums', syncs: true),
+  hiddenBrowseTabs(
+    'hidden_browse_tabs',
+    defaultValue: <String, Object>{},
+    syncs: true,
+  ),
   defaultStartPage('default_start_page', defaultValue: 'home', syncs: true),
   browseLayout('browse_layout', defaultValue: 'cards', syncs: true),
   artistPopularHidden('hide_artist_popular', syncs: true),
@@ -188,14 +193,31 @@ final downloadLocationProvider = Provider<String>(
   ),
 );
 
-final defaultBrowseTabProvider = Provider<ItemList>(
-  (ref) =>
+final visibleBrowseTabsProvider = Provider<List<ItemList>>(
+  (ref) => _visibleBrowseTabs(
+    ref.watch(appSettingsProvider)[AppSetting.hiddenBrowseTabs],
+  ),
+);
+
+final defaultBrowseTabProvider = Provider<ItemList>((ref) {
+  final visible = ref.watch(visibleBrowseTabsProvider);
+  final chosen =
       ItemList.values.asNameMap()[_asString(
         ref.watch(appSettingsProvider)[AppSetting.defaultBrowseTab],
         AppSetting.defaultBrowseTab,
       )] ??
-      ItemList.albums,
-);
+      ItemList.albums;
+  return visible.contains(chosen) ? chosen : visible.first;
+});
+
+List<ItemList> _visibleBrowseTabs(Object? raw) {
+  final hidden = _stringKeyed(raw);
+  final visible = [
+    for (final tab in ItemList.values)
+      if (hidden[tab.name] != true) tab,
+  ];
+  return visible.isEmpty ? ItemList.values : visible;
+}
 
 final browseLayoutProvider = Provider<BrowseLayout>(
   (ref) =>
@@ -663,6 +685,15 @@ class AppSettingsNotifier extends StateNotifier<Map<AppSetting, Object>> {
         view.name: {'field': filter.orderBy.name, 'desc': filter.desc},
       },
     });
+  }
+
+  void setBrowseTabVisible(ItemList tab, {required bool visible}) {
+    final hidden = {
+      ..._stringKeyed(state[AppSetting.hiddenBrowseTabs]),
+      tab.name: !visible,
+    };
+    if (ItemList.values.every((tab) => hidden[tab.name] == true)) return;
+    _store(AppSetting.hiddenBrowseTabs, hidden);
   }
 
   String valueOf(AppSetting setting) => _asString(state[setting], setting);

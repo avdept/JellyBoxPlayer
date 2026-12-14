@@ -6,6 +6,7 @@ import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
 import 'package:jplayer/src/presentation/widgets/floating_panels.dart';
 import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
 
@@ -78,12 +79,17 @@ class InterfaceSettings extends ConsumerWidget {
           label: 'Default browse tab',
           setting: AppSetting.defaultBrowseTab,
           value: defaultBrowseTabProvider,
-          options: _browseTabLabels,
+          options: {
+            for (final tab in ref.watch(visibleBrowseTabsProvider))
+              tab: _browseTabLabels[tab]!,
+          },
         ),
         const SettingCheckbox(
           setting: AppSetting.letterRuler,
           label: 'Show A–Z index on browse lists sorted by name',
         ),
+        const SettingsGroupHeader('Browse tabs'),
+        for (final tab in ItemList.values) _browseTabCheckbox(ref, tab),
         const SettingsGroupHeader('Artist page'),
         const SettingCheckbox(
           setting: AppSetting.artistPopularHidden,
@@ -205,6 +211,21 @@ class InterfaceSettings extends ConsumerWidget {
           ),
         ],
       ],
+    );
+  }
+
+  Widget _browseTabCheckbox(WidgetRef ref, ItemList tab) {
+    final visible = ref.watch(visibleBrowseTabsProvider);
+    final enabled = visible.contains(tab);
+    return AppCheckbox(
+      padding: const EdgeInsets.fromLTRB(9, 8, 12, 8),
+      value: enabled,
+      label: Text('Enable ${_browseTabLabels[tab]} tab'),
+      onChanged: enabled && visible.length == 1
+          ? null
+          : (value) => ref
+                .read(appSettingsProvider.notifier)
+                .setBrowseTabVisible(tab, visible: value),
     );
   }
 }

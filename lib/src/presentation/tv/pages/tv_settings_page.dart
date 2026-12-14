@@ -101,7 +101,7 @@ class TvSettingsPage extends ConsumerWidget {
         _TvChoiceRow<ItemList>(
           label: 'Default browse tab',
           value: browseTab,
-          options: ItemList.values,
+          options: ref.watch(visibleBrowseTabsProvider),
           labelFor: searchCategoryLabel,
           onChanged: (tab) =>
               settings.setValue(AppSetting.defaultBrowseTab, tab.name),
