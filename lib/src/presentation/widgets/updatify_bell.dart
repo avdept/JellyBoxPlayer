@@ -36,6 +36,7 @@ class UpdatifyBell extends ConsumerWidget {
           ),
           child: UpdatifyTrigger(
             projectId: updatifyProjectId,
+            audiences: updatifyAudiences,
             popupType: isDesktop
                 ? UpdatifyPopupType.modal
                 : UpdatifyPopupType.bottomSheet,

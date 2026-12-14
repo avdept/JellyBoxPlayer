@@ -1703,10 +1703,10 @@ packages:
     dependency: "direct main"
     description:
       name: updatify_flutter
-      sha256: "71ea3916d880001b651cc9473c71fee1699ca982b25397f8bba08bad9a136290"
+      sha256: b9564c55826fc145f0c5de7694841000320a706aa9f29e6384f79ad5b0eb40c0
       url: "https://pub.dev"
     source: hosted
-    version: "1.7.1"
+    version: "1.8.0"
   upower:
     dependency: transitive
     description:

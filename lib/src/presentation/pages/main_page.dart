@@ -194,7 +194,11 @@ class _MainPageState extends ConsumerState<MainPage> {
   Future<void> _maybeShowUpdates() async {
     try {
       if (!mounted) return;
-      if (!await shouldAutoShowUpdatify(updatifyProjectId)) return;
+      final shouldShow = await shouldAutoShowUpdatify(
+        updatifyProjectId,
+        audiences: updatifyAudiences,
+      );
+      if (!shouldShow) return;
       if (!mounted) return;
       final backgroundColor = AppColors.from(context).surface;
       final borderRadius = BorderRadius.circular(8);
@@ -202,6 +206,7 @@ class _MainPageState extends ConsumerState<MainPage> {
         await showUpdatifyDialog(
           context,
           projectId: updatifyProjectId,
+          audiences: updatifyAudiences,
           backgroundColor: backgroundColor,
           title: changelogTitle,
           borderRadius: borderRadius,
@@ -211,6 +216,7 @@ class _MainPageState extends ConsumerState<MainPage> {
         await showUpdatifyBottomSheet(
           context,
           projectId: updatifyProjectId,
+          audiences: updatifyAudiences,
           backgroundColor: backgroundColor,
           title: changelogTitle,
           borderRadius: borderRadius,

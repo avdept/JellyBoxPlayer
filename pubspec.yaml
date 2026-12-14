@@ -78,7 +78,7 @@ dependencies:
   path: ^1.9.1
   background_downloader: ^9.5.7
   logging: ^1.3.0
-  updatify_flutter: ^1.7.1
+  updatify_flutter: ^1.8.0
   optional_features:
     path: ./packages/optional_features
   plausible: ^1.0.1
