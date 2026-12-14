@@ -51,24 +51,29 @@ final AutoDisposeFutureProviderFamily<int?, Uri> artworkSeedProvider =
     });
 
 final AutoDisposeFutureProvider<ColorScheme?> artworkSchemeProvider =
-    FutureProvider.autoDispose<ColorScheme?>((ref) async {
-      final artUri =
-          ref.watch(currentArtUriProvider) ??
-          ImageService.assetUri(Images.album);
-      final brightness = AppColors.of(
-        ref.watch(colorThemeProvider),
-      ).brightness;
-      try {
-        final seed = await ref.watch(artworkSeedProvider(artUri).future);
-        if (seed == null) return null;
-        return ColorScheme.fromSeed(
-          seedColor: Color(seed),
-          brightness: brightness,
-        );
-      } on Object {
-        return null;
-      }
-    });
+    FutureProvider.autoDispose<ColorScheme?>(
+      (ref) => _artworkScheme(
+        ref,
+        AppColors.of(ref.watch(colorThemeProvider)).brightness,
+      ),
+    );
+
+final AutoDisposeFutureProvider<ColorScheme?> darkArtworkSchemeProvider =
+    FutureProvider.autoDispose<ColorScheme?>(
+      (ref) => _artworkScheme(ref, Brightness.dark),
+    );
+
+Future<ColorScheme?> _artworkScheme(Ref ref, Brightness brightness) async {
+  final artUri =
+      ref.watch(currentArtUriProvider) ?? ImageService.assetUri(Images.album);
+  try {
+    final seed = await ref.watch(artworkSeedProvider(artUri).future);
+    if (seed == null) return null;
+    return ColorScheme.fromSeed(seedColor: Color(seed), brightness: brightness);
+  } on Object {
+    return null;
+  }
+}
 
 final AutoDisposeFutureProvider<PaletteGenerator?> artworkPaletteProvider =
     FutureProvider.autoDispose<PaletteGenerator?>((ref) async {

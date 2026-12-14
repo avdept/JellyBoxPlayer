@@ -46,6 +46,29 @@ abstract class Themes {
     return tv ? _tv(base, colors) : base;
   });
 
+  static final Map<(AppColors, String?), ThemeData> _darkCache = {};
+
+  static ThemeData dark(ThemeData theme) {
+    final colors = theme.extension<AppColors>();
+    if (colors == null || !colors.isLight) return theme;
+    final font = theme.textTheme.bodyMedium?.fontFamily;
+    return _darkCache.putIfAbsent(
+      (colors, font),
+      () => _build(
+        AppColors(
+          primary: colors.primary,
+          accent: colors.accent,
+          panel: const Color(0xFF1C1C1E),
+          surface: const Color(0xFF121212),
+          surfaceRaised: const Color(0xFF1E1E1E),
+          chip: const Color(0xFF2A2A2C),
+          indicator: const Color(0xFF333336),
+        ),
+        font ?? FontFamily.gilroy,
+      ),
+    );
+  }
+
   static String fontFamily(AppFont font) => switch (font) {
     AppFont.gilroy => FontFamily.gilroy,
     AppFont.inter => FontFamily.inter,

@@ -6,10 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/android_auto/auto_media_id.dart';
 import 'package:jplayer/src/core/android_auto/cover_art_uri.dart';
 import 'package:jplayer/src/core/car/car_content.dart';
+import 'package:jplayer/src/core/car/voice_requests.dart';
 import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/playback/playback_toggles.dart';
-import 'package:jplayer/src/domain/providers/favourites_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/player_provider.dart';
@@ -17,7 +17,8 @@ import 'package:just_audio/just_audio.dart' show LoopMode;
 import 'package:just_audio_background/just_audio_background.dart';
 
 class AndroidAutoHandler implements AudioBrowseDelegate {
-  AndroidAutoHandler(this._ref, this._content);
+  AndroidAutoHandler(this._ref, this._content)
+    : _voice = VoiceRequests(_ref, _content);
 
   static const coverAuthority = coverArtAuthority;
   static const homeRowLimit = 8;
@@ -56,6 +57,7 @@ class AndroidAutoHandler implements AudioBrowseDelegate {
 
   final ProviderContainer _ref;
   final CarContent _content;
+  final VoiceRequests _voice;
 
   static void initialize(ProviderContainer ref, CarContent content) {
     if (!Platform.isAndroid) return;
@@ -196,63 +198,13 @@ class AndroidAutoHandler implements AudioBrowseDelegate {
     String query, [
     Map<String, dynamic>? extras,
   ]) async {
-    final term = query.trim();
-    if (term.isEmpty) return _playAnything();
-
-    final results = await _content.search(term);
-    if (results.isEmpty) return;
-
-    final focused = switch (extras?[_searchFocus]) {
-      'vnd.android.cursor.item/artist' => results.artists.firstOrNull,
-      'vnd.android.cursor.item/album' => results.albums.firstOrNull,
-      'vnd.android.cursor.item/playlist' => results.playlists.firstOrNull,
-      _ => null,
+    final focus = switch (extras?[_searchFocus]) {
+      'vnd.android.cursor.item/artist' => VoiceFocus.artist,
+      'vnd.android.cursor.item/album' => VoiceFocus.album,
+      'vnd.android.cursor.item/playlist' => VoiceFocus.playlist,
+      _ => VoiceFocus.any,
     };
-    if (focused != null) return _playSet(focused);
-
-    final wanted = term.toLowerCase();
-    bool exact(CarEntry e) => e.title.toLowerCase() == wanted;
-    final exactMatch =
-        results.artists.where(exact).firstOrNull ??
-        results.albums.where(exact).firstOrNull ??
-        results.playlists.where(exact).firstOrNull;
-    if (exactMatch != null) return _playSet(exactMatch);
-
-    final song = results.songs.firstOrNull;
-    if (song != null) {
-      return _content.play(
-        AutoMediaId.song,
-        song.id,
-        songContext: CarContent.searchContext,
-      );
-    }
-
-    final fallback =
-        results.artists.firstOrNull ??
-        results.albums.firstOrNull ??
-        results.playlists.firstOrNull;
-    if (fallback != null) await _playSet(fallback);
-  }
-
-  Future<void> _playAnything() async {
-    if (_ref.read(playbackProvider).songs.isNotEmpty) {
-      await _ref.read(playbackProvider.notifier).resume();
-      return;
-    }
-    final setId =
-        _content.mixes().firstOrNull?.id ??
-        _ref.read(likedSongsPlaylistProvider)?.id;
-    if (setId == null) return;
-    await _content.play(AutoMediaId.mix, setId);
-  }
-
-  Future<void> _playSet(CarEntry entry) {
-    final type = switch (entry.item.kind) {
-      ItemKind.artist => AutoMediaId.artist,
-      ItemKind.playlist => AutoMediaId.playlist,
-      _ => AutoMediaId.album,
-    };
-    return _content.play(type, entry.id);
+    await _voice.play(VoiceQuery(name: query, focus: focus));
   }
 
   Future<void> setShuffleMode(AudioServiceShuffleMode mode) => _ref

@@ -25,6 +25,7 @@ import 'package:jplayer/src/presentation/widgets/player_animated_cover.dart';
 import 'package:jplayer/src/presentation/widgets/position_labels.dart';
 import 'package:jplayer/src/presentation/widgets/position_slider.dart';
 import 'package:jplayer/src/presentation/widgets/skip_aware_artwork.dart';
+import 'package:jplayer/src/presentation/widgets/snowfall.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
@@ -215,49 +216,52 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
 
     return Theme(
       data: _theme.copyWith(colorScheme: colorScheme),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ColoredBox(color: _theme.scaffoldBackgroundColor),
-          AuroraBackground(
-            animate: ref.watch(animationSpeedProvider).isAnimated,
-          ),
-          KeepScreenAwake(
-            force:
-                _panel == _Panel.lyrics &&
-                ref.watch(currentSongHasLyricsProvider),
-          ),
-          Material(
-            type: MaterialType.transparency,
-            child: SafeArea(
-              minimum: const EdgeInsets.fromLTRB(24, 16, 24, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _artwork(song),
-                  const SizedBox(width: 28),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: _artworkInset,
-                      ),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => Center(
-                          child: SizedBox(
-                            height:
-                                constraints.maxHeight * _pausedArtworkScale +
-                                _tapTargetOverhang * 2,
-                            child: _details(song, colorScheme),
+      child: SnowScene(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(color: _theme.scaffoldBackgroundColor),
+            AuroraBackground(
+              animate: ref.watch(animationSpeedProvider).isAnimated,
+            ),
+            const SnowfallLayer(),
+            KeepScreenAwake(
+              force:
+                  _panel == _Panel.lyrics &&
+                  ref.watch(currentSongHasLyricsProvider),
+            ),
+            Material(
+              type: MaterialType.transparency,
+              child: SafeArea(
+                minimum: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _artwork(song),
+                    const SizedBox(width: 28),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: _artworkInset,
+                        ),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) => Center(
+                            child: SizedBox(
+                              height:
+                                  constraints.maxHeight * _pausedArtworkScale +
+                                  _tapTargetOverhang * 2,
+                              child: _details(song, colorScheme),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

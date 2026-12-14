@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/presentation/widgets/hover_zoom.dart';
+import 'package:jplayer/src/presentation/widgets/snow_surface.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 
 class PlayPauseButton extends StatefulWidget {
@@ -58,6 +59,10 @@ class _PlayPauseButtonState extends State<PlayPauseButton>
 
   @override
   Widget build(BuildContext context) {
+    return SnowSurface(child: _button());
+  }
+
+  Widget _button() {
     return HoverZoom(
       enabled: widget.onPressed != null,
       builder: (context, hovered) => Consumer(

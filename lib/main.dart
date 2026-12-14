@@ -28,6 +28,7 @@ import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/core/errors/image_error_filter.dart';
 import 'package:jplayer/src/core/network/certificate_trust.dart';
 import 'package:jplayer/src/core/platform/tv_mode.dart';
+import 'package:jplayer/src/core/siri/siri_handler.dart';
 import 'package:jplayer/src/core/smtc/smtc_handler.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/core/window/mac_title_bar.dart';
@@ -154,6 +155,7 @@ Future<void> main() async {
   Telemetry.watch(container);
   final carContent = CarContent(container);
   if (Platform.isIOS) CarPlayHandler.initialize(container, carContent);
+  SiriHandler.initialize(container, carContent);
   if (Platform.isAndroid) AndroidAutoHandler.initialize(container, carContent);
   RemoteOutputSession.initialize(container);
   NowPlayingWidgetSync.initialize(container);

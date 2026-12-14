@@ -151,6 +151,11 @@ class InterfaceSettings extends ConsumerWidget {
           setting: AppSetting.ratingsHidden,
           label: 'Hide song ratings',
         ),
+        if (ref.watch(holidaySeasonProvider))
+          const SettingCheckbox(
+            setting: AppSetting.seasonalEffects,
+            label: 'Holiday touches (snow, Santa hat, snowman, greetings)',
+          ),
         if (device.isMobile)
           const SettingCheckbox(
             setting: AppSetting.albumArtTint,
