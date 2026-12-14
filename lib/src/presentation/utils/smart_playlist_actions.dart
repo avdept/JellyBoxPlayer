@@ -82,7 +82,7 @@ Future<bool> confirmEveryTimeRefresh(
   if (!context.mounted) return false;
   const title = 'Keep the download?';
   final message =
-      '"Every time" playlists change on every open, so their downloads '
+      '"On opening" playlists change on every open, so their downloads '
       "can't be updated. You can keep the songs of \"${playlist.name}\" "
       'that are on this device now, or remove them.';
   final desktop = DeviceType.fromScreenSize(
