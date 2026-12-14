@@ -109,6 +109,7 @@ enum AppSetting {
   manualOffline('manual_offline'),
   carTakesQueue('car_takes_queue'),
   hideContinuityInCastPicker('hide_continuity_in_cast_picker'),
+  manualDlnaDevices('manual_dlna_devices'),
   deviceName('device_name', defaultValue: ''),
   tvMiniPlayer('tv_mini_player', defaultValue: true),
   tvRememberLyrics('tv_remember_lyrics'),
