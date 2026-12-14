@@ -36,6 +36,7 @@ enum ContextMenuScope { browse, albumPage, playlistPage, nowPlaying, queue }
 enum ContextMenuEntry {
   play,
   resume,
+  finishedListening,
   addToPlaylist,
   playNext,
   addToQueue,
@@ -122,6 +123,7 @@ const contextMenuLayout =
         ContextMenuScope.browse: [
           ContextMenuEntry.play,
           ContextMenuEntry.resume,
+          ContextMenuEntry.finishedListening,
           ContextMenuEntry.instantMix,
           ContextMenuEntry.addToPlaylist,
           ContextMenuEntry.playNext,
@@ -137,6 +139,7 @@ const contextMenuLayout =
         ContextMenuScope.browse: [
           ContextMenuEntry.play,
           ContextMenuEntry.resume,
+          ContextMenuEntry.finishedListening,
           ContextMenuEntry.instantMix,
           ContextMenuEntry.addToPlaylist,
           ContextMenuEntry.like,
@@ -148,6 +151,7 @@ const contextMenuLayout =
         ContextMenuScope.browse: [
           ContextMenuEntry.play,
           ContextMenuEntry.resume,
+          ContextMenuEntry.finishedListening,
           ContextMenuEntry.download,
           ContextMenuEntry.like,
           ContextMenuEntry.pin,
@@ -344,6 +348,7 @@ List<ContextMenuAction> contextMenuActions(
   LibraryItem item, {
   required ContextMenuScope scope,
   Future<void> Function(LibraryItem item)? onLike,
+  bool finishedListening = false,
 }) {
   final isDesktop = DeviceType.fromScreenSize(
     MediaQuery.sizeOf(context),
@@ -368,6 +373,10 @@ List<ContextMenuAction> contextMenuActions(
           final point? => actions.resume(point),
           null => null,
         },
+        ContextMenuEntry.finishedListening =>
+          finishedListening && ref.read(resumeOfferProvider(item.id)) != null
+              ? actions.finishedListening()
+              : null,
         ContextMenuEntry.addToPlaylist => actions.addToPlaylist(),
         ContextMenuEntry.playNext => actions.playNext(),
         ContextMenuEntry.addToQueue => actions.addToQueue(),
@@ -767,6 +776,13 @@ class _ContextMenuActions {
     icon: const Icon(Icons.play_circle_outline),
     label: Text('Resume · ${point.songName}'),
     run: () => resumeSet(context, ref, point),
+  );
+
+  ContextMenuAction finishedListening() => ContextMenuAction(
+    entry: ContextMenuEntry.finishedListening,
+    icon: const Icon(Icons.check_circle_outline),
+    label: const Text('Finished listening'),
+    run: () => ref.read(playbackProvider.notifier).finishResumePoint(item.id),
   );
 
   ContextMenuAction addToPlaylist() => ContextMenuAction(

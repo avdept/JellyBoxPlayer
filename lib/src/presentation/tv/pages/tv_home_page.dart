@@ -128,13 +128,17 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
   void _onFavourite(LibraryItem item) =>
       item.kind == ItemKind.playlist ? _openPlaylist(item) : _openAlbum(item);
 
-  void Function(LibraryItem) _options(ProviderOrFamily provider) =>
+  void Function(LibraryItem) _options(
+    ProviderOrFamily provider, {
+    bool finishedListening = false,
+  }) =>
       (item) => unawaited(
         showTvItemOptions(
           context,
           ref,
           item,
           scope: ContextMenuScope.browse,
+          finishedListening: finishedListening,
           onLike: (item) async {
             await toggleFavourite(ref, item);
             ref.invalidate(provider);
@@ -252,7 +256,7 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
                 onSelect: _resume,
                 onLongSelect: (item) {
                   if (EphemeralPlaylistId.isEphemeral(item.id)) return;
-                  _options(resumePointsProvider)(item);
+                  _options(resumePointsProvider, finishedListening: true)(item);
                 },
               ),
             if (!ref.watch(settingProvider(AppSetting.recentlyPlayedHidden)))
