@@ -69,6 +69,9 @@ abstract class Themes {
     );
   }
 
+  static ThemeData build(AppColors colors, {required String fontFamily}) =>
+      _build(colors, fontFamily);
+
   static String fontFamily(AppFont font) => switch (font) {
     AppFont.gilroy => FontFamily.gilroy,
     AppFont.inter => FontFamily.inter,

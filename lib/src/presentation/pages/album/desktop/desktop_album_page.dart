@@ -6,6 +6,7 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/animated_cover_provider.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page_state.dart';
+import 'package:jplayer/src/presentation/shell/album_data.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
 class DesktopAlbumPage extends ConsumerStatefulWidget {
@@ -23,7 +24,7 @@ class DesktopAlbumPage extends ConsumerStatefulWidget {
 }
 
 class _DesktopAlbumPageState extends ConsumerState<DesktopAlbumPage>
-    with AlbumPageState {
+    with AlbumData, AlbumPageState {
   @override
   LibraryItem get album => widget.album;
 

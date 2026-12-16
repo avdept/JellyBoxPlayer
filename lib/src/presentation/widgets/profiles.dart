@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/data/backend/server_session.dart';
-import 'package:jplayer/src/data/storages/account_store.dart';
+import 'package:jplayer/src/domain/models/account/server_account.dart';
 import 'package:jplayer/src/domain/providers/profiles_provider.dart';
 import 'package:jplayer/src/presentation/tv/widgets/tv_button.dart';
 import 'package:jplayer/src/presentation/tv/widgets/tv_confirm_dialog.dart';

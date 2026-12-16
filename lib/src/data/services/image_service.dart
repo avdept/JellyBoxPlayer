@@ -47,6 +47,9 @@ class ImageService {
     return _client().imageUri(item, kind: kind, size: size);
   }
 
+  Uri? serverImageUri(LibraryItem item, {int? size}) =>
+      _client().imageUri(item, size: size);
+
   ImageProvider? itemImageOrNull(
     LibraryItem item, {
     ImageKind kind = ImageKind.primary,

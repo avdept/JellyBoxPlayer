@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
+import 'package:jplayer/src/core/network/server_url.dart';
 import 'package:jplayer/src/data/backend/media_server_backends.dart';
 import 'package:jplayer/src/data/backend/mediabrowser_probe.dart';
 import 'package:jplayer/src/data/backend/server_identity.dart';
 import 'package:jplayer/src/data/backend/server_probe.dart';
 import 'package:jplayer/src/data/backend/server_type.dart';
 
+export 'package:jplayer/src/core/network/server_url.dart';
 export 'package:jplayer/src/data/backend/mediabrowser_probe.dart'
     show
         embyPathPrefix,
@@ -13,21 +15,6 @@ export 'package:jplayer/src/data/backend/mediabrowser_probe.dart'
         serverTypeFromProductName;
 export 'package:jplayer/src/data/backend/server_identity.dart';
 export 'package:jplayer/src/data/backend/server_type.dart';
-
-final _schemeRegExp = RegExp('^https?://', caseSensitive: false);
-
-String normalizeServerUrl(String url) {
-  final trimmed = url.trim();
-  if (_schemeRegExp.hasMatch(trimmed)) return trimmed;
-  return 'http://$trimmed';
-}
-
-List<String> serverUrlCandidates(String url) {
-  final trimmed = url.trim();
-  if (trimmed.isEmpty) return const [];
-  if (_schemeRegExp.hasMatch(trimmed)) return [trimmed];
-  return ['http://$trimmed', 'https://$trimmed'];
-}
 
 Dio defaultProbeClient() => Dio(
   BaseOptions(

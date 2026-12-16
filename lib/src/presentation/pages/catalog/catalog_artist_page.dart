@@ -1,13 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/presentation/pages/artist_page.dart';
-import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/resources.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
+import 'package:jplayer/src/presentation/pages/artist_page.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
@@ -259,10 +258,8 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
     ];
   }
 
-  void _openAlbum(CatalogAlbum album) => context.pushNamed(
-    branchAwareName(context, Routes.catalogAlbum),
-    extra: {'album': album},
-  );
+  void _openAlbum(CatalogAlbum album) =>
+      context.open(CatalogAlbumDestination(album));
 }
 
 String _formatFans(int value) {

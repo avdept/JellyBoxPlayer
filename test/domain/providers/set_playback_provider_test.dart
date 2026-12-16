@@ -280,4 +280,66 @@ void main() {
       },
     );
   });
+
+  group('playItem', () {
+    test('- plays a server playlist from its own songs', () async {
+      final client = _MockMediaServerClient();
+      when(() => client.getPlaylistSongs('pl')).thenAnswer(
+        (_) async => LibraryPage(items: songs),
+      );
+      final container = containerWith(
+        extra: [
+          mediaServerClientProvider.overrideWith((_) => client),
+          isOfflineProvider.overrideWithValue(false),
+        ],
+      );
+
+      final result = await container
+          .read(setPlaybackProvider.notifier)
+          .playItem(_playlist);
+
+      expect(result, SetPlaybackResult.started);
+      verify(
+        () => playback.play(
+          songs.first,
+          songs,
+          _playlist,
+          sourceId: _playlist.id,
+        ),
+      ).called(1);
+    });
+
+    test('- reports a mix that is no longer remembered as empty', () async {
+      final container = containerWith();
+      const gone = LibraryItem(
+        id: 'instant-mix:seed:1700000000000',
+        name: 'Gone mix',
+        kind: ItemKind.playlist,
+      );
+
+      final result = await container
+          .read(setPlaybackProvider.notifier)
+          .playItem(gone);
+
+      expect(result, SetPlaybackResult.empty);
+      verifyNever(
+        () => playback.play(
+          any(),
+          any(),
+          any(),
+          sourceId: any(named: 'sourceId'),
+        ),
+      );
+    });
+
+    test('- does not start a single song as a set', () async {
+      final container = containerWith();
+
+      final result = await container
+          .read(setPlaybackProvider.notifier)
+          .playItem(_song('x'));
+
+      expect(result, SetPlaybackResult.busy);
+    });
+  });
 }

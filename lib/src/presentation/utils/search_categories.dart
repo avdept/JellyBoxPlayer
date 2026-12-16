@@ -1,10 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 
 const searchCategories = [
   ItemList.albums,
@@ -33,26 +32,14 @@ void openSearchResult(
 ) {
   switch (category) {
     case ItemList.albums:
-      context.pushNamed(
-        branchAwareName(context, Routes.album),
-        extra: {'album': item},
-      );
+      context.open(AlbumDestination(item));
     case ItemList.artists:
-      context.pushNamed(
-        branchAwareName(context, Routes.artist),
-        extra: {'artist': item},
-      );
+      context.open(ArtistDestination(item));
     case ItemList.playlists:
       ref.read(currentPlaylistProvider.notifier).setPlaylist(item);
-      context.pushNamed(
-        branchAwareName(context, Routes.playlist),
-        extra: {'playlist': item},
-      );
+      context.open(PlaylistDestination(item));
     case ItemList.genres:
-      context.pushNamed(
-        branchAwareName(context, Routes.genre),
-        extra: {'genre': item},
-      );
+      context.open(GenreDestination(item));
     case ItemList.songs:
       break;
   }

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/favourites_provider.dart';
+import 'package:jplayer/src/presentation/shell/favourites_overview.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/album_card_metrics.dart';
 import 'package:jplayer/src/presentation/widgets/album_view.dart';
@@ -16,7 +15,6 @@ import 'package:jplayer/src/presentation/widgets/page_navigation_bar.dart';
 import 'package:jplayer/src/presentation/widgets/scrollable_page_scaffold.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/presentation/widgets/song_list_sliver.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 class FavouritesPage extends ConsumerStatefulWidget {
   const FavouritesPage({super.key});
@@ -42,21 +40,11 @@ class _FavouritesPageState extends ConsumerState<FavouritesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isOffline = ref.watch(isOfflineProvider);
-    final albums = ref.watch(favouriteAlbumsProvider).valueOrNull ?? const [];
-    final artists = ref.watch(favouriteArtistsProvider).valueOrNull ?? const [];
-    final playlists =
-        ref.watch(favouritePlaylistsProvider).valueOrNull ?? const [];
-    final songsPage =
-        ref.watch(favouriteSongsProvider).valueOrNull ?? const LibraryPage();
-    final songs = songsPage.items;
-    final hasMoreSongs = songsPage.totalRecordCount > songs.length;
-
-    final isLoading =
-        ref.watch(favouriteAlbumsProvider).isLoading ||
-        ref.watch(favouriteArtistsProvider).isLoading ||
-        ref.watch(favouritePlaylistsProvider).isLoading ||
-        ref.watch(favouriteSongsProvider).isLoading;
+    final favourites = favouritesOverview(ref);
+    final albums = favourites.albums;
+    final artists = favourites.artists;
+    final playlists = favourites.playlists;
+    final songs = favourites.songs;
 
     return ScrollablePageScaffold(
       useGradientBackground: true,
@@ -84,7 +72,7 @@ class _FavouritesPageState extends ConsumerState<FavouritesPage> {
         bottom: 30,
       ),
       slivers: [
-        if (isOffline)
+        if (favourites.state == FavouritesState.offline)
           SliverToBoxAdapter(
             child: OfflineNotice(
               message:
@@ -93,18 +81,11 @@ class _FavouritesPageState extends ConsumerState<FavouritesPage> {
               showDownloadsLink: true,
             ),
           )
-        else if (isLoading &&
-            albums.isEmpty &&
-            artists.isEmpty &&
-            playlists.isEmpty &&
-            songs.isEmpty)
+        else if (favourites.state == FavouritesState.loading)
           SliverToBoxAdapter(
             child: SectionsShimmer(device: _device, cardRows: 2),
           )
-        else if (albums.isEmpty &&
-            artists.isEmpty &&
-            playlists.isEmpty &&
-            songs.isEmpty)
+        else if (favourites.state == FavouritesState.empty)
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
@@ -127,18 +108,17 @@ class _FavouritesPageState extends ConsumerState<FavouritesPage> {
             _sectionHeader('Songs'),
             SongListSliver(
               songs: songs,
-              onItemUpdated: (_) => ref.invalidate(favouriteSongsProvider),
+              onItemUpdated: (_) => favourites.onSongUpdated(),
             ),
-            if (hasMoreSongs)
+            if (favourites.hasMoreSongs)
               SliverToBoxAdapter(
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(
-                    onPressed: () => context.pushNamed(
-                      branchAwareName(context, Routes.favouriteSongs),
-                    ),
+                    onPressed: () =>
+                        context.open(const FavouriteSongsDestination()),
                     child: Text(
-                      'Show all ${songsPage.totalRecordCount} songs',
+                      'Show all ${favourites.totalSongs} songs',
                     ),
                   ),
                 ),

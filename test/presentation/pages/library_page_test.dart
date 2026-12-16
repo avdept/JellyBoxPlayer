@@ -4,17 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/main.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart' hide LibraryPage;
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/libraries_provider.dart';
+import 'package:jplayer/src/presentation/classic_skin.dart';
 import 'package:jplayer/src/presentation/pages/library_page.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../app_wrapper.dart';
 import '../../provider_container.dart';
@@ -53,6 +55,7 @@ void main() {
   final mockLibraries = [buildLibrary(), buildLibrary()];
 
   List<Override> overrides() => [
+    activeSkinProvider.overrideWithValue(const ClassicSkin()),
     librariesProvider.overrideWith(() => mockLibrariesNotifier),
     authProvider.overrideWith(() => mockAuthNotifier),
     currentLibraryProvider.overrideWith(() => mockCurrentLibraryNotifier),

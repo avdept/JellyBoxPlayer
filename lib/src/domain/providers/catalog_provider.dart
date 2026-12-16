@@ -10,6 +10,7 @@ import 'package:jplayer/src/data/storages/catalog_cache_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
+import 'package:jplayer/src/domain/providers/search_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:optional_features/catalog.dart';
 

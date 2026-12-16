@@ -9,7 +9,6 @@ import 'package:jplayer/src/core/enums/app_font.dart';
 import 'package:jplayer/src/core/playlist_cover/cover_icons.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_painter.dart';
-import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
@@ -111,11 +110,10 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
   Future<void> _loadArtworkPalette() async {
     if (!widget.playlist.images.hasCover) return;
     try {
-      final uri = ref
-          .read(mediaServerClientProvider)
-          .imageUri(widget.playlist, size: 256);
+      final images = ref.read(imageServiceProvider);
+      final uri = images.serverImageUri(widget.playlist, size: 256);
       final generator = await PaletteGenerator.fromImageProvider(
-        ref.read(imageServiceProvider).artworkImage(uri, size: 256),
+        images.artworkImage(uri, size: 256),
         size: const Size(128, 128),
         maximumColorCount: 12,
       );

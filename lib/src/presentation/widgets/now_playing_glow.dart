@@ -7,7 +7,7 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
+import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
 
 class NowPlayingGlow extends ConsumerStatefulWidget {
   const NowPlayingGlow({

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/shell/genre_data.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -17,7 +18,8 @@ class GenreAlbumsPage extends ConsumerStatefulWidget {
   ConsumerState<GenreAlbumsPage> createState() => _GenreAlbumsPageState();
 }
 
-class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage> {
+class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage>
+    with GenreData {
   late ThemeData _theme;
   late DeviceType _device;
 
@@ -29,36 +31,19 @@ class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage> {
         childAspectRatio: 175 / 215.7,
       );
 
-  Future<void> _onAlbumLikePressed(LibraryItem album) async {
-    final updated = await toggleFavourite(ref, album);
-    ref.read(genreAlbumsProvider(widget.genre.id).notifier).updateItem(updated);
+  @override
+  LibraryItem get genre => widget.genre;
+
+  @override
+  void notify(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _onAlbumTap(LibraryItem album) {
-    context.pushNamed(
-      branchAwareName(context, Routes.album),
-      extra: {'album': album},
-    );
-  }
-
-  Future<void> _onPlayPressed() async {
-    final name = widget.genre.name;
-    try {
-      final result = await ref
-          .read(setPlaybackProvider.notifier)
-          .playGenre(widget.genre);
-      if (result == SetPlaybackResult.empty && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Nothing to play in "$name"')),
-        );
-      }
-    } on Object catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not start playing "$name"')),
-        );
-      }
-    }
+    context.open(AlbumDestination(album));
   }
 
   @override
@@ -93,14 +78,13 @@ class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage> {
                 ),
               ),
               HoverPlayButton(
-                isLoading: ref.watch(setPlaybackProvider) == widget.genre.id,
-                onPressed: _onPlayPressed,
+                isLoading: isPlayLoading,
+                onPressed: onPlayPressed,
               ),
             ],
           ),
         ),
-        loadMoreData: () =>
-            ref.read(genreAlbumsProvider(widget.genre.id).notifier).loadMore(),
+        loadMoreData: loadMoreAlbums,
         contentPadding: EdgeInsets.only(
           left: _device.isMobile ? 16 : 30,
           right: _device.isMobile ? 16 : 30,
@@ -123,7 +107,7 @@ class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage> {
                         ref,
                         item,
                         scope: ContextMenuScope.browse,
-                        onLike: _onAlbumLikePressed,
+                        onLike: onAlbumLikePressed,
                       ),
                     );
                   },

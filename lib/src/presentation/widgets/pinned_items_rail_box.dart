@@ -5,16 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/resources.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/shell/pinned_items.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/circle_play_button.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/custom_navigation_rail.dart';
 import 'package:jplayer/src/presentation/widgets/frosted_panel.dart';
-import 'package:jplayer/src/presentation/widgets/pinned_item_actions.dart';
 
 const _openDelay = Duration(milliseconds: 120);
 const _closeDelay = Duration(milliseconds: 250);
@@ -602,7 +602,7 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
   Future<LibraryItem?> _resolve(ScaffoldMessengerState? messenger) async {
     setState(() => _isLoading = true);
     try {
-      return await resolvePinnedItem(ref, _pin, messenger: messenger);
+      return await resolvePinnedItem(ref, _pin, notify: _snackBars(messenger));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -614,17 +614,23 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
     final item = await _resolve(_messenger);
     if (item == null || !mounted) return;
     widget.host.hide();
-    switch (item.kind) {
-      case ItemKind.album:
-        router.goNamed(Routes.album.name, extra: {'album': item});
-      case ItemKind.artist:
-        router.goNamed(Routes.artist.name, extra: {'artist': item});
-      case ItemKind.playlist:
-        ref.read(currentPlaylistProvider.notifier).setPlaylist(item);
-        router.goNamed(Routes.playlist.name, extra: {'playlist': item});
-      case _:
-        return;
+    final destination = switch (item.kind) {
+      ItemKind.album => AlbumDestination(item),
+      ItemKind.artist => ArtistDestination(item),
+      ItemKind.playlist => PlaylistDestination(item),
+      _ => null,
+    };
+    final target = router.routerDelegate.navigatorKey.currentContext;
+    if (destination == null ||
+        target == null ||
+        !target.mounted ||
+        !target.canOpen(destination)) {
+      return;
     }
+    if (destination is PlaylistDestination) {
+      ref.read(currentPlaylistProvider.notifier).setPlaylist(item);
+    }
+    target.open(destination, jump: true);
   }
 
   Future<void> _play() async {
@@ -633,7 +639,7 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
     final messenger = _messenger;
     final item = await _resolve(messenger);
     if (item == null) return;
-    await playResolvedPinnedItem(ref, item, messenger: messenger);
+    await playResolvedPinnedItem(ref, item, notify: _snackBars(messenger));
   }
 
   void _showMenu(Offset position) {
@@ -745,3 +751,6 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
     );
   }
 }
+
+void Function(String message) _snackBars(ScaffoldMessengerState? messenger) =>
+    (message) => messenger?.showSnackBar(SnackBar(content: Text(message)));

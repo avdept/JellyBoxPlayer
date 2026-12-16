@@ -3,7 +3,7 @@ import 'dart:math' show max;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:jplayer/resources/resources.dart';
-import 'package:jplayer/src/data/services/server_probe_service.dart';
+import 'package:jplayer/src/data/backend/server_type.dart';
 import 'package:jplayer/src/presentation/utils/server_logo.dart';
 
 class LoginLogo extends StatefulWidget {

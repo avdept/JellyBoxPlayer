@@ -2,30 +2,32 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/core/diagnostics/diagnostics.dart';
 import 'package:jplayer/src/core/upnp/av_transport.dart';
 import 'package:jplayer/src/core/upnp/upnp_device.dart';
 import 'package:jplayer/src/core/upnp/upnp_renderer.dart';
 import 'package:jplayer/src/core/upnp/upnp_soap_client.dart';
-import 'package:optional_features/jellybox_cloud.dart';
-import 'package:optional_features/upnp_quirks.dart';
-import 'package:jplayer/src/core/diagnostics/diagnostics.dart';
 import 'package:jplayer/src/domain/playback/control_point_host_provider.dart';
 import 'package:jplayer/src/domain/playback/output_controller.dart';
 import 'package:jplayer/src/domain/playback/playback_target.dart';
 import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
-import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
+import 'package:jplayer/src/domain/providers/active_output_provider.dart';
 import 'package:jplayer/src/domain/providers/cast_devices_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/output_route_provider.dart';
 import 'package:jplayer/src/domain/providers/upnp_renderers_provider.dart';
+import 'package:jplayer/src/presentation/shell/play_on.dart';
 import 'package:jplayer/src/presentation/widgets/jellybox_cloud_connect_form.dart';
 import 'package:jplayer/src/presentation/widgets/playback_target_picker.dart';
 import 'package:jplayer/src/presentation/widgets/volume_control.dart';
 import 'package:jplayer/src/providers/diagnostics_provider.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:native_route_picker/native_route_picker.dart';
+import 'package:optional_features/jellybox_cloud.dart';
+import 'package:optional_features/upnp_quirks.dart';
 
 class _FakeRenderersNotifier extends UpnpRenderersNotifier {
   _FakeRenderersNotifier(List<UpnpRenderer> renderers)
@@ -268,7 +270,7 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
-  group('activeDeviceProvider', () {
+  group('activeOutputProvider', () {
     ProviderContainer containerWith({
       OutputRoute? route,
       CloudState? cloud,
@@ -291,14 +293,14 @@ void main() {
     }
 
     test('- names the system route this device plays through', () {
-      final device = containerWith(route: airPods).read(activeDeviceProvider);
+      final device = containerWith(route: airPods).read(activeOutputProvider);
 
       expect(device?.name, 'AirPods Pro');
-      expect(device?.icon, Icons.bluetooth_audio);
+      expect(activeOutputIcon(device!), Icons.bluetooth_audio);
     });
 
     test('- names nothing on the device\'s own speaker', () {
-      expect(containerWith().read(activeDeviceProvider), isNull);
+      expect(containerWith().read(activeOutputProvider), isNull);
     });
 
     test('- names the other device while one plays, over the route', () {
@@ -319,7 +321,7 @@ void main() {
             receivedAt: DateTime(2026),
           ),
         ),
-      ).read(activeDeviceProvider);
+      ).read(activeOutputProvider);
 
       expect(device?.name, 'MacBook');
     });

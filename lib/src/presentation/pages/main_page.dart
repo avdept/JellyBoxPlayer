@@ -3,50 +3,82 @@ import 'dart:math';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:in_app_review/in_app_review.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/config/constants.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/window/mac_title_bar.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
-import 'package:jplayer/src/providers/dev_tools_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/shell/shell_host.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
-import 'package:jplayer/src/providers/server_addresses_provider.dart';
+import 'package:jplayer/src/providers/dev_tools_provider.dart';
 import 'package:updatify_flutter/updatify_flutter.dart';
 import 'package:window_manager/window_manager.dart' show kWindowCaptionHeight;
 
-class MainPage extends ConsumerStatefulWidget {
-  const MainPage({
-    required this.shell,
-    super.key,
-  });
+class MainPage extends ConsumerWidget {
+  const MainPage({required this.shell, super.key});
 
   final StatefulNavigationShell shell;
 
+  static const _browseBranch = 1;
+
+  static Future<void> _showChangelog(BuildContext context) {
+    final backgroundColor = AppColors.from(context).surface;
+    final borderRadius = BorderRadius.circular(8);
+    if (DeviceType.fromScreenSize(MediaQuery.sizeOf(context)).isDesktop) {
+      return showUpdatifyDialog(
+        context,
+        projectId: updatifyProjectId,
+        audiences: updatifyAudiences,
+        backgroundColor: backgroundColor,
+        title: changelogTitle,
+        borderRadius: borderRadius,
+        width: MediaQuery.sizeOf(context).width / 2,
+      );
+    }
+    return showUpdatifyBottomSheet(
+      context,
+      projectId: updatifyProjectId,
+      audiences: updatifyAudiences,
+      backgroundColor: backgroundColor,
+      title: changelogTitle,
+      borderRadius: borderRadius,
+    );
+  }
+
   @override
-  ConsumerState<MainPage> createState() => _MainPageState();
+  Widget build(BuildContext context, WidgetRef ref) => ShellHost(
+    shell: shell,
+    staleOnScopeChange: const {_browseBranch},
+    showChangelog: _showChangelog,
+    onSelect: (index) {
+      ref.read(lyricsVisibleProvider.notifier).state = false;
+      if (index == _browseBranch) {
+        ref.read(browseTabSelectedProvider.notifier).state++;
+      }
+    },
+    builder: (context, chrome) => _ClassicShell(chrome: chrome),
+  );
 }
 
-class _MainPageState extends ConsumerState<MainPage> {
+class _ClassicShell extends ConsumerStatefulWidget {
+  const _ClassicShell({required this.chrome});
+
+  final ShellChrome chrome;
+
+  @override
+  ConsumerState<_ClassicShell> createState() => _MainPageState();
+}
+
+class _MainPageState extends ConsumerState<_ClassicShell> {
   late ThemeData _theme;
   late DeviceType _device;
-  late final AppLifecycleListener _lifecycle;
-  bool _reviewRequesting = false;
-  bool _changelogPending = true;
-  String? _libraryScope;
-  final _staleBranches = <int>{};
-
-  static const _homeBranch = 0;
-  static const _browseBranch = 1;
 
   Set<(IconData, String)> get _menuItems => {
     (Icons.home_outlined, 'Home'),
@@ -71,7 +103,7 @@ class _MainPageState extends ConsumerState<MainPage> {
   static const _supportBranch = 4;
 
   Widget _supportButton(bool collapsed) {
-    final selected = widget.shell.currentIndex == _supportBranch;
+    final selected = widget.chrome.currentIndex == _supportBranch;
     final button = RailItemButton(
       onPressed: () => _navigateToItem(_supportBranch),
       icon: const Icon(Icons.help_outline),
@@ -110,7 +142,8 @@ class _MainPageState extends ConsumerState<MainPage> {
 
   Widget _devButton(bool collapsed) {
     final button = RailItemButton(
-      onPressed: () => _pushOnce(Routes.devQueues),
+      onPressed: () =>
+          _pushOnce(Routes.devQueues, const DevQueuesDestination()),
       icon: const Icon(Icons.bug_report_outlined),
       label: const Text('Dev'),
       foregroundColor: _theme.colorScheme.onPrimary,
@@ -142,118 +175,19 @@ class _MainPageState extends ConsumerState<MainPage> {
     );
   }
 
-  void _pushOnce(Routes route) {
+  void _pushOnce(Routes route, Destination destination) {
     final location = GoRouter.of(context).state.matchedLocation;
     if (location.endsWith('/${route.path}')) return;
-    unawaited(context.pushNamed(route.name));
+    context.open(destination);
   }
 
-  void _navigateToItem(int index) {
-    ref.read(lyricsVisibleProvider.notifier).state = false;
-    if (index == 1) ref.read(browseTabSelectedProvider.notifier).state++;
-    final stale = _staleBranches.remove(index);
-    widget.shell.goBranch(
-      index,
-      initialLocation: stale || index == widget.shell.currentIndex,
-    );
-  }
-
-  void _onLibraryScopeChanged(String? scope) {
-    if (scope == null) return;
-    final previous = _libraryScope;
-    _libraryScope = scope;
-    if (previous == null || previous == scope) return;
-    ref.read(searchProvider.notifier).state = null;
-    _staleBranches.add(_browseBranch);
-    widget.shell.goBranch(_homeBranch, initialLocation: true);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _requestReviewIfDue);
-    _libraryScope = ref.read(libraryScopeProvider);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => unawaited(_maybeShowUpdates()),
-    );
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
+  void _navigateToItem(int index) => widget.chrome.onSelect(index);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _theme = Theme.of(context);
     _device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
-  }
-
-  Future<void> _maybeShowUpdates() async {
-    try {
-      if (!mounted) return;
-      final shouldShow = await shouldAutoShowUpdatify(
-        updatifyProjectId,
-        audiences: updatifyAudiences,
-      );
-      if (!shouldShow) return;
-      if (!mounted) return;
-      final backgroundColor = AppColors.from(context).surface;
-      final borderRadius = BorderRadius.circular(8);
-      if (_device.isDesktop) {
-        await showUpdatifyDialog(
-          context,
-          projectId: updatifyProjectId,
-          audiences: updatifyAudiences,
-          backgroundColor: backgroundColor,
-          title: changelogTitle,
-          borderRadius: borderRadius,
-          width: MediaQuery.sizeOf(context).width / 2,
-        );
-      } else {
-        await showUpdatifyBottomSheet(
-          context,
-          projectId: updatifyProjectId,
-          audiences: updatifyAudiences,
-          backgroundColor: backgroundColor,
-          title: changelogTitle,
-          borderRadius: borderRadius,
-        );
-      }
-    } on Object {
-      return;
-    } finally {
-      _changelogPending = false;
-      if (mounted) _requestReviewIfDue();
-    }
-  }
-
-  void _requestReviewIfDue() {
-    if (ref.read(reviewPromptProvider)) unawaited(_requestReview());
-  }
-
-  Future<void> _requestReview() async {
-    if (_reviewRequesting || _changelogPending) return;
-    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
-      return;
-    }
-    _reviewRequesting = true;
-    final review = InAppReview.instance;
-    try {
-      if (!await review.isAvailable()) return;
-      if (!mounted ||
-          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
-        return;
-      }
-      await ref.read(reviewPromptProvider.notifier).markPrompted();
-      await review.requestReview();
-    } on PlatformException {
-      return;
-    } finally {
-      _reviewRequesting = false;
-    }
   }
 
   double _floatingPlayerHeight = 0;
@@ -363,20 +297,9 @@ class _MainPageState extends ConsumerState<MainPage> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<bool>(reviewPromptProvider, (_, due) {
-      if (due) unawaited(_requestReview());
-    });
-    ref.listen(
-      libraryScopeProvider,
-      (_, scope) => _onLibraryScopeChanged(scope),
-    );
-    final currentIndex = widget.shell.currentIndex;
-    final isOffline = ref.watch(isOfflineProvider);
-    final manualOffline = ref.watch(manualOfflineProvider);
-    final pluginNotice = ref.watch(visiblePluginNoticeProvider);
-    final update = ref.watch(visibleUpdateProvider);
-    final hasBanner =
-        isOffline || manualOffline || pluginNotice != null || update != null;
+    final currentIndex = widget.chrome.currentIndex;
+    final notice = widget.chrome.notice;
+    final hasBanner = notice != null;
     final sidebarCollapsed = ref.watch(
       settingProvider(AppSetting.sidebarCollapsed),
     );
@@ -471,22 +394,20 @@ class _MainPageState extends ConsumerState<MainPage> {
       ),
     );
 
-    final banner = isOffline
-        ? const OfflineBanner()
-        : manualOffline
-        ? const ManualOfflineBanner()
-        : pluginNotice != null
-        ? PluginNoticeBanner(notice: pluginNotice)
-        : update != null
-        ? UpdateBanner(update: update)
-        : null;
+    final banner = switch (notice) {
+      OfflineShellNotice() => const OfflineBanner(),
+      ManualOfflineShellNotice() => const ManualOfflineBanner(),
+      PluginShellNotice(:final notice) => PluginNoticeBanner(notice: notice),
+      UpdateShellNotice(:final update) => UpdateBanner(update: update),
+      null => null,
+    };
 
     Widget pageArea(BuildContext context) => MediaQuery.removePadding(
       context: context,
       removeTop: hasBanner,
       child: Stack(
         children: [
-          widget.shell,
+          widget.chrome.body,
           if (_device.isDesktop)
             const Positioned.fill(
               child: FloatingInset(bottom: true, child: LyricsOverlay()),

@@ -2,18 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/shell/item_actions.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -180,34 +178,14 @@ class _TvBrowsePageState extends ConsumerState<TvBrowsePage> {
   void _open(LibraryItem item, ItemList view) {
     switch (view) {
       case ItemList.albums:
-        unawaited(
-          context.pushNamed(
-            branchAwareName(context, Routes.album),
-            extra: {'album': item},
-          ),
-        );
+        context.open(AlbumDestination(item));
       case ItemList.artists:
-        unawaited(
-          context.pushNamed(
-            branchAwareName(context, Routes.artist),
-            extra: {'artist': item},
-          ),
-        );
+        context.open(ArtistDestination(item));
       case ItemList.genres:
-        unawaited(
-          context.pushNamed(
-            branchAwareName(context, Routes.genre),
-            extra: {'genre': item},
-          ),
-        );
+        context.open(GenreDestination(item));
       case ItemList.playlists:
         ref.read(currentPlaylistProvider.notifier).setPlaylist(item);
-        unawaited(
-          context.pushNamed(
-            branchAwareName(context, Routes.playlist),
-            extra: {'playlist': item},
-          ),
-        );
+        context.open(PlaylistDestination(item));
       case ItemList.songs:
         break;
     }
@@ -223,7 +201,7 @@ class _TvBrowsePageState extends ConsumerState<TvBrowsePage> {
       images: song.images,
     );
     await ref.read(playbackProvider.notifier).play(song, songs, album);
-    if (mounted) unawaited(context.pushNamed(Routes.nowPlaying.name));
+    if (mounted) context.open(const NowPlayingDestination());
   }
 
   void _options(LibraryItem item, {required bool fromSearch}) => unawaited(

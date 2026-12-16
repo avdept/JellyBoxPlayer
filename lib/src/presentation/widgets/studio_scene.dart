@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
 import 'package:jplayer/src/presentation/widgets/studio_clock.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:palette_generator/palette_generator.dart';
 
 const studioDimming = 0.65;

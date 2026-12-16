@@ -3,8 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
-import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/shell/queue_data.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/rating_stars.dart';
@@ -29,7 +28,8 @@ class NowPlayingQueueView extends ConsumerStatefulWidget {
       _NowPlayingQueueViewState();
 }
 
-class _NowPlayingQueueViewState extends ConsumerState<NowPlayingQueueView> {
+class _NowPlayingQueueViewState extends ConsumerState<NowPlayingQueueView>
+    with QueueData {
   final _scrollController = ScrollController();
   var _itemExtent = 62.0;
 
@@ -69,11 +69,7 @@ class _NowPlayingQueueViewState extends ConsumerState<NowPlayingQueueView> {
 
   void _revealCurrentSong() {
     if (!mounted || !_scrollController.hasClients) return;
-    final position = ref.read(barQueueIndexProvider) ?? 0;
-    final divider = infinitePlayStart(
-      ref.read(barQueueProvider),
-      ref.read(infinitePlayProvider),
-    );
+    final (:position, infiniteStart: divider) = queuePosition;
     final scroll = _scrollController.position;
     final centered =
         (position < 0 ? 0 : position) * _itemExtent +
@@ -83,43 +79,21 @@ class _NowPlayingQueueViewState extends ConsumerState<NowPlayingQueueView> {
     _scrollController.jumpTo(centered.clamp(0.0, scroll.maxScrollExtent));
   }
 
-  Future<void> _toggleFavourite(LibraryItem song) async {
-    final saved = await ref.read(barControlsProvider).toggleFavourite(song);
-    if (!saved) _showOfflineNotice();
-  }
-
-  Future<void> _rate(LibraryItem song, int rating) async {
-    final saved = await ref.read(barControlsProvider).rate(song, rating);
-    if (saved) return;
-    _showOfflineNotice();
-    throw StateError('Rating not saved');
-  }
-
-  void _showOfflineNotice() {
+  @override
+  void notify(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('This action needs a connection')),
-    );
-  }
-
-  List<Key> _itemKeys(List<LibraryItem> songs) {
-    final seen = <String, int>{};
-    return [
-      for (final song in songs)
-        ValueKey(
-          '${song.id}#'
-          '${seen.update(song.id, (count) => count + 1, ifAbsent: () => 0)}',
-        ),
-    ];
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
-    final songs = ref.watch(barQueueProvider);
-    final currentIndex = ref.watch(barQueueIndexProvider);
-    final divider = infinitePlayStart(songs, ref.watch(infinitePlayProvider));
+    final songs = queueSongs;
+    final currentIndex = queueIndex;
+    final divider = infiniteStart;
 
-    final keys = _itemKeys(songs);
+    final keys = [for (final id in queueEntryIds(songs)) ValueKey(id)];
     final isDesktop = DeviceType.fromScreenSize(
       MediaQuery.sizeOf(context),
     ).isDesktop;
@@ -151,11 +125,7 @@ class _NowPlayingQueueViewState extends ConsumerState<NowPlayingQueueView> {
         },
         child: child,
       ),
-      onReorder: (from, to) {
-        ref
-            .read(playbackProvider.notifier)
-            .moveInQueue(from, to > from ? to - 1 : to);
-      },
+      onReorder: moveQueued,
       itemCount: songs.length,
       itemBuilder: (context, index) {
         final song = songs[index];
@@ -165,11 +135,10 @@ class _NowPlayingQueueViewState extends ConsumerState<NowPlayingQueueView> {
           position: index,
           isPlaying: index == currentIndex,
           isDesktop: isDesktop,
-          onTap: () => ref.read(barControlsProvider).skipTo(index),
-          onLikePressed: () => _toggleFavourite(song),
-          onRatingChanged: (rating) => _rate(song, rating),
-          onRemove: () =>
-              ref.read(playbackProvider.notifier).removeFromQueue(index),
+          onTap: () => skipToQueued(index),
+          onLikePressed: () => toggleQueuedFavourite(song),
+          onRatingChanged: (rating) => rateQueued(song, rating),
+          onRemove: () => removeQueued(index),
         );
         if (index != divider) return row;
         return Column(

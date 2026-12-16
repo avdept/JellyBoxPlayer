@@ -4,25 +4,15 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
-import 'package:jplayer/src/data/backend/playlist_songs_batch.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
-import 'package:jplayer/src/domain/providers/favourites_provider.dart';
-import 'package:jplayer/src/domain/providers/playback_provider.dart';
-import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
-import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
-import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
-import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
-import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
+import 'package:jplayer/src/presentation/shell/playlist_data.dart';
+import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_bar.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 class PlaylistPage extends ConsumerStatefulWidget {
@@ -33,18 +23,30 @@ class PlaylistPage extends ConsumerStatefulWidget {
   ConsumerState<PlaylistPage> createState() => _PlaylistPageState();
 }
 
-class _PlaylistPageState extends ConsumerState<PlaylistPage> {
+class _PlaylistPageState extends ConsumerState<PlaylistPage> with PlaylistData {
   final _scrollController = ScrollController();
   final _titleOpacity = ValueNotifier<double>(0);
-  late ValueNotifier<String?> _playingSongId;
   final _titleKey = GlobalKey(debugLabel: 'title');
-  List<LibraryItem> songs = [];
-  bool _songsLoaded = false;
-  bool _songsLoading = false;
-  int? _expectedTotal;
-  StreamSubscription<PlaylistSongsBatch>? _songsSubscription;
-  SmartSnapshot? _snapshot;
-  var _refreshing = false;
+  @override
+  LibraryItem get playlist => widget.playlist;
+
+  @override
+  void notify(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  void onPlayingSongChanged() {
+    ref.read(imageSchemeProvider.notifier).state = _imageService.itemImage(
+      widget.playlist,
+    );
+  }
+
+  @override
+  void onPlaylistGone() => unawaited(Navigator.of(context).maybePop());
 
   late final ImageService _imageService;
 
@@ -73,157 +75,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
 
   @override
   void initState() {
-    super.initState();
-    _playingSongId = ValueNotifier<String?>(null);
     _imageService = ref.read(imageServiceProvider);
-    unawaited(_getSongs());
-    _playingSongId.value = ref.read(barSongProvider)?.id;
-    ref.listenManual<String?>(barSongProvider.select((song) => song?.id), (
-      _,
-      songId,
-    ) {
-      if (!mounted) return;
-      _playingSongId.value = songId;
-      ref.read(imageSchemeProvider.notifier).state = _imageService.itemImage(
-        widget.playlist,
-      );
-    });
+    super.initState();
     _scrollController.addListener(_onScroll);
-    if (_smart) {
-      ref.listenManual<DateTime?>(
-        smartPlaylistProvider(
-          widget.playlist.id,
-        ).select((playlist) => playlist?.updatedAt),
-        (previous, next) {
-          if (!mounted || previous == next) return;
-          if (next == null) {
-            unawaited(Navigator.of(context).maybePop());
-          } else {
-            unawaited(_getSmartSongs());
-          }
-        },
-      );
-    }
-  }
-
-  Future<void> _getSongs() async {
-    await _songsSubscription?.cancel();
-    if (_smart) return _getSmartSongs();
-    if (ref.read(isOfflineProvider)) {
-      await _getDownloadedSongs();
-      return;
-    }
-    final loaded = <LibraryItem>[];
-    final progressive = songs.isEmpty;
-    setState(() {
-      _songsLoading = true;
-      _expectedTotal = null;
-    });
-    void finish() {
-      if (!mounted) return;
-      setState(() {
-        songs = loaded;
-        _songsLoaded = true;
-        _songsLoading = false;
-        _expectedTotal = null;
-      });
-    }
-
-    _songsSubscription = ref
-        .read(mediaServerClientProvider)
-        .streamPlaylistSongs(widget.playlist.id)
-        .listen(
-          (batch) {
-            loaded.addAll(batch.songs);
-            if (!mounted) return;
-            setState(() {
-              _expectedTotal = batch.expectedTotal;
-              if (progressive) {
-                songs = List.of(loaded);
-                _songsLoaded = true;
-              }
-            });
-          },
-          onError: (Object _) {
-            if (!mounted) return;
-            if (loaded.isEmpty) {
-              setState(() {
-                _songsLoading = false;
-                _expectedTotal = null;
-              });
-              unawaited(_getDownloadedSongs());
-            } else {
-              finish();
-            }
-          },
-          onDone: finish,
-          cancelOnError: true,
-        );
-  }
-
-  Future<void> _getSmartSongs({bool force = false}) async {
-    setState(() {
-      _songsLoading = true;
-      _refreshing = force;
-    });
-    try {
-      final snapshot = await ref
-          .read(smartPlaylistRefresherProvider)
-          .contents(widget.playlist.id, force: force);
-      if (!mounted) return;
-      if (snapshot == null) {
-        await _getDownloadedSongs();
-        return;
-      }
-      setState(() {
-        _snapshot = snapshot;
-        songs = snapshot.songs;
-        _songsLoaded = true;
-      });
-    } on Object {
-      if (!mounted) return;
-      if (force) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Couldn't refresh. Showing the last result."),
-          ),
-        );
-      }
-      if (songs.isEmpty) await _getDownloadedSongs();
-    } finally {
-      if (mounted) {
-        setState(() {
-          _songsLoading = false;
-          _refreshing = false;
-        });
-      }
-    }
-  }
-
-  bool get _smart => EphemeralPlaylistId.isSmart(widget.playlist.id);
-
-  String get _name {
-    if (!_smart) return widget.playlist.name;
-    return ref.watch(smartPlaylistProvider(widget.playlist.id))?.name ??
-        widget.playlist.name;
-  }
-
-  Duration get _duration => _smart
-      ? songs.fold(Duration.zero, (total, song) => total + song.duration)
-      : widget.playlist.duration;
-
-  int get _songCount =>
-      _songsLoading && _expectedTotal != null ? _expectedTotal! : songs.length;
-
-  Future<void> _getDownloadedSongs() async {
-    final downloaded = await ref
-        .read(downloadDatabaseProvider)
-        .getDownloadedPlaylistSongs(widget.playlist.id);
-    if (!mounted) return;
-    setState(() {
-      songs = downloaded.map((s) => s.item).toList();
-      _songsLoaded = true;
-    });
   }
 
   @override
@@ -241,26 +95,19 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       ? () => unawaited(showPlaylistCoverEditor(context, widget.playlist))
       : null;
 
-  PlaylistSongOrder get _order =>
-      ref.watch(playlistSongOrderProvider(widget.playlist.id));
-
   @override
   Widget build(BuildContext context) {
-    final ordered = _order.apply(songs);
-    final shown = filterSongsByQuery(
-      ordered,
-      ref.watch(playlistSearchQueryProvider(widget.playlist.id)),
-    );
+    final shown = shownSongs;
     return FloatingPageLayout(
       controller: _scrollController,
       titleFade: _titleOpacity,
       trailing: HoverPlayButton(
-        isLoading: ref.watch(setPlaybackProvider) == widget.playlist.id,
-        onPressed: _onPlayPlaylistPressed,
+        isLoading: isPlayLoading,
+        onPressed: onPlayPlaylistPressed,
       ),
       edgePadding: _device.isMobile ? 16 : 30,
       title: Text(
-        _name,
+        name,
         overflow: TextOverflow.clip,
         style: TextStyle(
           fontSize: _device.isMobile ? 14 : 20,
@@ -332,7 +179,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
           ),
           sliver: SliverToBoxAdapter(child: _controls()),
         ),
-        if (_smart)
+        if (isSmart)
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               _device.isMobile ? 16 : 30,
@@ -343,13 +190,13 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
             sliver: SliverToBoxAdapter(
               child: SmartPlaylistBar(
                 playlistId: widget.playlist.id,
-                snapshot: _snapshot,
-                refreshing: _refreshing,
-                onRefresh: () => unawaited(_getSmartSongs(force: true)),
+                snapshot: snapshot,
+                refreshing: refreshing,
+                onRefresh: () => unawaited(refreshSmartSongs(force: true)),
               ),
             ),
           ),
-        if (_songsLoading && songs.isEmpty)
+        if (songsLoading && songs.isEmpty)
           SliverToBoxAdapter(
             child: SongRowsShimmer(
               device: _device,
@@ -357,7 +204,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               edgePadding: _device.isMobile ? 16 : 30,
             ),
           ),
-        if (_songsLoaded && songs.isEmpty)
+        if (songsLoaded && songs.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
             child: Center(child: Text("There's no songs yet.")),
@@ -370,40 +217,33 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         SliverFixedExtentList.builder(
           itemExtent: SongRowView.numberedHeight,
           itemBuilder: (context, index) => ValueListenableBuilder(
-            valueListenable: _playingSongId,
+            valueListenable: playingSongId,
             builder: (context, songId, other) {
               final song = shown[index];
               return SongRowView(
                 song: song,
                 isPlaying: song.id == songId,
-                onTap: (song) => ref
-                    .read(playbackProvider.notifier)
-                    .play(
-                      song,
-                      ordered,
-                      widget.playlist,
-                      sourceId: widget.playlist.id,
-                    ),
+                onTap: playSong,
                 position: index + 1,
                 showCover: true,
                 showAlbum: true,
                 edgePadding: _device.isMobile ? 16 : 30,
-                onLikePressed: _onSongLikePressed,
-                onRatingChanged: _onSongRated,
+                onLikePressed: onSongLikePressed,
+                onRatingChanged: onSongRated,
                 optionsBuilder: (context) => [
                   if (!widget.playlist.readOnly)
                     ContextMenuAction(
                       entry: ContextMenuEntry.removeFromPlaylist,
                       icon: const Icon(Icons.playlist_remove),
                       label: const Text('Remove from playlist'),
-                      run: () => _onRemoveFromPlaylist(song),
+                      run: () => onRemoveFromPlaylist(song),
                     ),
                   ...contextMenuActions(
                     context,
                     ref,
                     song,
                     scope: ContextMenuScope.playlistPage,
-                    onLike: _onSongLikePressed,
+                    onLike: onSongLikePressed,
                   ),
                 ],
               );
@@ -415,45 +255,11 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     );
   }
 
-  Future<void> _onSongLikePressed(LibraryItem song) async {
-    await ref
-        .read(mediaServerClientProvider)
-        .setFavorite(song.id, favorite: !song.userData.isFavorite);
-    ref.read(favouritesChangedProvider.notifier).state++;
-    unawaited(_getSongs());
-  }
-
-  Future<void> _onSongRated(LibraryItem song, int rating) async {
-    await rateItem(ref, song, rating);
-    unawaited(_getSongs());
-  }
-
-  Future<void> _onRemoveFromPlaylist(LibraryItem song) async {
-    final entryId = song.playlistItemId;
-    if (entryId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Uff! Something went wrong...')),
-      );
-      return;
-    }
-    await ref
-        .read(mediaServerClientProvider)
-        .removePlaylistItem(playlistId: widget.playlist.id, entryId: entryId);
-    ref.read(downloadSyncProvider).syncPlaylist(widget.playlist.id);
-    unawaited(_getSongs());
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Successfully removed item from playlist')),
-    );
-  }
-
   @override
   void dispose() {
-    super.dispose();
-    unawaited(_songsSubscription?.cancel());
     _scrollController.dispose();
     _titleOpacity.dispose();
-    _playingSongId.dispose();
+    super.dispose();
   }
 
   Widget _albumPanelMobile() => IconTheme.merge(
@@ -466,7 +272,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
           children: [
             Flexible(
               child: Text(
-                _name,
+                name,
                 key: _titleKey,
                 style: TextStyle(
                   fontSize: _device.isMobile ? 18 : 32,
@@ -481,8 +287,8 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         Row(
           children: [
             _albumDetails(
-              duration: _duration,
-              soundsCount: _songCount,
+              duration: duration,
+              soundsCount: songCount,
               albumArtist: songs.isNotEmpty ? songs.first.albumArtist : '',
               year: widget.playlist.productionYear,
               divider: Padding(
@@ -513,7 +319,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
                 children: [
                   Flexible(
                     child: Text(
-                      _name,
+                      name,
                       key: _titleKey,
                       style: TextStyle(
                         fontSize: _device.isMobile ? 18 : 32,
@@ -528,8 +334,8 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               Row(
                 children: [
                   _albumDetails(
-                    duration: _duration,
-                    soundsCount: _songCount,
+                    duration: duration,
+                    soundsCount: songCount,
                     albumArtist: songs.isNotEmpty
                         ? songs.first.albumArtist
                         : '',
@@ -552,65 +358,22 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   );
 
   Widget _controls() => PlaylistControls(
-    onPlay: _onPlayPlaylistPressed,
-    onShuffle: () {
-      final playback = ref.read(setPlaybackProvider.notifier);
-      playback
-          .shufflePlay(
-            widget.playlist,
-            () => playback.playlistSongs(widget.playlist.id),
-          )
-          .ignore();
-    },
-    isPlayLoading: ref.watch(setPlaybackProvider) == widget.playlist.id,
+    onPlay: onPlayPlaylistPressed,
+    onShuffle: onShufflePressed,
+    isPlayLoading: isPlayLoading,
     resume: ResumeSetButton(item: widget.playlist),
     download: _downloadAlbumButton(),
     sort: PlaylistSortButton(
-      order: _order,
-      onChanged: (next) =>
-          ref
-                  .read(playlistSongOrderProvider(widget.playlist.id).notifier)
-                  .state =
-              next,
+      order: order,
+      onChanged: (next) => order = next,
     ),
-    onSearchChanged: (query) =>
-        ref
-                .read(playlistSearchQueryProvider(widget.playlist.id).notifier)
-                .state =
-            query,
+    onSearchChanged: (query) => searchQuery = query,
   );
-
-  Future<void> _onPlayPlaylistPressed() async {
-    try {
-      final playback = ref.read(setPlaybackProvider.notifier);
-      final order = ref.read(playlistSongOrderProvider(widget.playlist.id));
-      final result = order.isDefault
-          ? await playback.playPlaylist(widget.playlist)
-          : await playback.playSongs(widget.playlist, order.apply(songs));
-      if (result == SetPlaybackResult.empty && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Nothing to play in "${widget.playlist.name}"'),
-          ),
-        );
-      }
-    } on Object catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not start playing "${widget.playlist.name}"'),
-          ),
-        );
-      }
-    }
-  }
 
   Widget _downloadAlbumButton() => CollectionDownloadButton(
     item: widget.playlist,
     songs: () async => songs,
-    canDownload:
-        ref.watch(smartPlaylistProvider(widget.playlist.id))?.downloadable ??
-        true,
+    canDownload: canDownload,
   );
 
   Widget _albumDetails({

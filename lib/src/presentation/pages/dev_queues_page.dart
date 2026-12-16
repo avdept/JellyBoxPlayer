@@ -1,49 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
-import 'package:jplayer/src/data/storages/playback_storage.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/dev_queues_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
-import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
 import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
-import 'package:jplayer/src/providers/current_account_user_id_provider.dart';
-import 'package:jplayer/src/providers/current_server_id_provider.dart';
-
-final _allResumePointsProvider = FutureProvider.autoDispose<List<ResumePoint>>(
-  (ref) {
-    ref.watch(resumePointsChangedProvider);
-    return ref.watch(resumePointDatabaseProvider).all();
-  },
-);
-
-final _queueSnapshotProvider = FutureProvider.autoDispose<PlaybackSnapshot?>((
-  ref,
-) {
-  final serverId = ref.watch(currentServerIdProvider);
-  final userId = ref.watch(currentAccountUserIdProvider);
-  if (serverId == null || serverId.isEmpty) return Future.value();
-  if (userId == null || userId.isEmpty) return Future.value();
-  return PlaybackStorage().load(serverId, userId, adoptLegacy: false);
-});
 
 class DevQueuesPage extends ConsumerWidget {
   const DevQueuesPage({super.key});
 
   void _refresh(WidgetRef ref) => ref
-    ..invalidate(_allResumePointsProvider)
-    ..invalidate(_queueSnapshotProvider);
+    ..invalidate(allResumePointsProvider)
+    ..invalidate(savedQueueSnapshotProvider);
 
   Future<void> _delete(WidgetRef ref, ResumePoint point) async {
-    await ref.read(resumePointDatabaseProvider).delete(point.item.id);
-    ref.read(resumePointsChangedProvider.notifier).state++;
+    await ref.read(devQueuesActionsProvider).deleteResumePoint(point.item.id);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final points = ref.watch(_allResumePointsProvider);
-    final snapshot = ref.watch(_queueSnapshotProvider);
+    final points = ref.watch(allResumePointsProvider);
+    final snapshot = ref.watch(savedQueueSnapshotProvider);
     final playback = ref.watch(playbackProvider);
     final now = DateTime.now();
 
@@ -158,7 +136,11 @@ class DevQueuesPage extends ConsumerWidget {
         flags.isEmpty ? Icons.bookmark_outline : Icons.visibility_off_outlined,
         color: flags.isEmpty ? null : theme.colorScheme.error,
       ),
-      title: Text(point.item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(
+        point.item.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       subtitle: SelectableText(subtitle, style: theme.textTheme.bodySmall),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

@@ -3,11 +3,11 @@ import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/providers/instant_mix_database_provider.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/data/providers/resume_point_database_provider.dart';
-import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/data/storages/instant_mix_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
+import 'package:jplayer/src/domain/providers/server_capabilities_provider.dart';
 
 const recentInstantMixesLimit = 5;
 const genreMixLimit = 100;

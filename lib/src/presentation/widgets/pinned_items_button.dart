@@ -2,18 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/resources.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/shell/pinned_items.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
+import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
 import 'package:jplayer/src/presentation/widgets/anchored_dropdown.dart';
 import 'package:jplayer/src/presentation/widgets/circle_play_button.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/frosted_panel.dart';
 import 'package:jplayer/src/presentation/widgets/hover_zoom.dart';
-import 'package:jplayer/src/presentation/widgets/pinned_item_actions.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:updatify_flutter/updatify_flutter.dart';
 
 const _columns = 3;
@@ -44,19 +43,17 @@ class _PinnedItemsButtonState extends ConsumerState<PinnedItemsButton> {
 
   void _openItem(LibraryItem item) {
     _dropdown.close();
-    final (route, key) = switch (item.kind) {
-      ItemKind.album => (Routes.album, 'album'),
-      ItemKind.artist => (Routes.artist, 'artist'),
-      ItemKind.playlist => (Routes.playlist, 'playlist'),
-      _ => (null, ''),
+    final destination = switch (item.kind) {
+      ItemKind.album => AlbumDestination(item),
+      ItemKind.artist => ArtistDestination(item),
+      ItemKind.playlist => PlaylistDestination(item),
+      _ => null,
     };
-    if (route == null) return;
-    if (item.kind == ItemKind.playlist) {
+    if (destination == null || !context.canOpen(destination)) return;
+    if (destination is PlaylistDestination) {
       ref.read(currentPlaylistProvider.notifier).setPlaylist(item);
     }
-    unawaited(
-      context.pushNamed(branchAwareName(context, route), extra: {key: item}),
-    );
+    context.open(destination);
   }
 
   Widget _panel(BuildContext context) {
@@ -237,7 +234,7 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
   Future<LibraryItem?> _resolve(ScaffoldMessengerState? messenger) async {
     setState(() => _isLoading = true);
     try {
-      return await resolvePinnedItem(ref, _pin, messenger: messenger);
+      return await resolvePinnedItem(ref, _pin, notify: _snackBars(messenger));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -256,7 +253,7 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
     final messenger = _messenger;
     final item = await _resolve(messenger);
     if (item == null) return;
-    await playResolvedPinnedItem(ref, item, messenger: messenger);
+    await playResolvedPinnedItem(ref, item, notify: _snackBars(messenger));
   }
 
   void _showMenu() {
@@ -357,3 +354,6 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
     );
   }
 }
+
+void Function(String message) _snackBars(ScaffoldMessengerState? messenger) =>
+    (message) => messenger?.showSnackBar(SnackBar(content: Text(message)));

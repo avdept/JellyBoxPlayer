@@ -2,9 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/data/params/params.dart';
-import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
-import 'package:jplayer/src/domain/providers/current_user_provider.dart';
+import 'package:jplayer/src/domain/providers/library_actions_provider.dart';
 import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
@@ -44,14 +42,8 @@ class _CreatePlaylistFormState extends ConsumerState<CreatePlaylistForm> {
     });
     try {
       await ref
-          .read(mediaServerClientProvider)
-          .createPlaylist(
-            PlaylistData(
-              name: name,
-              userId: ref.read(currentUserProvider)!.userId,
-              isPublic: _isPublic,
-            ),
-          );
+          .read(libraryActionsProvider)
+          .createPlaylist(name, isPublic: _isPublic);
       widget.onCreated?.call();
       if (mounted) Navigator.of(context).pop();
     } on Object {

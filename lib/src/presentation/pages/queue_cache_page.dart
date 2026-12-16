@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
-import 'package:jplayer/src/data/storages/queue_cache_database.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/queue_cache_report_provider.dart';
@@ -31,8 +29,7 @@ class QueueCachePage extends ConsumerWidget {
   }
 
   Future<void> _purge(WidgetRef ref) async {
-    await ref.read(queueCacheServiceProvider).purge();
-    ref.invalidate(queueCacheReportProvider);
+    await ref.read(queueCacheActionsProvider).purge();
   }
 
   @override

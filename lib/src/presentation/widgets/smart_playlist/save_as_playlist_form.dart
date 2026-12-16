@@ -2,14 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/data/params/params.dart';
-import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/current_user_provider.dart';
-import 'package:jplayer/src/domain/providers/home_sections_provider.dart';
-import 'package:jplayer/src/domain/providers/item_list_providers.dart';
-import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
-import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
+import 'package:jplayer/src/domain/providers/library_actions_provider.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
 import 'package:jplayer/src/presentation/widgets/app_text_input.dart';
@@ -44,56 +38,20 @@ class _SaveAsPlaylistFormState extends ConsumerState<SaveAsPlaylistForm> {
       _busy = true;
       _error = null;
     });
-    final client = ref.read(mediaServerClientProvider);
-    String? createdId;
-    try {
-      final songs = await ref
-          .read(playlistSongsSourceProvider)
-          .songsOf(widget.playlist.id);
-      if (songs.isEmpty) {
-        _fail('This playlist has no songs yet.');
-        return;
-      }
-      createdId = await client.createPlaylist(
-        PlaylistData(
-          name: name,
-          userId: ref.read(currentUserProvider)!.userId,
+    final result = await ref
+        .read(libraryActionsProvider)
+        .saveAsPlaylist(
+          (id: widget.playlist.id, name: widget.playlist.name),
+          name,
           isPublic: _isPublic,
-        ),
-      );
-      if (createdId == null) throw StateError('no playlist id');
-      await client.replacePlaylistItems(
-        playlistId: createdId,
-        itemIds: [for (final song in songs) song.id],
-      );
-      await _copyCover(createdId, name);
-      ref
-        ..invalidate(playlistsProvider)
-        ..invalidate(homePlaylistsProvider);
-      if (mounted) Navigator.of(context).pop(true);
-    } on Object catch (error) {
-      debugPrint('[SmartPlaylists] save as playlist failed: $error');
-      if (createdId case final id?) {
-        await client.deletePlaylist(id).catchError((Object _) {});
-      }
-      _fail("Couldn't save the playlist to your server.");
-    }
-  }
-
-  Future<void> _copyCover(String playlistId, String name) async {
-    final covers = ref.read(playlistCoversProvider.notifier);
-    try {
-      await covers.restored;
-      final design = covers.designOf(widget.playlist.id);
-      if (design == null) return;
-      await covers.save(
-        playlistId,
-        design.title == widget.playlist.name
-            ? design.copyWith(title: name)
-            : design,
-      );
-    } on Object catch (error) {
-      debugPrint('[SmartPlaylists] copying the cover failed: $error');
+        );
+    switch (result) {
+      case SaveAsPlaylistResult.saved:
+        if (mounted) Navigator.of(context).pop(true);
+      case SaveAsPlaylistResult.empty:
+        _fail('This playlist has no songs yet.');
+      case SaveAsPlaylistResult.failed:
+        _fail("Couldn't save the playlist to your server.");
     }
   }
 

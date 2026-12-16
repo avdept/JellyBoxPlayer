@@ -2,15 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/data/backend/media_server_client.dart';
-import 'package:jplayer/src/data/providers/server_probe_provider.dart';
-import 'package:jplayer/src/data/services/server_probe_service.dart';
+import 'package:jplayer/src/core/network/server_url.dart';
+import 'package:jplayer/src/domain/providers/server_probe_provider.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
-import 'package:jplayer/src/providers/current_server_id_provider.dart';
-import 'package:jplayer/src/providers/current_server_type_provider.dart';
 import 'package:jplayer/src/providers/server_addresses_provider.dart';
 
 class ServerAddressSettings extends ConsumerWidget {
@@ -169,22 +166,6 @@ class _ActionIcon extends StatelessWidget {
   }
 }
 
-Future<bool> _answersAsCurrentServer(
-  WidgetRef ref,
-  String url,
-  ServerIdentity identity,
-) async {
-  final serverType = ref.read(currentServerTypeProvider);
-  if (serverType != null && identity.serverType != serverType) return false;
-  final id = identity.serverId;
-  if (id != null && id.isNotEmpty) {
-    final serverId = ref.read(currentServerIdProvider);
-    return serverId == null || id == serverId;
-  }
-  final status = await ref.read(authProvider.notifier).sessionStatusAt(url);
-  return status != SessionStatus.invalid;
-}
-
 class HomeAddressForm extends ConsumerStatefulWidget {
   const HomeAddressForm({
     this.padding = const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
@@ -240,12 +221,11 @@ class _HomeAddressFormState extends ConsumerState<HomeAddressForm> {
 
   Future<String?> _validate(String url) async {
     if (url == ref.read(serverAddressesProvider)?.home) return null;
-    final identity = await ref.read(serverProbeServiceProvider).probe(url);
-    if (identity == null) return HomeAddressForm.unreachableError;
-    if (!await _answersAsCurrentServer(ref, url, identity)) {
-      return RemoteAddressForm.differentServerError;
-    }
-    return null;
+    return switch (await ref.read(serverAddressActionsProvider).check(url)) {
+      AddressCheck.sameServer => null,
+      AddressCheck.unreachable => HomeAddressForm.unreachableError,
+      AddressCheck.differentServer => RemoteAddressForm.differentServerError,
+    };
   }
 
   @override
@@ -345,9 +325,8 @@ class _RemoteAddressFormState extends ConsumerState<RemoteAddressForm> {
   }
 
   Future<bool> _sameServer(String url) async {
-    final identity = await ref.read(serverProbeServiceProvider).probe(url);
-    return identity == null ||
-        await _answersAsCurrentServer(ref, url, identity);
+    final check = await ref.read(serverAddressActionsProvider).check(url);
+    return check != AddressCheck.differentServer;
   }
 
   @override

@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/network/stream_proxy_isolate.dart';
-import 'package:jplayer/src/data/providers/certificate_trust_provider.dart';
+import 'package:jplayer/src/domain/providers/certificate_trust_provider.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/server_addresses_provider.dart';

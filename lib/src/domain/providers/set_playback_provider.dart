@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
-import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
@@ -14,8 +13,10 @@ import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
+import 'package:jplayer/src/domain/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/providers/shuffle_all.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:optional_features/genre_playlists.dart';
 
 const _setSongsLimit = 300;
 const _favouriteSongsLimit = 500;
@@ -33,6 +34,27 @@ class SetPlaybackNotifier extends StateNotifier<String?> {
 
   final Ref _ref;
   final Random _random;
+
+  Future<SetPlaybackResult> playItem(LibraryItem item) {
+    if (isLikedSongsId(item.id)) return playFavouriteSongs(item);
+    if (isInstantMixId(item.id)) {
+      final mix = _ref.read(instantMixesProvider.notifier).byId(item.id);
+      return mix == null
+          ? Future.value(SetPlaybackResult.empty)
+          : playInstantMix(mix);
+    }
+    return switch (item.kind) {
+      ItemKind.album => playAlbum(item),
+      ItemKind.artist => playArtist(item),
+      ItemKind.genre => playGenre(item),
+      ItemKind.playlist when isGeneratedPlaylistId(item.id) =>
+        playGeneratedPlaylist(item),
+      ItemKind.playlist => playPlaylist(item),
+      ItemKind.song || ItemKind.library || ItemKind.unknown => Future.value(
+        SetPlaybackResult.busy,
+      ),
+    };
+  }
 
   Future<SetPlaybackResult> playAlbum(LibraryItem album) => _play(
     setItem: album,

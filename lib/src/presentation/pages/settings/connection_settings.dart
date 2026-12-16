@@ -241,7 +241,7 @@ class ConnectionSettings extends ConsumerWidget {
   Widget _refreshContentButton(BuildContext context, WidgetRef ref) =>
       IconButton(
         onPressed: () {
-          ref.refreshHomeSections();
+          ref.read(homeActionsProvider).refreshSections();
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(

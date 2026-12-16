@@ -2,14 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/shell/item_actions.dart';
+import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
@@ -41,7 +40,7 @@ class _TvGenrePageState extends ConsumerState<TvGenrePage> {
       return;
     }
     if (result == SetPlaybackResult.started && mounted) {
-      unawaited(context.pushNamed(Routes.nowPlaying.name));
+      context.open(const NowPlayingDestination());
     }
   }
 
@@ -59,12 +58,7 @@ class _TvGenrePageState extends ConsumerState<TvGenrePage> {
     unawaited(ref.read(genreAlbumsProvider(genre.id).notifier).loadMore());
   }
 
-  void _openAlbum(LibraryItem album) => unawaited(
-    context.pushNamed(
-      branchAwareName(context, Routes.album),
-      extra: {'album': album},
-    ),
-  );
+  void _openAlbum(LibraryItem album) => context.open(AlbumDestination(album));
 
   void _albumOptions(LibraryItem album) => unawaited(
     showTvItemOptions(

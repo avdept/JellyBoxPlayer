@@ -6,18 +6,14 @@ import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_evaluator.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_presets.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
-import 'package:jplayer/src/data/backend/library_query.dart';
-import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
-import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
-import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
+import 'package:jplayer/src/domain/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
-import 'package:jplayer/src/domain/providers/user_playlists_provider.dart';
 import 'package:jplayer/src/domain/smart_playlists/smart_playlists_notifier.dart';
+import 'package:jplayer/src/domain/smart_playlists/smart_rule_search.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
-import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart';
 import 'package:jplayer/src/presentation/utils/smart_rule_labels.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
@@ -26,6 +22,7 @@ import 'package:jplayer/src/presentation/widgets/app_text_input.dart';
 import 'package:jplayer/src/presentation/widgets/choice_chips.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_modal_theme.dart';
+import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_actions.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_ref_picker.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_rule_rows.dart';
 
@@ -224,69 +221,17 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     _setRules(preset.rules);
   }
 
-  RefSearch _searchFor(SmartField field) {
-    final client = ref.read(mediaServerClientProvider);
-    final libraryId = ref.read(currentLibraryProvider).valueOrNull.queryId;
-    bool matches(String name, String query) =>
-        query.isEmpty || name.toLowerCase().contains(query.toLowerCase());
-    List<RuleRef> refs(Iterable<LibraryItem> items) => [
-      for (final item in items) RuleRef(id: item.id, name: item.name),
-    ];
-
-    return switch (field) {
-      SmartField.genre => (query) async {
-        final page = await client.getGenres(
-          LibraryQuery(libraryId: libraryId, limit: 1000),
-        );
-        return refs(page.items.where((g) => matches(g.name, query)));
-      },
-      SmartField.artist || SmartField.albumArtist => (query) async {
-        final page = query.isEmpty
-            ? await client.getArtists(
-                LibraryQuery(libraryId: libraryId, limit: 50),
-              )
-            : await client.searchArtists(
-                SearchQuery(term: query, libraryId: libraryId, limit: 50),
-              );
-        return refs(page.items);
-      },
-      SmartField.album => (query) async {
-        final page = query.isEmpty
-            ? await client.getAlbums(
-                LibraryQuery(
-                  libraryId: libraryId,
-                  limit: 50,
-                  sort: ItemSort.dateCreated,
-                  direction: SortDirection.descending,
-                ),
-              )
-            : await client.searchAlbums(
-                SearchQuery(term: query, libraryId: libraryId, limit: 50),
-              );
-        return refs(page.items);
-      },
-      SmartField.playlist => (query) async {
-        final server = await client.getPlaylists(
-          const LibraryQuery(limit: 500),
-        );
-        return refs(
-          [
-            ...ref.read(userPlaylistsProvider),
-            ...ref.read(smartPlaylistItemsProvider),
-            ...server.items,
-          ].where(
-            (p) => p.id != widget.existing?.id && matches(p.name, query),
-          ),
-        );
-      },
-      SmartField.codec => (query) async => [
-        for (final codec in _codecs)
-          if (matches(codec, query))
-            RuleRef(id: codec, name: codec.toUpperCase()),
-      ],
-      _ => (_) async => const [],
-    };
-  }
+  RefSearch _searchFor(SmartField field) => switch (field) {
+    SmartField.codec => (query) async => [
+      for (final codec in _codecs)
+        if (query.isEmpty || codec.contains(query.toLowerCase()))
+          RuleRef(id: codec, name: codec.toUpperCase()),
+    ],
+    _ =>
+      (query) => ref
+          .read(smartRuleSearchProvider)
+          .search(field, query, excludePlaylistId: widget.existing?.id),
+  };
 
   Future<void> _save() async {
     if (!_canSave) return;

@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
+import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
 import 'package:palette_generator/palette_generator.dart';
 
 const Color _kBackgroundColor = Color(0xffa0a0a0);

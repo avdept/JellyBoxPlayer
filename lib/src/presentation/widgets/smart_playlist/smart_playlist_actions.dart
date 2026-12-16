@@ -2,8 +2,8 @@ import 'package:flutter/cupertino.dart'
     show CupertinoAlertDialog, CupertinoDialogAction;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/download_actions_provider.dart';
 import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
@@ -32,7 +32,7 @@ Future<bool> deleteSmartPlaylist(
   LibraryItem playlist,
 ) async {
   final downloaded = await ref
-      .read(downloadDatabaseProvider)
+      .read(downloadActionsProvider)
       .isPlaylistDownloaded(playlist.id);
   if (!context.mounted) return false;
   final confirmed = await showAppDialog<bool>(
@@ -76,7 +76,7 @@ Future<bool> confirmEveryTimeRefresh(
   SmartPlaylist playlist,
 ) async {
   final downloaded = await ref
-      .read(downloadDatabaseProvider)
+      .read(downloadActionsProvider)
       .isPlaylistDownloaded(playlist.id);
   if (!downloaded) return true;
   if (!context.mounted) return false;

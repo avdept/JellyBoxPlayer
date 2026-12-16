@@ -4,9 +4,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/domain/providers/active_output_provider.dart';
 import 'package:jplayer/src/domain/providers/device_volume_provider.dart';
 import 'package:jplayer/src/domain/providers/volume_keys_provider.dart';
-import 'package:jplayer/src/presentation/widgets/playback_target_picker.dart';
+import 'package:jplayer/src/presentation/shell/play_on.dart';
 
 enum HudSide { left, right }
 
@@ -63,7 +64,7 @@ class _VolumeHudState extends ConsumerState<VolumeHud> {
   @override
   Widget build(BuildContext context) {
     final visible = ref.watch(volumeKeysProvider);
-    final device = ref.watch(activeDeviceProvider);
+    final device = ref.watch(activeOutputProvider);
     final volume = ref.watch(deviceVolumeProvider);
     final side = _side;
     final geometry = _geometry;
@@ -109,7 +110,9 @@ class _VolumeHudState extends ConsumerState<VolumeHud> {
                     level: level,
                     icon: volume.isSilent
                         ? Icons.volume_off_rounded
-                        : device?.icon ?? Icons.speaker,
+                        : device == null
+                        ? Icons.speaker
+                        : activeOutputIcon(device),
                     counter: '${(volume.effectiveLevel * 100).round()}',
                   ),
                 ),
@@ -129,7 +132,8 @@ class _PillGeometry {
 
   double get housingThickness => _pillWidth + _innerPad + _edgeInset;
 
-  Size get size => Size(housingThickness, _pillSpan + 2 * (_innerPad + _filletTail));
+  Size get size =>
+      Size(housingThickness, _pillSpan + 2 * (_innerPad + _filletTail));
 
   double get housingTop => _filletTail;
 
@@ -215,7 +219,12 @@ class _EdgePillPainter extends CustomPainter {
       track.right,
       track.bottom,
     );
-    final unfilled = Rect.fromLTRB(track.left, track.top, track.right, fill.top);
+    final unfilled = Rect.fromLTRB(
+      track.left,
+      track.top,
+      track.right,
+      fill.top,
+    );
 
     canvas
       ..drawPath(geometry.housing(), Paint()..color = _housingBlack)

@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/playback/output_controller.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
+import 'package:jplayer/src/presentation/shell/play_on.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/tv_focusable.dart';
 import 'package:jplayer/src/presentation/tv/widgets/tv_link_dialog.dart';
-import 'package:jplayer/src/presentation/widgets/playback_target_picker.dart';
 import 'package:optional_features/jellybox_cloud.dart';
 
 class TvPlayOnDialog extends ConsumerStatefulWidget {

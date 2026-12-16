@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -64,9 +63,8 @@ class _SongListSliverState extends ConsumerState<SongListSliver> {
   Future<void> _onLikePressed(LibraryItem song) async {
     final isFavorite = song.userData.isFavorite;
     await ref
-        .read(mediaServerClientProvider)
-        .setFavorite(song.id, favorite: !isFavorite);
-    ref.read(favouritesChangedProvider.notifier).state++;
+        .read(libraryActionsProvider)
+        .setFavourite(song, favourite: !isFavorite);
     widget.onItemUpdated(
       song.copyWith(
         userData: song.userData.copyWith(isFavorite: !isFavorite),

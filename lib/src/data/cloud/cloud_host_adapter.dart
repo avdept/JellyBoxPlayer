@@ -33,15 +33,7 @@ import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/player_provider.dart';
 import 'package:just_audio/just_audio.dart';
 
-String continuityDeviceName() {
-  if (kIsWeb) return 'Browser';
-  if (Platform.isMacOS) return 'Mac';
-  if (Platform.isIOS) return 'iPhone';
-  if (Platform.isAndroid) return TvMode.isTv ? 'Android TV' : 'Android phone';
-  if (Platform.isWindows) return 'Windows PC';
-  if (Platform.isLinux) return 'Linux desktop';
-  return 'JellyBox';
-}
+export 'package:jplayer/src/core/platform/device_name.dart';
 
 String continuityPlatformName() {
   if (kIsWeb) return 'web';

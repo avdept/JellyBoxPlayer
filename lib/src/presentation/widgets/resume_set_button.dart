@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
+import 'package:jplayer/src/presentation/shell/item_actions.dart';
 
 String resumePointLabel(ResumePoint point) =>
     '${point.songName} · ${_clock(point.position)}';
@@ -19,25 +19,10 @@ Future<void> resumeSet(
   WidgetRef ref,
   ResumePoint point,
 ) async {
-  final playback = ref.read(playbackProvider);
-  if (playback.sourceId == point.item.id && !playback.status.isStopped) {
-    if (!playback.status.isPlaying) {
-      await ref.read(playbackProvider.notifier).resume();
-    }
-    return;
-  }
-  final name = point.item.name;
-  SetPlaybackResult result;
-  try {
-    result = await ref.read(setPlaybackProvider.notifier).resume(point);
-  } on Object {
-    result = SetPlaybackResult.empty;
-  }
-  if (result == SetPlaybackResult.empty && context.mounted) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Nothing to resume in "$name"')));
-  }
+  if (await resumeSetPlayback(ref, point) || !context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text('Nothing to resume in "${point.item.name}"')),
+  );
 }
 
 class ResumeSetButton extends ConsumerWidget {

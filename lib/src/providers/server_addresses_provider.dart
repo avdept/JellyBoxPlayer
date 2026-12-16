@@ -2,9 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/config/constants.dart';
 import 'package:jplayer/src/data/backend/remote_access.dart';
-import 'package:jplayer/src/data/providers/certificate_trust_provider.dart';
 import 'package:jplayer/src/data/providers/secure_storage_provider.dart';
 import 'package:jplayer/src/data/services/server_probe_service.dart';
+import 'package:jplayer/src/domain/providers/certificate_trust_provider.dart';
 
 @immutable
 class ServerAddresses {
