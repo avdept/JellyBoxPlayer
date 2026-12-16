@@ -1,7 +1,7 @@
 name: jplayer
 description: Jellyfin client
 publish_to: "none"
-version: 2.14.0+280
+version: 2.14.1+290
 
 environment:
   sdk: ">=3.8.0 <4.0.0"
