@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/shell/downloads_overview.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
@@ -36,67 +35,15 @@ class DownloadsPage extends StatelessWidget {
   void _onAlbumTap(BuildContext context, DownloadedAlbum album) =>
       context.open(AlbumDestination(album.item));
 
-  void _onPlaylistTap(BuildContext context, DownloadedPlaylist playlist) {
-    final item = playlist.item;
-    switch (EphemeralPlaylistId.parse(item.id)?.kind) {
-      case EphemeralPlaylistKind.likedSongs:
-        context.open(const FavouriteSongsDestination());
-      case EphemeralPlaylistKind.onRepeat:
-        context.open(const OnRepeatDestination());
-      case EphemeralPlaylistKind.instantMix:
-      case EphemeralPlaylistKind.soundMix:
-      case EphemeralPlaylistKind.genreInstantMix:
-        context.open(InstantMixDestination(item));
-      case EphemeralPlaylistKind.genreMix:
-      case EphemeralPlaylistKind.genreDiscovery:
-        context.open(GeneratedPlaylistDestination(item));
-      case EphemeralPlaylistKind.smart:
-      case EphemeralPlaylistKind.shuffleAll:
-      case null:
-        context.open(PlaylistDestination(item));
-    }
-  }
+  void _onPlaylistTap(BuildContext context, DownloadedPlaylist playlist) =>
+      context.open(downloadedPlaylistDestination(playlist.item));
 
-  Future<void> _play(
-    BuildContext context,
-    LibraryItem item,
-    Future<SetPlaybackResult> Function() start,
-  ) async {
-    try {
-      final result = await start();
-      if (result == SetPlaybackResult.empty && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Nothing to play in "${item.name}"')),
-        );
-      }
-    } on Object catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not start playing "${item.name}"')),
-        );
-      }
-    }
-  }
-
-  String _counterLabel(int albumCount, int playlistCount, int songCount) => [
-    Intl.plural(
-      albumCount,
-      one: '$albumCount album',
-      other: '$albumCount albums',
-    ),
-    if (playlistCount > 0)
-      Intl.plural(
-        playlistCount,
-        one: '$playlistCount playlist',
-        other: '$playlistCount playlists',
-      ),
-    if (songCount > 0)
-      Intl.plural(
-        songCount,
-        one: '$songCount song',
-        other: '$songCount songs',
-      ),
-  ].join(' • ');
+  void Function(String message) _notifier(BuildContext context) => (message) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  };
 
   Widget _sectionHeader(DeviceType device, String title) => SliverToBoxAdapter(
     child: Padding(
@@ -135,23 +82,8 @@ class DownloadsPage extends StatelessWidget {
             Flexible(
               child: Consumer(
                 builder: (context, ref, child) {
-                  final albumCount =
-                      ref.watch(downloadedAlbumsProvider).valueOrNull?.length ??
-                      0;
-                  final playlistCount =
-                      ref
-                          .watch(downloadedPlaylistsProvider)
-                          .valueOrNull
-                          ?.length ??
-                      0;
-                  final songCount =
-                      ref
-                          .watch(standaloneDownloadedSongsProvider)
-                          .valueOrNull
-                          ?.length ??
-                      0;
                   return Text(
-                    _counterLabel(albumCount, playlistCount, songCount),
+                    downloadsCounter(ref),
                     key: testKeys?.counterText,
                     style: TextStyle(
                       fontSize: device.isMobile ? 12 : 16,
@@ -172,40 +104,28 @@ class DownloadsPage extends StatelessWidget {
       slivers: [
         Consumer(
           builder: (context, ref, child) {
-            final albums = ref.watch(downloadedAlbumsProvider);
-            final playlists = ref.watch(downloadedPlaylistsProvider);
-            final songs = ref.watch(standaloneDownloadedSongsProvider);
-
-            if (!albums.hasValue || !playlists.hasValue || !songs.hasValue) {
-              final error = albums.error ?? playlists.error ?? songs.error;
-              if (error != null) {
+            final downloads = downloadsOverview(ref);
+            switch (downloads.state) {
+              case DownloadsState.failed:
                 return SliverToBoxAdapter(
-                  child: Center(child: Text('Error: $error')),
+                  child: Center(child: Text('Error: ${downloads.error}')),
                 );
-              }
-              return AlbumCardsGridShimmer(
-                device: device,
-                gridDelegate: _gridDelegate(device),
-              );
+              case DownloadsState.loading:
+                return AlbumCardsGridShimmer(
+                  device: device,
+                  gridDelegate: _gridDelegate(device),
+                );
+              case DownloadsState.empty:
+                return const SliverToBoxAdapter(
+                  child: Center(child: Text('No downloads yet')),
+                );
+              case DownloadsState.ready:
             }
-
-            final albumItems = albums.valueOrNull ?? const [];
-            final playlistItems = playlists.valueOrNull ?? const [];
-            final songItems = [
-              for (final song in songs.valueOrNull ?? const <DownloadedSong>[])
-                song.item,
-            ];
-            final sections = [
-              playlistItems,
-              albumItems,
-              songItems,
-            ].where((items) => items.isNotEmpty).length;
-
-            if (sections == 0) {
-              return const SliverToBoxAdapter(
-                child: Center(child: Text('No downloads yet')),
-              );
-            }
+            final playlistItems = downloads.playlists;
+            final albumItems = downloads.albums;
+            final songItems = downloads.songs;
+            final sections = downloads.sectionCount;
+            final notify = _notifier(context);
 
             return SliverMainAxisGroup(
               slivers: [
@@ -216,16 +136,10 @@ class DownloadsPage extends StatelessWidget {
                     itemBuilder: (context, index) => DownloadedPlaylistView(
                       playlist: playlistItems[index],
                       onTap: (playlist) => _onPlaylistTap(context, playlist),
-                      onPlayPressed: (playlist) => _play(
-                        context,
-                        playlist.item,
-                        () => ref
-                            .read(setPlaybackProvider.notifier)
-                            .playPlaylist(playlist.item),
-                      ),
-                      onDelete: (playlist) => ref
-                          .read(downloadManagerProvider)
-                          .deletePlaylist(playlist.item.id),
+                      onPlayPressed: (playlist) =>
+                          playDownloaded(ref, playlist.item, notify: notify),
+                      onDelete: (playlist) =>
+                          deleteDownloaded(ref, playlist.item),
                     ),
                     itemCount: playlistItems.length,
                   ),
@@ -237,16 +151,9 @@ class DownloadsPage extends StatelessWidget {
                     itemBuilder: (context, index) => DownloadedAlbumView(
                       album: albumItems[index],
                       onTap: (album) => _onAlbumTap(context, album),
-                      onPlayPressed: (album) => _play(
-                        context,
-                        album.item,
-                        () => ref
-                            .read(setPlaybackProvider.notifier)
-                            .playAlbum(album.item),
-                      ),
-                      onDelete: (album) => ref
-                          .read(downloadManagerProvider)
-                          .deleteAlbum(album.item.id),
+                      onPlayPressed: (album) =>
+                          playDownloaded(ref, album.item, notify: notify),
+                      onDelete: (album) => deleteDownloaded(ref, album.item),
                     ),
                     itemCount: albumItems.length,
                   ),

@@ -8,6 +8,7 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
+import 'package:jplayer/src/presentation/shell/browse_data.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -15,7 +16,6 @@ import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_editor.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
-import 'package:jplayer/src/providers/current_server_id_provider.dart';
 
 class BrowsePage extends ConsumerStatefulWidget {
   const BrowsePage({super.key});
@@ -25,7 +25,7 @@ class BrowsePage extends ConsumerStatefulWidget {
 }
 
 class _BrowsePageState extends ConsumerState<BrowsePage>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, BrowseData {
   static const _searchButtonWidth = 48.0;
   static const _searchDismissScrollDistance = 64.0;
   static const _searchFieldHeight = 42.0;
@@ -33,20 +33,13 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   static const _chipsRowHeight = 48.0;
   static const _barRowsSpacing = 4.0;
   static const _iconSlotWidth = 44.0;
-  late final ValueNotifier<ItemList> _currentView;
-  late final Map<EntityFilter, bool> _availableFilters;
-  late final ValueNotifier<Filter> _appliedFilter;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _artistScope = AnchoredDropdownController();
   final _searchOpened = ValueNotifier<bool>(false);
-  final _searchQuery = ValueNotifier<String>('');
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
   final _scrollController = ScrollController();
   final GlobalKey _listKey = GlobalKey();
-  Timer? _searchDebounce;
-  Timer? _letterDebounce;
-  int _jumpSequence = 0;
   double _scrolledSinceSearchOpened = 0;
 
   late final AnimationController _searchAnimation = AnimationController(
@@ -90,63 +83,16 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     context.open(PlaylistDestination(playlist));
   }
 
-  Future<void> _onPlaySetPressed(LibraryItem item, ItemList view) async {
-    final notifier = ref.read(setPlaybackProvider.notifier);
-    try {
-      final result = await switch (view) {
-        ItemList.albums => notifier.playAlbum(item),
-        ItemList.artists => notifier.playArtist(item),
-        ItemList.genres => notifier.playGenre(item),
-        ItemList.playlists => notifier.playPlaylist(item),
-        ItemList.songs => Future.value(SetPlaybackResult.busy),
-      };
-      if (result == SetPlaybackResult.empty && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Nothing to play in "${item.name}"')),
-        );
-      }
-    } on Object catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not start playing "${item.name}"')),
-        );
-      }
-    }
+  @override
+  void notify(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _onSongTap(LibraryItem song, List<LibraryItem> allSongs) {
-    final syntheticAlbum = LibraryItem(
-      id: song.albumId ?? song.id,
-      name: song.albumName ?? '',
-      kind: ItemKind.album,
-      albumArtist: song.albumArtist,
-      albumArtists: song.albumArtists,
-      images: song.images,
-    );
-    ref.read(playbackProvider.notifier).play(song, allSongs, syntheticAlbum);
-  }
-
-  Future<void> _onLikePressed(LibraryItem song) =>
-      _onItemLikePressed(song, ItemList.songs);
-
-  Future<void> _onSongRated(LibraryItem song, int rating) async {
-    final updated = await rateItem(ref, song, rating);
-    ref.read(itemListProvider(ItemList.songs).notifier).updateItem(updated);
-  }
-
-  Future<void> _onItemLikePressed(LibraryItem item, ItemList view) async {
-    final isFavorite = item.userData.isFavorite;
-    await ref
-        .read(libraryActionsProvider)
-        .setFavourite(item, favourite: !isFavorite);
-    ref
-        .read(itemListProvider(view).notifier)
-        .updateItem(
-          item.copyWith(
-            userData: item.userData.copyWith(isFavorite: !isFavorite),
-          ),
-        );
-  }
+  @override
+  void onSearchReset() => _closeSearch();
 
   void _onCreateNewPlaylist() => unawaited(
     showFormModal<void>(
@@ -157,40 +103,37 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     ),
   );
 
-  Future<void> _onDeletePlaylist(LibraryItem playlist) async {
-    final shouldDelete = await showAppDialog<bool>(
-      context,
-      builder: (context) => AlertDialog.adaptive(
-        title: Text.rich(
-          TextSpan(
-            text: 'Delete ',
-            children: [
-              TextSpan(
-                text: '"${playlist.name}"',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const TextSpan(text: '?'),
-            ],
+  @override
+  Future<bool?> confirmDeletePlaylist(LibraryItem playlist) =>
+      showAppDialog<bool>(
+        context,
+        builder: (context) => AlertDialog.adaptive(
+          title: Text.rich(
+            TextSpan(
+              text: 'Delete ',
+              children: [
+                TextSpan(
+                  text: '"${playlist.name}"',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const TextSpan(text: '?'),
+              ],
+            ),
+            textAlign: TextAlign.center,
           ),
-          textAlign: TextAlign.center,
+          actions: [
+            AdaptiveDialogAction(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('No'),
+            ),
+            AdaptiveDialogAction(
+              onPressed: () => Navigator.of(context).pop(true),
+              isDestructiveAction: true,
+              child: const Text('Yes'),
+            ),
+          ],
         ),
-        actions: [
-          AdaptiveDialogAction(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('No'),
-          ),
-          AdaptiveDialogAction(
-            onPressed: () => Navigator.of(context).pop(true),
-            isDestructiveAction: true,
-            child: const Text('Yes'),
-          ),
-        ],
-      ),
-    );
-    if ((shouldDelete ?? false) && mounted) {
-      await ref.read(libraryActionsProvider).deletePlaylist(playlist.id);
-    }
-  }
+      );
 
   bool get _floatingBar => FloatingPanels.enabled(context);
 
@@ -206,32 +149,8 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
 
   double get _rowExtent => (_device.isMobile ? 46.0 : 56.0) + 16;
 
-  void _onLetterSelected(String letter) {
-    _letterDebounce?.cancel();
-    _letterDebounce = Timer(
-      const Duration(milliseconds: 80),
-      () => unawaited(_jumpToLetter(letter)),
-    );
-  }
-
-  Future<void> _jumpToLetter(String letter) async {
-    final view = _currentView.value;
-    final sequence = ++_jumpSequence;
-    final index = await ref
-        .read(itemListProvider(view).notifier)
-        .indexOfLetter(letter);
-    if (index == null ||
-        !mounted ||
-        sequence != _jumpSequence ||
-        _currentView.value != view) {
-      return;
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && sequence == _jumpSequence) _scrollToIndex(index);
-    });
-  }
-
-  void _scrollToIndex(int index) {
+  @override
+  void scrollToIndex(int index) {
     final sliver = _listKey.currentContext?.findRenderObject();
     if (sliver is! RenderSliver || !_scrollController.hasClients) return;
     final constraints = sliver.constraints;
@@ -257,11 +176,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     );
   }
 
-  LibraryItem? _itemAt(ItemList view, PagedItems list, int index) {
-    ref.read(itemListProvider(view).notifier).touchPage(index ~/ list.pageSize);
-    return list.itemAt(index);
-  }
-
   void _openSearch() {
     _searchOpened.value = true;
     _scrolledSinceSearchOpened = 0;
@@ -272,21 +186,11 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
 
   void _closeSearch() {
     if (!_searchOpened.value) return;
-    _searchDebounce?.cancel();
     _searchOpened.value = false;
-    _searchQuery.value = '';
     _searchController.clear();
     _searchFocusNode.unfocus();
-    ref.read(searchProvider.notifier).state = null;
+    clearSearch();
     _searchAnimation.reverse();
-  }
-
-  void _onSearchChanged(String query) {
-    _searchQuery.value = query.trim();
-    _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 500), () {
-      ref.read(searchProvider.notifier).state = query.trim();
-    });
   }
 
   bool _onScrollNotification(ScrollNotification notification) {
@@ -321,29 +225,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   void initState() {
     super.initState();
     _searchFocusNode.addListener(_onSearchFocusChanged);
-    final initialView = _shownView(
-      ref.read(browseViewRequestProvider),
-    );
-    _currentView = ValueNotifier(initialView)
-      ..addListener(() => _restoreSort(_currentView.value));
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref.read(browseViewRequestProvider.notifier).state = null;
-      if (ref.read(filterProvider) == _savedSort(initialView)) return;
-      _restoreSort(initialView);
-    });
-    _availableFilters = {
-      for (final value in EntityFilter.values) value: false,
-    };
-    _appliedFilter = ValueNotifier(Filter(orderBy: EntityFilter.values.first))
-      ..addListener(
-        () => ref
-            .read(filterProvider.notifier)
-            .filter(
-              field: _appliedFilter.value.orderBy,
-              desc: _appliedFilter.value.desc,
-            ),
-      );
   }
 
   @override
@@ -381,28 +262,13 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(
-      defaultBrowseTabProvider,
-      (previous, next) => _currentView.value = next,
-    );
-    ref.listen(visibleBrowseTabsProvider, (previous, next) {
-      if (!next.contains(_currentView.value)) {
-        _currentView.value = ref.read(defaultBrowseTabProvider);
-      }
-    });
-    ref.listen(browseViewRequestProvider, (previous, next) {
-      if (next == null) return;
-      _currentView.value = _shownView(next);
-      ref.read(browseViewRequestProvider.notifier).state = null;
-    });
-    ref.listen(browseTabSelectedProvider, (previous, next) => _closeSearch());
-    ref.listen(libraryScopeProvider, (previous, next) => _closeSearch());
+    listenBrowseState();
     return Scaffold(
       key: _scaffoldKey,
       body: ValueListenableBuilder(
-        valueListenable: _currentView,
+        valueListenable: currentView,
         builder: (context, view, child) => ValueListenableBuilder(
-          valueListenable: _searchQuery,
+          valueListenable: searchQuery,
           builder: (context, query, child) => Consumer(
             builder: (context, ref, child) {
               final rulerVisible =
@@ -432,7 +298,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                         colorScheme: ref
                             .watch(artworkSchemeProvider)
                             .valueOrNull,
-                        onLetterSelected: _onLetterSelected,
+                        onLetterSelected: onLetterSelected,
                       ),
                     ),
                 ],
@@ -457,9 +323,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         horizontalPadding: _device.isMobile ? 16 : 30,
         child: _navigationBarContent(),
       ),
-      loadMoreData: () => _searchQuery.value.isNotEmpty
-          ? Future<void>.value()
-          : ref.read(itemListProvider(_currentView.value).notifier).loadMore(),
+      loadMoreData: loadMore,
       contentPadding: EdgeInsets.only(
         left: _device.isMobile ? 16 : 30,
         right: _device.isMobile
@@ -469,7 +333,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       ),
       slivers: [
         ValueListenableBuilder(
-          valueListenable: _searchQuery,
+          valueListenable: searchQuery,
           builder: (context, query, child) {
             if (query.isEmpty) {
               return SliverMainAxisGroup(
@@ -489,7 +353,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   );
 
   Widget _smartPlaylists() => ValueListenableBuilder(
-    valueListenable: _currentView,
+    valueListenable: currentView,
     builder: (context, view, child) => Consumer(
       builder: (context, ref, child) {
         final smart = ref.watch(smartPlaylistItemsProvider);
@@ -505,7 +369,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
               device: _device,
               onItemTap: _onPlaylistTap,
               onPlayPressed: (item) =>
-                  _onPlaySetPressed(item, ItemList.playlists),
+                  onPlaySetPressed(item, ItemList.playlists),
               optionsBuilder: (context, item) => contextMenuActions(
                 context,
                 ref,
@@ -526,7 +390,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   }
 
   Widget _libraryList() => ValueListenableBuilder(
-    valueListenable: _currentView,
+    valueListenable: currentView,
     builder: (context, value, child) => Consumer(
       builder: (context, ref, child) {
         final provider = ref.watch(itemListProvider(value));
@@ -540,20 +404,20 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                 key: _listKey,
                 itemExtent: _rowExtent,
                 itemBuilder: (context, index) {
-                  final song = _itemAt(value, list, index);
+                  final song = itemAt(value, list, index);
                   if (song == null) return SongRowShimmer(device: _device);
                   return SongRowView(
                     song: song,
                     isPlaying: currentSongId == song.id,
-                    onTap: (song) => _onSongTap(song, list.items),
-                    onLikePressed: _onLikePressed,
-                    onRatingChanged: _onSongRated,
+                    onTap: (song) => onSongTap(song, list.items),
+                    onLikePressed: onSongLikePressed,
+                    onRatingChanged: onSongRated,
                     optionsBuilder: (context) => contextMenuActions(
                       context,
                       ref,
                       song,
                       scope: ContextMenuScope.browse,
-                      onLike: _onLikePressed,
+                      onLike: onSongLikePressed,
                     ),
                   );
                 },
@@ -576,14 +440,14 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                   entry: ContextMenuEntry.deletePlaylist,
                   icon: const Icon(Icons.delete_outline),
                   label: const Text('Delete playlist'),
-                  run: () => _onDeletePlaylist(item),
+                  run: () => onDeletePlaylist(item),
                 ),
               ...contextMenuActions(
                 context,
                 ref,
                 item,
                 scope: ContextMenuScope.browse,
-                onLike: (item) => _onItemLikePressed(item, value),
+                onLike: (item) => onItemLikePressed(item, value),
               ),
             ];
 
@@ -592,12 +456,12 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                 key: _listKey,
                 itemExtent: _rowExtent,
                 itemBuilder: (context, index) {
-                  final item = _itemAt(value, list, index);
+                  final item = itemAt(value, list, index);
                   if (item == null) return SongRowShimmer(device: _device);
                   return ItemRowView(
                     item: item,
                     onTap: onItemTap,
-                    onPlayPressed: (item) => _onPlaySetPressed(item, value),
+                    onPlayPressed: (item) => onPlaySetPressed(item, value),
                     optionsBuilder: (context) => optionsFor(context, item),
                   );
                 },
@@ -609,7 +473,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
               key: _listKey,
               gridDelegate: AlbumCardMetrics.gridDelegate(_device),
               itemBuilder: (context, index) {
-                final item = _itemAt(value, list, index);
+                final item = itemAt(value, list, index);
                 if (item == null) {
                   return AlbumCardShimmer(
                     width: AlbumCardMetrics.width(_device),
@@ -627,7 +491,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                   },
                   onPlayPressed: (value == ItemList.songs)
                       ? null
-                      : (item) => _onPlaySetPressed(item, value),
+                      : (item) => onPlaySetPressed(item, value),
                   optionsBuilder: (context) => optionsFor(context, item),
                 );
               },
@@ -658,27 +522,16 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
 
   @override
   void dispose() {
-    _currentView.dispose();
-    _appliedFilter.dispose();
-    _searchDebounce?.cancel();
-    _letterDebounce?.cancel();
     _scrollController.dispose();
     _searchAnimation.dispose();
     _iconsReveal.dispose();
     _searchOpened.dispose();
-    _searchQuery.dispose();
     _searchController.dispose();
     _searchFocusNode
       ..removeListener(_onSearchFocusChanged)
       ..dispose();
     super.dispose();
   }
-
-  ItemList _shownView(ItemList? requested) =>
-      requested != null &&
-          ref.read(visibleBrowseTabsProvider).contains(requested)
-      ? requested
-      : ref.read(defaultBrowseTabProvider);
 
   Widget _pageViewToggle() => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
@@ -687,13 +540,13 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       children: [
         for (final value in ref.watch(visibleBrowseTabsProvider))
           ValueListenableBuilder(
-            valueListenable: _currentView,
-            builder: (context, currentView, child) => value == ItemList.artists
-                ? _artistsChip(isSelected: value == currentView)
+            valueListenable: currentView,
+            builder: (context, shown, child) => value == ItemList.artists
+                ? _artistsChip(isSelected: value == shown)
                 : _viewChip(
                     label: _viewLabels[value] ?? '???',
-                    isSelected: value == currentView,
-                    onPressed: () => _currentView.value = value,
+                    isSelected: value == shown,
+                    onPressed: () => currentView.value = value,
                   ),
           ),
       ],
@@ -717,7 +570,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         return _viewChip(
           label: _viewLabels[ItemList.artists] ?? '???',
           isSelected: isSelected,
-          onPressed: () => _currentView.value = ItemList.artists,
+          onPressed: () => currentView.value = ItemList.artists,
         );
       }
       final scope = ref.watch(effectiveArtistScopeProvider);
@@ -733,7 +586,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
           labelPadding: const EdgeInsets.only(left: 11, right: 3),
           shape: AppChip.shape,
           backgroundColor: AppChip.color(context, selected: isSelected),
-          onPressed: () => _currentView.value = ItemList.artists,
+          onPressed: () => currentView.value = ItemList.artists,
           deleteIcon: const Icon(Icons.expand_more, size: 16),
           deleteButtonTooltipMessage: 'Choose which artists to browse',
           onDeleted: _artistScope.toggle,
@@ -765,7 +618,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                         ref
                             .read(appSettingsProvider.notifier)
                             .setValue(AppSetting.artistBrowseScope, scope.name);
-                        _currentView.value = ItemList.artists;
+                        currentView.value = ItemList.artists;
                         _artistScope.close();
                       },
                       child: Padding(
@@ -799,42 +652,8 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     ArtistScope.allArtists => 'Artists',
   };
 
-  Filter _savedSort(ItemList view) {
-    final saved = ref.read(browseSortProvider(view));
-    final capabilities = ref.read(serverCapabilitiesProvider);
-    final offered = view.sortOptions(
-      albumRatingSort: capabilities.albumRatingSort,
-      artistRatingSort: capabilities.artistRatingSort,
-    );
-    if (offered.contains(saved.orderBy)) return saved;
-    return Filter(
-      orderBy: view.defaultSortField,
-      desc: view.defaultSortDescending,
-    );
-  }
-
-  void _restoreSort(ItemList view) {
-    final sort = _savedSort(view);
-    ref
-        .read(filterProvider.notifier)
-        .filter(field: sort.orderBy, desc: sort.desc);
-  }
-
-  void _applyProviderFilter(EntityFilter? value) {
-    if (value == null) return;
-    final next = ref.read(filterProvider).select(value);
-    ref
-        .read(filterProvider.notifier)
-        .filter(field: next.orderBy, desc: next.desc);
-    final serverId = ref.read(currentServerIdProvider);
-    if (serverId == null) return;
-    ref
-        .read(appSettingsProvider.notifier)
-        .setBrowseSort(serverId, _currentView.value, next);
-  }
-
   Widget _filterButton() => ValueListenableBuilder(
-    valueListenable: _currentView,
+    valueListenable: currentView,
     builder: (context, view, child) => Consumer(
       builder: (context, ref, child) {
         final filter = ref.watch(filterProvider);
@@ -848,7 +667,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
           icon: Icons.sort,
           iconSize: _headerIconSize,
           value: filter.orderBy,
-          onChanged: _applyProviderFilter,
+          onChanged: applySort,
           entries: [
             for (final value in view.sortOptions(
               albumRatingSort: albumRatingSort,
@@ -869,7 +688,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   );
 
   Widget _layoutButton() => ValueListenableBuilder(
-    valueListenable: _currentView,
+    valueListenable: currentView,
     builder: (context, currentView, child) => AnimatedSwitcher(
       duration: const Duration(milliseconds: 100),
       transitionBuilder: (child, animation) => ScaleTransition(
@@ -886,7 +705,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     builder: (context, ref, child) {
       final busy = ref.watch(setPlaybackProvider) != null;
       return HoverIconButton(
-        onPressed: busy ? null : () => unawaited(_onShuffleAll()),
+        onPressed: busy ? null : () => unawaited(onShuffleAll()),
         iconSize: _headerIconSize ?? 24,
         color: Theme.of(context).colorScheme.onPrimary,
         tooltip: 'Play shuffle',
@@ -894,25 +713,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       );
     },
   );
-
-  Future<void> _onShuffleAll() async {
-    SetPlaybackResult? result;
-    try {
-      result = await ref.read(setPlaybackProvider.notifier).shuffleAll();
-    } on Object {
-      result = null;
-    }
-    if (!mounted) return;
-    final message = switch (result) {
-      SetPlaybackResult.started || SetPlaybackResult.busy => null,
-      SetPlaybackResult.empty => 'No songs to shuffle',
-      null => 'Could not shuffle your songs',
-    };
-    if (message == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  }
 
   Widget _layoutDropdown() => Consumer(
     builder: (context, ref, child) {
@@ -1066,7 +866,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   Widget _searchField() => TextField(
     controller: _searchController,
     focusNode: _searchFocusNode,
-    onChanged: _onSearchChanged,
+    onChanged: onSearchChanged,
     keyboardType: TextInputType.text,
     textInputAction: TextInputAction.search,
     style: const TextStyle(fontSize: 16, height: 1.2),
@@ -1086,7 +886,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
             _closeSearch();
           } else {
             _searchController.clear();
-            _onSearchChanged('');
+            onSearchChanged('');
           }
         },
         padding: EdgeInsets.zero,
@@ -1097,7 +897,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   );
 
   Widget _addButton() => ValueListenableBuilder(
-    valueListenable: _currentView,
+    valueListenable: currentView,
     builder: (context, currentView, child) => AnimatedSwitcher(
       duration: const Duration(milliseconds: 100),
       transitionBuilder: (child, animation) => ScaleTransition(

@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/presentation/skin/skin.dart';
+import 'package:jplayer/src/presentation/shell/home_sections.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -34,70 +34,61 @@ class _HomePageState extends ConsumerState<HomePage> {
     _device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
   }
 
-  List<ContextMenuAction> Function(BuildContext, LibraryItem) _cardOptions(
-    ProviderOrFamily provider,
-  ) =>
-      (context, item) => contextMenuActions(
-        context,
-        ref,
-        item,
-        scope: ContextMenuScope.browse,
-        onLike: (item) async {
-          await toggleFavourite(ref, item);
-          ref.invalidate(provider);
-        },
-      );
-
-  List<ContextMenuAction> _setOptions(BuildContext context, LibraryItem item) =>
-      contextMenuActions(context, ref, item, scope: ContextMenuScope.browse);
-
-  List<ContextMenuAction> _jumpBackInOptions(
-    BuildContext context,
-    LibraryItem item,
-  ) => contextMenuActions(
-    context,
-    ref,
-    item,
-    scope: ContextMenuScope.browse,
-    finishedListening: true,
-  );
-
-  void _onAlbumTap(LibraryItem album) {
-    context.open(AlbumDestination(album));
+  void _notify(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _onPlaylistTap(LibraryItem playlist) {
-    if (isLikedSongsId(playlist.id)) {
-      context.open(const FavouriteSongsDestination());
-      return;
-    }
-    if (isOnRepeatId(playlist.id)) {
-      context.open(const OnRepeatDestination());
-      return;
-    }
-    ref.read(currentPlaylistProvider.notifier).setPlaylist(playlist);
-    context.open(PlaylistDestination(playlist));
-  }
+  Widget _section(HomeSection section) {
+    List<ContextMenuAction> options(BuildContext context, LibraryItem item) =>
+        contextMenuActions(
+          context,
+          ref,
+          item,
+          scope: ContextMenuScope.browse,
+          onLike: section.onLike,
+          finishedListening: section.finishedListening,
+        );
 
-  Future<void> _onPlay(LibraryItem item) => _play(
-    item,
-    () => ref.read(setPlaybackProvider.notifier).playItem(item),
-  );
-
-  Future<void> _play(
-    LibraryItem item,
-    Future<SetPlaybackResult> Function() action,
-  ) async {
-    final result = await action();
-    if (result == SetPlaybackResult.empty && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Nothing to play in "${item.name}"')),
+    if (section.id == HomeSectionId.recentReleases) {
+      return ReleaseCardStrip(
+        title: section.title,
+        items: section.items,
+        device: _device,
+        horizontalPadding: _horizontalPadding,
+        onItemTap: (item) => section.open(context, item),
+        onPlayPressed: section.onPlay,
+        optionsBuilder: options,
+        onRetry: section.onRetry,
       );
     }
+    final onTitleTap = section.onTitleTap;
+    return ItemCarousel(
+      title: section.title,
+      santaHat: section.id == HomeSectionId.recentlyAdded,
+      items: section.items,
+      device: _device,
+      horizontalPadding: _horizontalPadding,
+      onItemTap: (item) => section.open(context, item),
+      onPlayPressed: section.onPlay,
+      onTitleTap: onTitleTap == null ? null : () => onTitleTap(context),
+      coverBuilder: section.usesMixCover ? _mixCover : null,
+      optionsBuilder: options,
+      onRetry: section.onRetry,
+      onRefresh: section.onRefresh,
+      trailing: switch (section.id) {
+        HomeSectionId.madeForYou =>
+          ref.watch(devToolsEnabledProvider) ? _regenerateButton() : null,
+        HomeSectionId.playlists =>
+          (section.items.valueOrNull?.isNotEmpty ?? false)
+              ? _playlistSortButton()
+              : null,
+        _ => null,
+      },
+    );
   }
-
-  void _onGeneratedPlaylistTap(LibraryItem playlist) =>
-      context.open(GeneratedPlaylistDestination(playlist));
 
   Widget? _mixCover(LibraryItem item) {
     final songs = ref.watch(mixCoverSongsProvider(item.id));
@@ -157,50 +148,9 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  void _onRecentlyPlayedTap(LibraryItem item) {
-    if (!isInstantMixId(item.id)) return _onAlbumTap(item);
-    ref.read(instantMixesProvider.notifier).touch(item.id);
-    context.open(InstantMixDestination(item));
-  }
-
-  void _onResumeItemTap(LibraryItem item) {
-    switch (item.kind) {
-      case ItemKind.artist:
-        context.open(ArtistDestination(item));
-      case ItemKind.playlist when isInstantMixId(item.id):
-        _onRecentlyPlayedTap(item);
-      case ItemKind.playlist:
-        _onPlaylistTap(item);
-      case ItemKind.album ||
-          ItemKind.song ||
-          ItemKind.genre ||
-          ItemKind.library ||
-          ItemKind.unknown:
-        _onAlbumTap(item);
-    }
-  }
-
-  Future<void> _onResume(LibraryItem item) async {
-    final point = ref.read(resumePointProvider(item.id));
-    if (point == null) return;
-    await resumeSet(context, ref, point);
-  }
-
-  void _onFavouriteTap(LibraryItem item) =>
-      item.kind == ItemKind.playlist ? _onPlaylistTap(item) : _onAlbumTap(item);
-
-  void _onFavouritesTap() => context.open(const FavouritesDestination());
-
-  void _onPlaylistsTap() {
-    ref.read(browseViewRequestProvider.notifier).state = ItemList.playlists;
-    context.open(const BrowseDestination());
-  }
-
   @override
   Widget build(BuildContext context) {
     final isOffline = ref.watch(isOfflineProvider);
-    final resumePoints = ref.watch(jumpBackInProvider);
-    final playlists = ref.watch(homePlaylistCardsProvider);
 
     return ScrollablePageScaffold(
       useGradientBackground: true,
@@ -259,131 +209,9 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ),
           )
-        else ...[
-          SliverToBoxAdapter(
-            child: ItemCarousel(
-              title: 'Recently added',
-              santaHat: true,
-              items: ref.watch(recentlyAddedAlbumsProvider),
-              device: _device,
-              horizontalPadding: _horizontalPadding,
-              onItemTap: _onAlbumTap,
-              onPlayPressed: _onPlay,
-              optionsBuilder: _cardOptions(recentlyAddedAlbumsProvider),
-              onRetry: () => ref.invalidate(recentlyAddedAlbumsProvider),
-              onRefresh: () => ref.refresh(recentlyAddedAlbumsProvider.future),
-            ),
-          ),
-          if (!ref.watch(settingProvider(AppSetting.recentReleasesHidden)))
-            SliverToBoxAdapter(
-              child: ReleaseCardStrip(
-                title: 'Recent releases',
-                items: ref.watch(recentReleasesProvider),
-                device: _device,
-                horizontalPadding: _horizontalPadding,
-                onItemTap: _onAlbumTap,
-                onPlayPressed: _onPlay,
-                optionsBuilder: _cardOptions(recentReleasesProvider),
-                onRetry: () => ref.invalidate(recentReleasesProvider),
-              ),
-            ),
-          if (!ref.watch(
-            settingProvider(AppSetting.generatedPlaylistsDisabled),
-          ))
-            SliverToBoxAdapter(
-              child: ItemCarousel(
-                title: 'Made for you',
-                items: ref.watch(todaysPlaylistItemsProvider),
-                device: _device,
-                horizontalPadding: _horizontalPadding,
-                onItemTap: _onGeneratedPlaylistTap,
-                onPlayPressed: _onPlay,
-                coverBuilder: _mixCover,
-                optionsBuilder: _setOptions,
-                onRetry: () => ref.invalidate(todaysPlaylistsProvider),
-                trailing: ref.watch(devToolsEnabledProvider)
-                    ? _regenerateButton()
-                    : null,
-              ),
-            ),
-          if (resumePoints.isNotEmpty)
-            SliverToBoxAdapter(
-              child: ItemCarousel(
-                title: 'Jump back in',
-                items: AsyncValue.data([
-                  for (final point in resumePoints) point.item,
-                ]),
-                device: _device,
-                horizontalPadding: _horizontalPadding,
-                onItemTap: _onResumeItemTap,
-                onPlayPressed: _onResume,
-                coverBuilder: _mixCover,
-                optionsBuilder: _jumpBackInOptions,
-              ),
-            ),
-          if (!ref.watch(settingProvider(AppSetting.recentlyPlayedHidden)))
-            SliverToBoxAdapter(
-              child: ItemCarousel(
-                title: 'Recently played',
-                items: ref.watch(recentlyPlayedItemsProvider),
-                device: _device,
-                horizontalPadding: _horizontalPadding,
-                onItemTap: _onRecentlyPlayedTap,
-                onPlayPressed: _onPlay,
-                coverBuilder: _mixCover,
-                optionsBuilder: _cardOptions(recentlyPlayedAlbumsProvider),
-                onRetry: () => ref.invalidate(recentlyPlayedAlbumsProvider),
-                onRefresh: () =>
-                    ref.refresh(recentlyPlayedAlbumsProvider.future),
-              ),
-            ),
-          if (!ref.watch(settingProvider(AppSetting.favouritesHidden)))
-            SliverToBoxAdapter(
-              child: ItemCarousel(
-                title: 'Favourites',
-                items: ref.watch(homeFavouritesProvider),
-                device: _device,
-                horizontalPadding: _horizontalPadding,
-                onItemTap: _onFavouriteTap,
-                onPlayPressed: _onPlay,
-                onTitleTap: _onFavouritesTap,
-                optionsBuilder: _cardOptions(homeFavouritesProvider),
-                onRetry: ref.read(homeActionsProvider).refreshFavourites,
-                onRefresh: ref.read(homeActionsProvider).reloadFavourites,
-              ),
-            ),
-          SliverToBoxAdapter(
-            child: ItemCarousel(
-              title: 'Playlists',
-              items: playlists,
-              onTitleTap: _onPlaylistsTap,
-              device: _device,
-              horizontalPadding: _horizontalPadding,
-              onItemTap: _onPlaylistTap,
-              onPlayPressed: _onPlay,
-              optionsBuilder: _cardOptions(homePlaylistsProvider),
-              onRetry: () => ref.invalidate(homePlaylistsProvider),
-              onRefresh: () => ref.refresh(homePlaylistsProvider.future),
-              trailing: (playlists.valueOrNull?.isNotEmpty ?? false)
-                  ? _playlistSortButton()
-                  : null,
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: ItemCarousel(
-              title: 'Frequently played',
-              items: ref.watch(frequentlyPlayedAlbumsProvider),
-              device: _device,
-              horizontalPadding: _horizontalPadding,
-              onItemTap: _onAlbumTap,
-              onPlayPressed: _onPlay,
-              optionsBuilder: _cardOptions(frequentlyPlayedAlbumsProvider),
-              onRetry: () => ref.invalidate(frequentlyPlayedAlbumsProvider),
-              onRefresh: () =>
-                  ref.refresh(frequentlyPlayedAlbumsProvider.future),
-            ),
-          ),
-        ],
+        else
+          for (final section in homeSections(ref, notify: _notify))
+            SliverToBoxAdapter(child: _section(section)),
       ],
     );
   }

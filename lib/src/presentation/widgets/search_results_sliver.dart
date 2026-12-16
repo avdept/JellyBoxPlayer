@@ -4,6 +4,7 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/shell/search_overview.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/album_card_metrics.dart';
@@ -16,7 +17,6 @@ import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
 import 'package:jplayer/src/presentation/widgets/search_songs_sliver.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/presentation/widgets/similar_artists_row.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 class SearchResultsSliver extends ConsumerWidget {
@@ -28,86 +28,63 @@ class SearchResultsSliver extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
 
-    if (ref.watch(isOfflineProvider)) {
-      return const SliverToBoxAdapter(
-        child: OfflineNotice(
-          message: "You're offline, so search needs a connection.",
-          showDownloadsLink: true,
-        ),
-      );
-    }
+    final overview = searchOverview(ref, isPending: isPending);
 
-    final sections = {
-      for (final category in searchCategories)
-        category: ref.watch(searchItemsProvider(category)),
-    };
-    final soundMatches = ref.watch(soundSearchProvider);
-    final soundItems = soundMatches.valueOrNull ?? const <LibraryItem>[];
-    final localArtists =
-        sections[ItemList.artists]?.valueOrNull?.items ?? const <LibraryItem>[];
-    final catalogArtists = ref
-        .watch(catalogArtistSearchProvider)
-        .whenData((found) => catalogArtistsOutsideLibrary(found, localArtists));
-    final hasItems =
-        soundItems.isNotEmpty ||
-        (catalogArtists.valueOrNull?.isNotEmpty ?? false) ||
-        sections.values.any(
-          (section) => section.valueOrNull?.items.isNotEmpty ?? false,
+    switch (overview.state) {
+      case SearchOverviewState.offline:
+        return const SliverToBoxAdapter(
+          child: OfflineNotice(
+            message: searchOfflineMessage,
+            showDownloadsLink: true,
+          ),
         );
-
-    if (!hasItems) {
-      final isSearching =
-          isPending ||
-          soundMatches.isLoading ||
-          catalogArtists.isLoading ||
-          sections.values.any((section) => section.isLoading);
-      if (isSearching) {
+      case SearchOverviewState.searching:
         return SliverToBoxAdapter(child: SectionsShimmer(device: device));
-      }
-
-      final hasError = sections.values.any((section) => section.hasError);
-      return SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24),
-          child: Center(
-            child: Text(
-              hasError ? 'Search failed. Try again.' : 'Nothing found',
-              style: TextStyle(
-                fontSize: device.isMobile ? 14 : 16,
-                color: Theme.of(context).colorScheme.onPrimary.withOpacity(0.6),
+      case SearchOverviewState.failed || SearchOverviewState.nothing:
+        return SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Center(
+              child: Text(
+                overview.state == SearchOverviewState.failed
+                    ? 'Search failed. Try again.'
+                    : 'Nothing found',
+                style: TextStyle(
+                  fontSize: device.isMobile ? 14 : 16,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onPrimary.withOpacity(0.6),
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
+      case SearchOverviewState.results:
     }
 
     return SliverMainAxisGroup(
       slivers: [
-        ..._soundMixSection(context, ref, device, soundItems),
-        for (final entry in sections.entries) ...[
+        ..._soundMixSection(context, ref, device, overview.soundMix),
+        for (final entry in overview.sections.entries) ...[
           ..._section(
             context: context,
             ref: ref,
             device: device,
             category: entry.key,
-            items: entry.value.valueOrNull?.items ?? const [],
+            items: entry.value,
           ),
           if (entry.key == ItemList.artists)
-            _catalogArtistsSection(ref, device, catalogArtists),
+            _catalogArtistsSection(device, overview.catalogArtists),
         ],
       ],
     );
   }
 
   Widget _catalogArtistsSection(
-    WidgetRef ref,
     DeviceType device,
-    AsyncValue<List<SimilarArtist>> artists,
+    AsyncValue<List<SimilarArtist>>? artists,
   ) {
-    if (ref.watch(catalogSourcesProvider).isEmpty) {
-      return const SliverToBoxAdapter();
-    }
+    if (artists == null) return const SliverToBoxAdapter();
     return SliverToBoxAdapter(
       child: SimilarArtistsRow(
         artists: artists,
@@ -123,17 +100,13 @@ class SearchResultsSliver extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     DeviceType device,
-    List<LibraryItem> songs,
+    SoundMixCard? soundMix,
   ) {
-    if (songs.isEmpty) return const [];
+    if (soundMix == null) return const [];
 
-    final query = ref.watch(searchProvider)?.trim() ?? '';
-    final seed = soundMixSeed(query);
-    final mixItem = seed.copyWith(name: '${seed.name} Mix');
+    final songs = soundMix.songs;
     final imageService = ref.read(imageServiceProvider);
     final cardWidth = AlbumCardMetrics.width(device);
-
-    InstantMix? register() => ref.read(soundSearchProvider.notifier).mix();
 
     return [
       _header(
@@ -149,7 +122,7 @@ class SearchResultsSliver extends ConsumerWidget {
             width: cardWidth,
             height: AlbumCardMetrics.height(cardWidth),
             child: AlbumView(
-              album: mixItem,
+              album: soundMix.item,
               showArtist: false,
               showDownloadBadge: false,
               subtitle: '${songs.length} songs',
@@ -159,18 +132,8 @@ class SearchResultsSliver extends ConsumerWidget {
                     (size) => imageService.itemImage(song, size: size),
                 ],
               ),
-              onTap: (_) {
-                final mix = register();
-                if (mix == null) return;
-                context.open(InstantMixDestination(mix.item));
-              },
-              onPlayPressed: (_) async {
-                final mix = register();
-                if (mix == null) return;
-                await ref
-                    .read(setPlaybackProvider.notifier)
-                    .playInstantMix(mix);
-              },
+              onTap: (_) => soundMix.open(context),
+              onPlayPressed: (_) => soundMix.play(),
             ),
           ),
         ),
