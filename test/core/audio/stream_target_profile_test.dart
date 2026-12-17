@@ -53,8 +53,20 @@ void main() {
       expect(target.canDirectPlay(container: 'mp3'), isTrue);
       expect(target.canDirectPlay(container: 'flac'), isTrue);
       expect(target.canDirectPlay(container: 'wav'), isTrue);
-      expect(target.canDirectPlay(container: 'ogg'), isFalse);
       expect(target.canDirectPlay(container: null), isFalse);
+    });
+
+    test('- direct-plays Ogg Vorbis and Opus on Android', () {
+      final target = StreamTargetProfile.localPlayer(isAndroid: true);
+
+      expect(target.canDirectPlay(container: 'ogg', codec: 'vorbis'), isTrue);
+      expect(target.canDirectPlay(container: 'oga', codec: 'opus'), isTrue);
+      expect(target.canDirectPlay(container: 'opus', codec: 'opus'), isTrue);
+      expect(target.canDirectPlay(container: 'ogg'), isFalse);
+      expect(target.canDirectPlay(container: 'ogg', codec: 'flac'), isFalse);
+      expect(target.directPlayContainers, contains('ogg|vorbis'));
+      expect(target.directPlayContainers, contains('ogg|opus'));
+      expect(target.directPlayContainers, contains('opus'));
     });
 
     test('- keeps lossless sources lossless and lossy sources in AAC', () {

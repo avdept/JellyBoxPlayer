@@ -160,16 +160,33 @@ void main() {
       expect(profile.directPlayContainers, contains('m4a|aac'));
     });
 
-    test('sends a lossy source to AAC in TS segments', () {
+    test('sends an unsupported lossy source to AAC in TS segments', () {
       final profile = AudioStreamProfile.forSource(
-        sourceContainer: 'ogg',
-        sourceCodec: 'vorbis',
+        sourceContainer: 'wma',
+        sourceCodec: 'wma',
         target: StreamTargetProfile.localPlayer(isAndroid: true),
       );
 
       expect(profile.requiresTranscode, isTrue);
       expect(profile.transcodingAudioCodec, 'aac');
       expect(profile.hlsSegmentContainer, 'ts');
+    });
+
+    test('direct-plays Ogg Vorbis and Opus on Android', () {
+      for (final (container, codec) in [
+        ('ogg', 'vorbis'),
+        ('ogg', 'opus'),
+        ('opus', 'opus'),
+      ]) {
+        final profile = AudioStreamProfile.forSource(
+          sourceContainer: container,
+          sourceCodec: codec,
+          target: StreamTargetProfile.localPlayer(isAndroid: true),
+        );
+
+        expect(profile.requiresTranscode, isFalse);
+        expect(profile.outputContainer, container);
+      }
     });
     test('never streams over HLS for a download target', () {
       final profile = AudioStreamProfile.forSource(
