@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/main.dart';
 import 'package:jplayer/src/core/audio/quality_extras.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
+import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/playback_report.dart';
@@ -549,5 +550,33 @@ void main() {
     expect(QualityExtras.heard(cached.extras).codec, 'aac');
     expect(QualityExtras.heard(cached.extras).bitRate, 128000);
     expect(QualityExtras.original(cached.extras).codec, 'flac');
+  });
+
+  test('- reports the quality a downloaded file was fetched at', () async {
+    DownloadPaths.root = filesDir.path;
+    addTearDown(() => DownloadPaths.root = null);
+    final file = File(join(filesDir.path, 'album', 'b.m4a'))
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(List.filled(16, 0));
+    await container
+        .read(downloadDatabaseProvider)
+        .insertDownloadedSong(
+          songs[1].copyWith(
+            audioSources: const [
+              AudioSourceInfo(codec: 'aac', bitRate: 256000),
+            ],
+          ),
+          file: file,
+        );
+
+    await container
+        .read(playbackProvider.notifier)
+        .play(songs.first, songs, album);
+
+    final downloaded = target.loaded.single[1];
+    expect(downloaded.isLocalFile, isTrue);
+    expect(QualityExtras.heard(downloaded.extras).codec, 'aac');
+    expect(QualityExtras.heard(downloaded.extras).bitRate, 256000);
+    expect(QualityExtras.original(downloaded.extras).codec, 'flac');
   });
 }

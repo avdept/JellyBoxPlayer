@@ -535,6 +535,21 @@ class DownloadDatabase {
     }
   }
 
+  Future<AudioSourceInfo?> qualityOf(String id) async {
+    final db = await database;
+    final rows = await db.query(
+      'Downloads',
+      columns: ['Data'],
+      where: 'Id = ? AND ServerId = ?',
+      whereArgs: [id, serverId],
+    );
+    final stored = rows.firstOrNull?['Data'] as String?;
+    if (stored == null) return null;
+    return LibraryItem.fromJson(
+      jsonDecode(stored) as Map<String, dynamic>,
+    ).audioSources.firstOrNull;
+  }
+
   Future<List<String>> pendingSongIds() async {
     final db = await database;
     final rows = await db.query(
