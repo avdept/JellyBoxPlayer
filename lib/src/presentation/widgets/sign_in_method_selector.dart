@@ -4,7 +4,8 @@ import 'package:jplayer/src/presentation/themes/app_colors.dart';
 
 enum SignInMethod {
   password('Password'),
-  apiKey('API key');
+  apiKey('API key'),
+  quickConnect('Quick Connect');
 
   const SignInMethod(this.label);
 
@@ -13,11 +14,13 @@ enum SignInMethod {
 
 class SignInMethodSelector extends StatelessWidget {
   const SignInMethodSelector({
+    required this.methods,
     required this.selected,
     required this.onSelect,
     super.key,
   });
 
+  final List<SignInMethod> methods;
   final SignInMethod selected;
   final ValueChanged<SignInMethod> onSelect;
 
@@ -25,8 +28,7 @@ class SignInMethodSelector extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     spacing: 8,
     children: [
-      for (final method in SignInMethod.values)
-        Expanded(child: _choice(context, method)),
+      for (final method in methods) Expanded(child: _choice(context, method)),
     ],
   );
 
@@ -53,6 +55,8 @@ class SignInMethodSelector extends StatelessWidget {
           ),
           child: Text(
             method.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: FontFamily.inter,
               fontSize: 13,

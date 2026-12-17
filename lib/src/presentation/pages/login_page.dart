@@ -20,6 +20,8 @@ import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 
+enum LoginStep { server, credentials }
+
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({
     this.addingServer = false,
@@ -39,6 +41,16 @@ class LoginPage extends ConsumerStatefulWidget {
 }
 
 class LoginPageState extends ConsumerState<LoginPage> {
+  static const continueLabel = 'Continue';
+  static const changeServerLabel = 'Change server';
+  static const getCodeLabel = 'Get a code';
+  static const serverAddressRequiredError = 'Enter your server address';
+  static const serverNotFoundError =
+      'No Jellyfin, Emby or Subsonic server answered at this address.';
+  static const quickConnectHint =
+      'You will get a code to approve in an app where you are already '
+      'signed in to this server.';
+
   String? error;
   final _serverUrlInputController = TextEditingController();
   final _emailInputController = TextEditingController();
@@ -49,11 +61,15 @@ class LoginPageState extends ConsumerState<LoginPage> {
   String? _resolvedServerUrl;
   ServerType? _resolvedServerType;
   String? _resolvedProductName;
+  String? _resolvedName;
   bool _resolvedQuickConnect = false;
   bool _resolvedApiKeyAuth = false;
   SignInMethod _signInMethod = SignInMethod.password;
   String? _probedInput;
+  Future<void>? _probe;
   int _probeGeneration = 0;
+  LoginStep _step = LoginStep.server;
+  bool _continuing = false;
   List<ServerIdentity> _apiChoices = const [];
 
   ServerUrlFieldMode _mode = ServerUrlFieldMode.discovering;
@@ -70,15 +86,104 @@ class LoginPageState extends ConsumerState<LoginPage> {
   DiscoveredServer? get selectedServer => _selectedServer;
   bool get quickConnectAvailable => _resolvedQuickConnect;
   bool get apiKeyAuthAvailable => _resolvedApiKeyAuth;
-  bool get usesApiKey =>
-      _resolvedApiKeyAuth && _signInMethod == SignInMethod.apiKey;
-  SignInMethod get signInMethod => _signInMethod;
+  bool get usesApiKey => signInMethod == SignInMethod.apiKey;
+  LoginStep get step => _step;
+  bool get continuing => _continuing;
+  bool get submitting => _submitting;
+  String get serverAddress => _effectiveServerUrl;
+  String get serverDisplayName =>
+      _selectedServer?.name ??
+      _resolvedName ??
+      _resolvedServerType?.label ??
+      _effectiveServerUrl;
+  List<ServerIdentity> get apiChoices => _apiChoices;
+  String? get selectedApiUrl => _resolvedServerUrl;
+
+  List<SignInMethod> get signInMethods => [
+    SignInMethod.password,
+    if (_resolvedApiKeyAuth) SignInMethod.apiKey,
+    if (_resolvedQuickConnect) SignInMethod.quickConnect,
+  ];
+
+  SignInMethod get signInMethod => signInMethods.contains(_signInMethod)
+      ? _signInMethod
+      : SignInMethod.password;
   bool get serverResolved => _resolvedServerType != null;
   ServerType? get resolvedServerType => _resolvedServerType;
   String? get serverProductName =>
       _apiChoices.firstOrNull?.productName ?? _resolvedProductName;
 
   void editSelectedServer() => _editSelectedServer();
+
+  void selectApi(ServerIdentity identity) => _selectApi(identity);
+
+  void pickServer(DiscoveredServer server) {
+    _selectServer(server);
+    _showCredentials();
+  }
+
+  Future<void> continueToSignIn() async {
+    if (_continuing) return;
+    if (_selectedServer != null) {
+      _showCredentials();
+      return;
+    }
+    final raw = _serverUrlInputController.text.trim();
+    if (raw.isEmpty) {
+      setState(() => error = serverAddressRequiredError);
+      return;
+    }
+    setState(() {
+      error = null;
+      _continuing = true;
+    });
+    await _probeServer();
+    if (!mounted) return;
+    if (_resolvedServerType == null && await _trustProbedCertificate(raw)) {
+      if (!mounted) return;
+      await _reprobeServer();
+      if (!mounted) return;
+    }
+    setState(() {
+      _continuing = false;
+      if (_resolvedServerType == null) error = serverNotFoundError;
+    });
+    if (_resolvedServerType != null) _showCredentials();
+  }
+
+  void backToServer() {
+    setState(() {
+      error = null;
+      _submitting = false;
+      _step = LoginStep.server;
+    });
+  }
+
+  void _showCredentials() {
+    setState(() {
+      error = null;
+      _step = LoginStep.credentials;
+    });
+  }
+
+  Future<bool> _trustProbedCertificate(String raw) async {
+    final host = Uri.tryParse(normalizeServerUrl(raw))?.host;
+    if (host == null || host.isEmpty) return false;
+    return _trustServerCertificate(host);
+  }
+
+  void submit() {
+    if (_step == LoginStep.server) {
+      unawaited(continueToSignIn());
+      return;
+    }
+    if (_submitting) return;
+    if (signInMethod == SignInMethod.quickConnect) {
+      unawaited(signInWithQuickConnect());
+      return;
+    }
+    unawaited(signIn());
+  }
 
   void selectSignInMethod(SignInMethod method) {
     if (method == _signInMethod) return;
@@ -102,7 +207,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
     _serverUrlFocusNode.addListener(_onServerUrlFocusChange);
     _serverUrlInputController.addListener(_onServerUrlChanged);
     if (serverUrl != null) {
-      unawaited(_probeServer());
+      unawaited(continueToSignIn());
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -178,6 +283,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
       _resolvedServerUrl = server.serverUrl;
       _resolvedServerType = server.serverType;
       _resolvedProductName = null;
+      _resolvedName = server.name;
       _resolvedQuickConnect = server.quickConnect;
       _resolvedApiKeyAuth = false;
     });
@@ -194,6 +300,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
     _resolvedServerUrl = identity?.serverUrl;
     _resolvedServerType = identity?.serverType;
     _resolvedProductName = identity?.productName;
+    _resolvedName = identity?.name;
     _resolvedQuickConnect = identity?.quickConnect ?? false;
     _resolvedApiKeyAuth = identity?.apiKeyAuth ?? false;
   }
@@ -219,14 +326,17 @@ class LoginPageState extends ConsumerState<LoginPage> {
     return _resolvedServerUrl ?? normalizeServerUrl(raw);
   }
 
-  Future<void> _probeServer() async {
+  Future<void> _probeServer() {
     final rawUrl = _serverUrlInputController.text.trim();
     if (rawUrl.isEmpty) {
       _resetDiscoveredServer();
-      return;
+      return Future.value();
     }
-    if (rawUrl == _probedInput) return;
+    if (rawUrl == _probedInput) return _probe ?? Future.value();
+    return _probe = _runProbe(rawUrl);
+  }
 
+  Future<void> _runProbe(String rawUrl) async {
     final generation = ++_probeGeneration;
     _probedInput = rawUrl;
     if (_resolvedServerType != null) {
@@ -250,6 +360,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
   void _resetDiscoveredServer() {
     _probeGeneration++;
     _probedInput = null;
+    _probe = null;
     if (_resolvedServerType == null) return;
     setState(() {
       _apiChoices = const [];
@@ -407,6 +518,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
 
   Future<void> _reprobeServer() async {
     _probedInput = null;
+    _probe = null;
     await _probeServer();
   }
 
@@ -449,9 +561,8 @@ class LoginPageState extends ConsumerState<LoginPage> {
                   focusNode: FocusNode(),
                   onKeyEvent: (event) {
                     if (event is KeyDownEvent &&
-                        event.logicalKey == LogicalKeyboardKey.enter &&
-                        !_submitting) {
-                      signIn();
+                        event.logicalKey == LogicalKeyboardKey.enter) {
+                      submit();
                     }
                   },
                   child: Column(
@@ -463,36 +574,17 @@ class LoginPageState extends ConsumerState<LoginPage> {
                         productName: serverProductName,
                       ),
                       const SizedBox(height: 63),
-                      _serverURLField(),
-                      if (apiKeyAuthAvailable) ...[
-                        const SizedBox(height: 12),
-                        SignInMethodSelector(
-                          selected: _signInMethod,
-                          onSelect: selectSignInMethod,
-                        ),
-                      ],
-                      if (usesApiKey) ...[
-                        const SizedBox(height: 8),
-                        _apiKeyField(),
-                      ] else ...[
-                        const SizedBox(height: 8),
-                        _loginField(),
-                        const SizedBox(height: 8),
-                        _passwordField(),
-                      ],
-                      if (error case final message?) ...[
-                        const SizedBox(height: 12),
-                        _errorText(message),
-                      ],
-                      const SizedBox(height: 63),
-                      _signInButton(),
+                      ...switch (_step) {
+                        LoginStep.server => _serverStep(),
+                        LoginStep.credentials => _credentialsStep(),
+                      },
                       if (widget.addingServer) ...[
                         const SizedBox(height: 12),
                         UnderlineTextButton(
                           label: 'Cancel',
                           onPressed: context.pop,
                         ),
-                      ] else ...[
+                      ] else if (_step == LoginStep.server) ...[
                         ?_savedServers(),
                         const SizedBox(height: 40),
                         ColorThemePicker(
@@ -511,6 +603,89 @@ class LoginPageState extends ConsumerState<LoginPage> {
           ),
         ),
       ),
+    );
+  }
+
+  List<Widget> _serverStep() => [
+    _serverURLField(),
+    ?_errorBlock(),
+    const SizedBox(height: 63),
+    _continueButton(),
+  ];
+
+  List<Widget> _credentialsStep() {
+    final methods = signInMethods;
+    return [
+      _serverHeader(),
+      ?_apiSelector(),
+      if (methods.length > 1) ...[
+        const SizedBox(height: 16),
+        SignInMethodSelector(
+          methods: methods,
+          selected: signInMethod,
+          onSelect: selectSignInMethod,
+        ),
+      ],
+      const SizedBox(height: 8),
+      ...switch (signInMethod) {
+        SignInMethod.password => [
+          _loginField(),
+          const SizedBox(height: 8),
+          _passwordField(),
+        ],
+        SignInMethod.apiKey => [_apiKeyField()],
+        SignInMethod.quickConnect => [_quickConnectHint()],
+      },
+      ?_errorBlock(),
+      const SizedBox(height: 63),
+      _signInButton(),
+    ];
+  }
+
+  Widget? _errorBlock() {
+    final message = error;
+    if (message == null) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: _errorText(message),
+    );
+  }
+
+  Widget _serverHeader() {
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                serverDisplayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: FontFamily.inter,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: onPrimary,
+                ),
+              ),
+              Text(
+                _effectiveServerUrl,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: FontFamily.inter,
+                  fontSize: 12,
+                  color: onPrimary.withValues(alpha: 0.7),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        UnderlineTextButton(label: changeServerLabel, onPressed: backToServer),
+      ],
     );
   }
 
@@ -539,7 +714,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
     _serverUrlInputController.text = account.url;
     _emailInputController.text = account.userName ?? '';
     _passwordInputController.clear();
-    unawaited(_probeServer());
+    unawaited(continueToSignIn());
   }
 
   Widget _errorText(String message) => Text(
@@ -553,41 +728,17 @@ class LoginPageState extends ConsumerState<LoginPage> {
     ),
   );
 
-  Widget _serverURLField() {
-    final footer = _serverFieldFooter();
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ServerUrlField(
-          mode: _mode,
-          controller: _serverUrlInputController,
-          focusNode: _serverUrlFocusNode,
-          servers: ref.watch(serverDiscoveryProvider).servers,
-          scanning: ref.watch(serverDiscoveryProvider).scanning,
-          selected: _selectedServer,
-          onEdit: _editSelectedServer,
-          onSelect: _selectServer,
-          suffixIcon: _serverUrlSuffixIcon(),
-        ),
-        ?footer,
-        ?_apiSelector(),
-      ],
-    );
-  }
-
-  Widget? _serverFieldFooter() {
-    if (!_resolvedQuickConnect) return null;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [_quickConnectButton()],
-      ),
-    );
-  }
+  Widget _serverURLField() => ServerUrlField(
+    mode: _mode,
+    controller: _serverUrlInputController,
+    focusNode: _serverUrlFocusNode,
+    servers: ref.watch(serverDiscoveryProvider).servers,
+    scanning: ref.watch(serverDiscoveryProvider).scanning,
+    selected: _selectedServer,
+    onEdit: _editSelectedServer,
+    onSelect: pickServer,
+    suffixIcon: _serverUrlSuffixIcon(),
+  );
 
   Widget? _apiSelector() {
     if (_apiChoices.length < 2) return null;
@@ -633,33 +784,36 @@ class LoginPageState extends ConsumerState<LoginPage> {
     textInputAction: TextInputAction.done,
   );
 
-  Widget _quickConnectButton() => TextButton(
-    onPressed: signInWithQuickConnect,
-    style: TextButton.styleFrom(
-      padding: EdgeInsets.zero,
-      minimumSize: Size.zero,
-      visualDensity: VisualDensity.compact,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-    ),
+  Widget _quickConnectHint() => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
     child: Text(
-      'Quick Connect',
+      quickConnectHint,
+      textAlign: TextAlign.center,
       style: TextStyle(
         fontFamily: FontFamily.inter,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-        color: Theme.of(context).colorScheme.onPrimary,
-        decoration: TextDecoration.underline,
-        decorationColor: Theme.of(context).colorScheme.onPrimary,
+        fontSize: 14,
+        color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.8),
+      ),
+    ),
+  );
+
+  Widget _continueButton() => ShadowedButton(
+    onPressed: _continuing ? null : () => unawaited(continueToSignIn()),
+    child: const Text(
+      continueLabel,
+      style: TextStyle(
+        fontFamily: FontFamily.inter,
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
       ),
     ),
   );
 
   Widget _signInButton() => ShadowedButton(
-    onPressed: _submitting ? null : signIn,
-    child: const Text(
-      'Sign in',
-      style: TextStyle(
+    onPressed: _submitting ? null : submit,
+    child: Text(
+      signInMethod == SignInMethod.quickConnect ? getCodeLabel : 'Sign in',
+      style: const TextStyle(
         fontFamily: FontFamily.inter,
         fontSize: 16,
         fontWeight: FontWeight.w500,
