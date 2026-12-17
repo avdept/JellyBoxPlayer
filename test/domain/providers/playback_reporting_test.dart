@@ -60,14 +60,21 @@ class _FakeTarget implements PlaybackTarget {
     required bool playing,
     int index = 0,
     Duration position = Duration.zero,
+    PlaybackStatus? status,
+    bool completed = false,
   }) {
     _state = TargetPlaybackState(
-      status: playing ? PlaybackStatus.playing : PlaybackStatus.paused,
+      status:
+          status ?? (playing ? PlaybackStatus.playing : PlaybackStatus.paused),
       position: position,
       currentIndex: index,
+      completed: completed,
     );
     _controller.add(_state);
   }
+
+  @override
+  Future<void> skipTo(int index) async => emit(playing: false, index: index);
 
   @override
   Future<void> pause() async {}
@@ -284,6 +291,54 @@ void main() {
     verify(() => client.reportPlaybackStopped(any())).called(1);
     verifyNever(() => client.reportPlaybackSuspended(any()));
   });
+
+  test(
+    '- the end of the queue reports the last song once and starts nothing',
+    () async {
+      final notifier = container.read(playbackProvider.notifier);
+      await notifier.play(songs.first, songs, album);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      target.emit(playing: true, position: const Duration(minutes: 4));
+      target.emit(playing: true, index: 1);
+      target.emit(
+        playing: true,
+        index: 1,
+        position: const Duration(seconds: 299),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+
+      target
+        ..emit(playing: true, index: 1, completed: true)
+        ..emit(
+          playing: false,
+          index: 1,
+          position: const Duration(seconds: 299, milliseconds: 50),
+          status: PlaybackStatus.stopped,
+          completed: true,
+        )
+        ..emit(
+          playing: false,
+          index: 1,
+          position: const Duration(minutes: 5),
+          status: PlaybackStatus.stopped,
+          completed: true,
+        );
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+
+      final stopped = verify(
+        () => client.reportPlaybackStopped(captureAny()),
+      ).captured.cast<PlaybackReport>();
+      expect([for (final report in stopped) report.itemId], ['a', 'b']);
+      expect(stopped.last.position, const Duration(seconds: 299));
+      final started = verify(
+        () => client.reportPlaybackStarted(captureAny()),
+      ).captured.cast<PlaybackReport>();
+      expect([for (final report in started) report.itemId], ['a', 'b']);
+      final state = container.read(playbackProvider);
+      expect(state.status, PlaybackStatus.stopped);
+      expect(state.currentMediaIndex, 0);
+    },
+  );
 
   test('- reportExit waits for the stop report to reach the server', () async {
     var stopDelivered = false;

@@ -1,3 +1,5 @@
+typedef SubmittedPlay = ({String itemId, DateTime playedAt});
+
 class PlaybackReport {
   const PlaybackReport({
     required this.itemId,

@@ -28,6 +28,7 @@ import 'package:jplayer/src/core/network/certificate_trust.dart';
 import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/core/remote_output/remote_output_session.dart';
 import 'package:jplayer/src/core/scrobbling/play_history_scrobbler.dart';
+import 'package:jplayer/src/core/scrobbling/server_scrobbler.dart';
 import 'package:jplayer/src/core/scrobbling/scrobble_handler.dart';
 import 'package:jplayer/src/core/siri/siri_handler.dart';
 import 'package:jplayer/src/core/smtc/smtc_handler.dart';
@@ -248,6 +249,7 @@ Future<void> main() async {
       ),
       LastFmScrobbler(container),
       PlayHistoryScrobbler(container),
+      ServerScrobbler(container),
     ],
   );
 
