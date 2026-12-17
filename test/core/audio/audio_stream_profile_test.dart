@@ -4,6 +4,11 @@ import 'package:jplayer/src/core/audio/stream_preference.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
 import 'package:jplayer/src/domain/models/library_item/audio_source_info.dart';
 
+const opus128 = StreamPreference(
+  maxBitRate: 128,
+  codec: TranscodeTarget.opus,
+);
+
 void main() {
   group('AudioStreamProfile', () {
     test('routes ALAC on Android through a lossless HLS transcode', () {
@@ -160,10 +165,10 @@ void main() {
       expect(profile.directPlayContainers, contains('m4a|aac'));
     });
 
-    test('sends a lossy source to AAC in TS segments', () {
+    test('sends an unsupported lossy source to AAC in TS segments', () {
       final profile = AudioStreamProfile.forSource(
-        sourceContainer: 'ogg',
-        sourceCodec: 'vorbis',
+        sourceContainer: 'wma',
+        sourceCodec: 'wma',
         target: StreamTargetProfile.localPlayer(isAndroid: true),
       );
 
@@ -171,10 +176,27 @@ void main() {
       expect(profile.transcodingAudioCodec, 'aac');
       expect(profile.hlsSegmentContainer, 'ts');
     });
+
+    test('direct-plays Ogg Vorbis and Opus on Android', () {
+      for (final (container, codec) in [
+        ('ogg', 'vorbis'),
+        ('ogg', 'opus'),
+        ('opus', 'opus'),
+      ]) {
+        final profile = AudioStreamProfile.forSource(
+          sourceContainer: container,
+          sourceCodec: codec,
+          target: StreamTargetProfile.localPlayer(isAndroid: true),
+        );
+
+        expect(profile.requiresTranscode, isFalse);
+        expect(profile.outputContainer, container);
+      }
+    });
     test('never streams over HLS for a download target', () {
       final profile = AudioStreamProfile.forSource(
-        sourceContainer: 'ogg',
-        sourceCodec: 'vorbis',
+        sourceContainer: 'wma',
+        sourceCodec: 'wma',
         target: StreamTargetProfile.download(isAndroid: true),
       );
 
@@ -186,8 +208,8 @@ void main() {
 
     test('reports the playlist mime type while streaming over HLS', () {
       final profile = AudioStreamProfile.forSource(
-        sourceContainer: 'ogg',
-        sourceCodec: 'vorbis',
+        sourceContainer: 'wma',
+        sourceCodec: 'wma',
         target: StreamTargetProfile.localPlayer(isAndroid: true),
       );
 
@@ -311,7 +333,40 @@ void main() {
       expect(profile.bitRateCap, isNull);
     });
 
-    test('uses the codec of the preference when one is set', () {
+    test('transcodes to Opus in Ogg, with fMP4 segments over HLS', () {
+      for (final isAndroid in [true, false]) {
+        final profile = AudioStreamProfile.forSource(
+          sourceContainer: 'flac',
+          sourceCodec: 'flac',
+          sourceBitRate: 1000000,
+          target: StreamTargetProfile.localPlayer(
+            isAndroid: isAndroid,
+            isDarwin: false,
+          ).withPreference(opus128),
+        );
+
+        expect(profile.transcodingAudioCodec, 'opus');
+        expect(profile.transcodingContainer, 'ogg');
+        expect(profile.hlsSegmentContainer, 'mp4');
+      }
+    });
+
+    test('keeps AAC on Apple platforms when Opus is preferred', () {
+      final profile = AudioStreamProfile.forSource(
+        sourceContainer: 'flac',
+        sourceCodec: 'flac',
+        sourceBitRate: 1000000,
+        target: StreamTargetProfile.localPlayer(
+          isAndroid: false,
+          isDarwin: true,
+        ).withPreference(opus128),
+      );
+
+      expect(profile.transcodingAudioCodec, 'aac');
+      expect(profile.hlsSegmentContainer, 'ts');
+    });
+
+    test('ignores a codec the target does not offer', () {
       final profile = AudioStreamProfile.forSource(
         sourceContainer: 'flac',
         sourceCodec: 'flac',
@@ -325,8 +380,19 @@ void main() {
             ),
       );
 
-      expect(profile.transcodingAudioCodec, 'mp3');
-      expect(profile.transcodingContainer, 'mp3');
+      expect(profile.transcodingAudioCodec, 'aac');
+    });
+
+    test('still transcodes lossless to FLAC when Opus is preferred', () {
+      final profile = AudioStreamProfile.forSource(
+        sourceContainer: 'm4a',
+        sourceCodec: 'alac',
+        target: StreamTargetProfile.localPlayer(
+          isAndroid: true,
+        ).withPreference(const StreamPreference(codec: TranscodeTarget.opus)),
+      );
+
+      expect(profile.transcodingAudioCodec, 'flac');
     });
   });
 
@@ -387,10 +453,26 @@ void main() {
       expect(delivered.bitRate, 256000);
     });
 
+    test('reports 48 kHz for an Opus transcode', () {
+      final profile = AudioStreamProfile.forSource(
+        sourceContainer: 'flac',
+        sourceCodec: 'flac',
+        sourceBitRate: 1000000,
+        target: StreamTargetProfile.localPlayer(
+          isAndroid: true,
+        ).withPreference(opus128),
+      );
+
+      final delivered = profile.deliveredQuality(hiRes, transcodes: true);
+      expect(delivered.codec, 'opus');
+      expect(delivered.sampleRate, 48000);
+      expect(delivered.bitRate, 128000);
+    });
+
     test('never reports more than a lossy source holds', () {
       const opus = AudioSourceInfo(
-        container: 'ogg',
-        codec: 'opus',
+        container: 'wma',
+        codec: 'wma',
         bitRate: 92000,
         sampleRate: 48000,
         channels: 2,

@@ -347,7 +347,7 @@ void main() {
 
     test('- transcodes an unsupported container to HLS', () async {
       final source = await client.resolveStreamSource(
-        songWith(container: 'ogg', codec: 'vorbis'),
+        songWith(container: 'wma', codec: 'wmav2'),
         playSessionId: 'session-1',
         target: StreamTargetProfile.localPlayer(isAndroid: false),
       );
@@ -369,7 +369,7 @@ void main() {
       'even for a source that would otherwise transcode to HLS',
       () async {
         final source = await client.resolveStreamSource(
-          songWith(container: 'ogg', codec: 'vorbis'),
+          songWith(container: 'wma', codec: 'wmav2'),
           playSessionId: 'session-1',
           target: StreamTargetProfile.download(isAndroid: false),
         );
@@ -382,6 +382,45 @@ void main() {
         expect(source.delivered?.container, 'aac');
       },
     );
+
+    test('- streams Opus over HLS in fMP4 segments', () async {
+      final source = await client.resolveStreamSource(
+        songWith(container: 'flac', codec: 'flac', bitRate: 1000000),
+        playSessionId: 'session-1',
+        target: StreamTargetProfile.localPlayer(isAndroid: true).withPreference(
+          const StreamPreference(
+            maxBitRate: 128,
+            codec: TranscodeTarget.opus,
+          ),
+        ),
+      );
+
+      expect(source.isHls, isTrue);
+      expect(source.uri.path, '/Audio/song-1/main.m3u8');
+      expect(source.uri.queryParameters['AudioCodec'], 'opus');
+      expect(source.uri.queryParameters['SegmentContainer'], 'mp4');
+      expect(source.uri.queryParameters['AudioBitRate'], '128000');
+    });
+
+    test('- downloads Opus as progressive Ogg', () async {
+      final source = await client.resolveStreamSource(
+        songWith(container: 'flac', codec: 'flac', bitRate: 1000000),
+        playSessionId: 'session-1',
+        target: StreamTargetProfile.download(isAndroid: true).withPreference(
+          const StreamPreference(
+            maxBitRate: 128,
+            codec: TranscodeTarget.opus,
+          ),
+        ),
+      );
+
+      expect(source.isHls, isFalse);
+      expect(source.uri.path, '/Audio/song-1/universal');
+      expect(source.uri.queryParameters['AudioCodec'], 'opus');
+      expect(source.uri.queryParameters['TranscodingContainer'], 'ogg');
+      expect(source.outputContainer, 'ogg');
+      expect(source.mimeType, 'audio/ogg');
+    });
 
     test('- downloads Dolby Digital in m4a on Android as ADTS', () async {
       final source = await client.resolveStreamSource(
@@ -440,7 +479,8 @@ void main() {
       expect(source.uri.queryParameters['TranscodingContainer'], 'flac');
       expect(
         source.uri.queryParameters['Container'],
-        'mp3,aac,m4a|aac,m4b|aac,flac,wav',
+        'mp3,aac,m4a|aac,m4b|aac,flac,wav,'
+        'ogg|vorbis,ogg|opus,oga|vorbis,oga|opus,opus',
       );
     });
 

@@ -60,6 +60,12 @@ class TranscodeTarget {
     hlsSegmentContainer: 'ts',
   );
 
+  static const opus = TranscodeTarget(
+    container: 'ogg',
+    codec: 'opus',
+    hlsSegmentContainer: 'mp4',
+  );
+
   final String container;
   final String codec;
   final String hlsSegmentContainer;
@@ -72,8 +78,10 @@ class StreamTargetProfile {
     required this.losslessTranscode,
     required this.supportsHls,
     this.preferHlsContainers = const {},
+    this.lossyOptions = const {},
     this.preference = StreamPreference.original,
     this.toFile = false,
+    this.rewrapsOpusToCaf = false,
     this.extensionInPath = false,
     this.maxSampleRate,
     this.maxBitDepth,
@@ -89,6 +97,7 @@ class StreamTargetProfile {
     final android = isAndroid ?? Platform.isAndroid;
     final darwin =
         !android && (isDarwin ?? (Platform.isMacOS || Platform.isIOS));
+    final opusToCaf = darwin && toFile;
     return StreamTargetProfile(
       preferHlsContainers: darwin ? const {'flac'} : const {},
       directPlay: [
@@ -103,12 +112,27 @@ class StreamTargetProfile {
         ),
         const DirectPlayRule('flac'),
         const DirectPlayRule('wav'),
+        if (!darwin) ...[
+          const DirectPlayRule(
+            'ogg',
+            codecs: {'vorbis', 'opus'},
+            aliases: {'oga'},
+          ),
+          const DirectPlayRule('opus'),
+        ] else if (opusToCaf) ...[
+          const DirectPlayRule('ogg', codecs: {'opus'}, aliases: {'oga'}),
+          const DirectPlayRule('opus'),
+        ],
         if (!android) const DirectPlayRule('aiff', aliases: {'aif'}),
       ],
       lossyTranscode: TranscodeTarget.aac,
+      lossyOptions: darwin && !opusToCaf
+          ? const {}
+          : const {TranscodeTarget.opus},
       losslessTranscode: TranscodeTarget.flac,
       supportsHls: supportsHls,
       toFile: toFile,
+      rewrapsOpusToCaf: opusToCaf,
     );
   }
 
@@ -163,8 +187,10 @@ class StreamTargetProfile {
   final TranscodeTarget? losslessTranscode;
   final bool supportsHls;
   final Set<String> preferHlsContainers;
+  final Set<TranscodeTarget> lossyOptions;
   final StreamPreference preference;
   final bool toFile;
+  final bool rewrapsOpusToCaf;
   final bool extensionInPath;
   final int? maxSampleRate;
   final int? maxBitDepth;
@@ -191,15 +217,22 @@ class StreamTargetProfile {
     losslessTranscode: losslessTranscode,
     supportsHls: supportsHls,
     preferHlsContainers: preferHlsContainers,
+    lossyOptions: lossyOptions,
     preference: preference,
     toFile: toFile,
+    rewrapsOpusToCaf: rewrapsOpusToCaf,
     extensionInPath: extensionInPath ?? this.extensionInPath,
     maxSampleRate: maxSampleRate ?? this.maxSampleRate,
     maxBitDepth: maxBitDepth ?? this.maxBitDepth,
     maxChannels: maxChannels ?? this.maxChannels,
   );
 
-  TranscodeTarget get lossyTarget => preference.codec ?? lossyTranscode;
+  TranscodeTarget? get preferredLossyTarget {
+    final codec = preference.codec;
+    return codec != null && lossyOptions.contains(codec) ? codec : null;
+  }
+
+  TranscodeTarget get lossyTarget => preferredLossyTarget ?? lossyTranscode;
 
   StreamTargetProfile withPreference(StreamPreference preference) =>
       StreamTargetProfile(
@@ -208,8 +241,10 @@ class StreamTargetProfile {
         losslessTranscode: losslessTranscode,
         supportsHls: supportsHls,
         preferHlsContainers: preferHlsContainers,
+        lossyOptions: lossyOptions,
         preference: preference,
         toFile: toFile,
+        rewrapsOpusToCaf: rewrapsOpusToCaf,
         extensionInPath: extensionInPath,
         maxSampleRate: maxSampleRate,
         maxBitDepth: maxBitDepth,
@@ -224,8 +259,10 @@ class StreamTargetProfile {
     losslessTranscode: null,
     supportsHls: supportsHls,
     preferHlsContainers: preferHlsContainers,
+    lossyOptions: lossyOptions,
     preference: preference,
     toFile: toFile,
+    rewrapsOpusToCaf: rewrapsOpusToCaf,
     extensionInPath: extensionInPath,
     maxSampleRate: maxSampleRate,
     maxBitDepth: maxBitDepth,
@@ -237,8 +274,10 @@ class StreamTargetProfile {
     lossyTranscode: lossyTranscode,
     losslessTranscode: losslessTranscode,
     supportsHls: false,
+    lossyOptions: lossyOptions,
     preference: preference,
     toFile: toFile,
+    rewrapsOpusToCaf: rewrapsOpusToCaf,
     extensionInPath: extensionInPath,
     maxSampleRate: maxSampleRate,
     maxBitDepth: maxBitDepth,

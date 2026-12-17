@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:background_downloader/background_downloader.dart' as bd;
 import 'package:flutter/foundation.dart';
+import 'package:jplayer/src/core/audio/opus_caf.dart';
 import 'package:jplayer/src/core/audio/stream_preference.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
@@ -70,10 +71,11 @@ class DownloadService {
     // are fetched as a playable, still-lossless FLAC rather than the raw
     // original. The file extension must match the container that endpoint
     // actually returns. See [AudioStreamProfile].
+    final target = StreamTargetProfile.download().withPreference(preference);
     final resolved = await client.resolveStreamSource(
       song,
       playSessionId: 'download-$deviceId-${song.id}',
-      target: StreamTargetProfile.download().withPreference(preference),
+      target: target,
     );
 
     final fileName = DownloadPaths.fileName(song.id, resolved.outputContainer);
@@ -91,6 +93,12 @@ class DownloadService {
       destination: destination,
     );
     if (resolved.requiresTranscode) task.delivered = resolved.delivered;
+    task.rewrapsOpusToCaf =
+        target.rewrapsOpusToCaf &&
+        isOggOpus(
+          container: resolved.outputContainer,
+          codec: resolved.delivered?.codec,
+        );
 
     _tasks[song.id] = task;
     unawaited(_startDownload(task, albumSubdir, fileName));

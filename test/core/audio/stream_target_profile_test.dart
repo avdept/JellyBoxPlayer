@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/core/audio/stream_preference.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
 
 void main() {
@@ -53,8 +54,63 @@ void main() {
       expect(target.canDirectPlay(container: 'mp3'), isTrue);
       expect(target.canDirectPlay(container: 'flac'), isTrue);
       expect(target.canDirectPlay(container: 'wav'), isTrue);
-      expect(target.canDirectPlay(container: 'ogg'), isFalse);
       expect(target.canDirectPlay(container: null), isFalse);
+    });
+
+    test('- direct-plays Ogg Vorbis and Opus on Android', () {
+      final target = StreamTargetProfile.localPlayer(isAndroid: true);
+
+      expect(target.canDirectPlay(container: 'ogg', codec: 'vorbis'), isTrue);
+      expect(target.canDirectPlay(container: 'oga', codec: 'opus'), isTrue);
+      expect(target.canDirectPlay(container: 'opus', codec: 'opus'), isTrue);
+      expect(target.canDirectPlay(container: 'ogg'), isFalse);
+      expect(target.canDirectPlay(container: 'ogg', codec: 'flac'), isFalse);
+      expect(target.directPlayContainers, contains('ogg|vorbis'));
+      expect(target.directPlayContainers, contains('ogg|opus'));
+      expect(target.directPlayContainers, contains('opus'));
+    });
+
+    test('- on Apple, offers Opus and Ogg Opus files only for downloads, '
+        'which are repackaged to CAF', () {
+      final stream = StreamTargetProfile.localPlayer(
+        isAndroid: false,
+        isDarwin: true,
+      );
+      final download = StreamTargetProfile.localPlayer(
+        isAndroid: false,
+        isDarwin: true,
+        toFile: true,
+      );
+      const opus = StreamPreference(codec: TranscodeTarget.opus);
+
+      expect(stream.rewrapsOpusToCaf, isFalse);
+      expect(stream.canDirectPlay(container: 'ogg', codec: 'opus'), isFalse);
+      expect(stream.canDirectPlay(container: 'opus', codec: 'opus'), isFalse);
+      expect(stream.withPreference(opus).lossyTarget, TranscodeTarget.aac);
+
+      expect(download.rewrapsOpusToCaf, isTrue);
+      expect(download.canDirectPlay(container: 'ogg', codec: 'opus'), isTrue);
+      expect(download.canDirectPlay(container: 'opus', codec: 'opus'), isTrue);
+      expect(
+        download.canDirectPlay(container: 'ogg', codec: 'vorbis'),
+        isFalse,
+      );
+      expect(download.withPreference(opus).lossyTarget, TranscodeTarget.opus);
+      expect(
+        download.withPreference(opus).withoutLosslessTranscode().lossyTarget,
+        TranscodeTarget.opus,
+      );
+    });
+
+    test('- never repackages to CAF off Apple', () {
+      for (final isAndroid in [true, false]) {
+        final download = StreamTargetProfile.localPlayer(
+          isAndroid: isAndroid,
+          isDarwin: false,
+          toFile: true,
+        );
+        expect(download.rewrapsOpusToCaf, isFalse);
+      }
     });
 
     test('- keeps lossless sources lossless and lossy sources in AAC', () {

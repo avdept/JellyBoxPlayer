@@ -8,5 +8,8 @@ final activeStreamPreferenceProvider = Provider<StreamPreference>((ref) {
     NetworkType.cellular => ref.watch(streamQualityCellularProvider),
     NetworkType.wifi => ref.watch(streamQualityWifiProvider),
   };
-  return StreamPreference(maxBitRate: quality.maxBitRate);
+  return StreamPreference(
+    maxBitRate: quality.maxBitRate,
+    codec: ref.watch(transcodeCodecProvider).target,
+  );
 });

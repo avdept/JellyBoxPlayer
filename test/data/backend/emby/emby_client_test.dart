@@ -130,7 +130,7 @@ void main() {
       '- transcodes an unsupported container to HLS in ts segments',
       () async {
         final source = await client.resolveStreamSource(
-          songWith(container: 'ogg', codec: 'vorbis'),
+          songWith(container: 'wma', codec: 'wmav2'),
           playSessionId: 'session-1',
           target: StreamTargetProfile.localPlayer(isAndroid: false),
         );
@@ -160,6 +160,25 @@ void main() {
         expect(source.mimeType, 'audio/flac');
       },
     );
+
+    test('- streams Opus as progressive Ogg, never over HLS', () async {
+      final source = await client.resolveStreamSource(
+        songWith(container: 'flac', codec: 'flac', bitRate: 1000000),
+        playSessionId: 'session-1',
+        target: StreamTargetProfile.localPlayer(isAndroid: true).withPreference(
+          const StreamPreference(
+            maxBitRate: 128,
+            codec: TranscodeTarget.opus,
+          ),
+        ),
+      );
+
+      expect(source.isHls, isFalse);
+      expect(source.uri.path, '/Audio/song-1/universal');
+      expect(source.uri.queryParameters['AudioCodec'], 'opus');
+      expect(source.uri.queryParameters['TranscodingContainer'], 'ogg');
+      expect(source.outputContainer, 'ogg');
+    });
 
     test('- transcodes ALAC on Android to progressive FLAC', () async {
       final source = await client.resolveStreamSource(

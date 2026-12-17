@@ -160,9 +160,11 @@ class AudioStreamProfile {
       container: transcodingContainer,
       codec: transcodingAudioCodec,
       bitRate: kbps == null ? null : kbps * 1000,
-      sampleRate: sampleRate == null || sampleRate <= _maxLossySampleRate
-          ? sampleRate
-          : _maxLossySampleRate,
+      sampleRate:
+          transcodingAudioCodec == 'opus' ||
+              (sampleRate != null && sampleRate > _maxLossySampleRate)
+          ? _maxLossySampleRate
+          : sampleRate,
       channels: source?.channels,
     );
   }
