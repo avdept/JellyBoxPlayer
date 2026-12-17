@@ -74,6 +74,12 @@ void main() {
     expect(SubsonicEnvelopeInterceptor.httpStatusForCode(null), 500);
   });
 
+  test('- rejected API keys expire the session', () {
+    expect(SubsonicEnvelopeInterceptor.httpStatusForCode(42), 401);
+    expect(SubsonicEnvelopeInterceptor.httpStatusForCode(43), 401);
+    expect(SubsonicEnvelopeInterceptor.httpStatusForCode(44), 401);
+  });
+
   test('- a permission-denied envelope is a plain server error', () async {
     respond(
       subsonicFailed(50, 'User is not authorized for the given operation'),

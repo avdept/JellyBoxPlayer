@@ -84,6 +84,9 @@ class AuthNotifier extends AsyncNotifier<bool?> {
   static const serverUnreachableError =
       'Server is not accessible. Check the server URL and your connection.';
   static const invalidCredentialsError = 'Incorrect login or password';
+  static const invalidApiKeyError = 'The server did not accept this API key.';
+  static const apiKeyUnsupportedError =
+      'This server does not support API keys. Sign in with your password.';
   static const untrustedCertificateError =
       "The server's security certificate is not trusted.";
   static const quickConnectUnavailableError =
@@ -191,6 +194,42 @@ class AuthNotifier extends AsyncNotifier<bool?> {
     } finally {
       _authenticating = false;
     }
+  }
+
+  Future<String?> loginWithApiKey(
+    String serverUrl,
+    String apiKey, {
+    required ServerType serverType,
+  }) async {
+    if (_authenticating) return null;
+    final normalized = normalizeServerUrl(serverUrl);
+    final authenticator = apiKeyAuthenticatorFor(
+      serverType,
+      dio: _signInClient(serverType),
+    );
+    if (authenticator == null) return apiKeyUnsupportedError;
+    ref.read(certificateTrustProvider).clearRejections();
+    _authenticating = true;
+    try {
+      final session = await authenticator.signInWithApiKey(
+        apiKey,
+        serverUrl: normalized,
+      );
+      return await _completeSignIn(serverType, normalized, session);
+    } on ApiKeyAuthUnsupportedException {
+      return apiKeyUnsupportedError;
+    } on DioException catch (e) {
+      return _apiKeyErrorMessage(MediaServerException.fromDio(e), normalized);
+    } on MediaServerException catch (e) {
+      return _apiKeyErrorMessage(e, normalized);
+    } finally {
+      _authenticating = false;
+    }
+  }
+
+  String _apiKeyErrorMessage(MediaServerException e, String serverUrl) {
+    final message = _loginErrorMessage(e, serverUrl);
+    return message == invalidCredentialsError ? invalidApiKeyError : message;
   }
 
   Future<ServerType> _detectServerType(String serverUrl) async {

@@ -130,6 +130,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(FakeUserCredentials());
+    registerFallbackValue(ServerType.subsonic);
   });
 
   setUp(() {
@@ -332,6 +333,55 @@ void main() {
                 ).captured.single
                 as UserCredentials;
         expect(credentials.serverUrl, 'https://jelly.example.com');
+      },
+    );
+
+    testWidgets(
+      '- signs in with an API key when the server supports it',
+      (widgetTester) async {
+        when(() => mockProbeService.discover(any())).thenAnswer(
+          (_) async => const ServerIdentity(
+            serverUrl: 'https://music.example.com',
+            serverType: ServerType.subsonic,
+            apiKeyAuth: true,
+          ),
+        );
+        when(
+          () => mockAuthNotifier.loginWithApiKey(
+            any(),
+            any(),
+            serverType: any(named: 'serverType'),
+          ),
+        ).thenAnswer((_) async => null);
+
+        await widgetTester.pumpWidget(getWidgetUT());
+        await widgetTester.pump(Duration.zero);
+        await enterServerUrlAndUnfocus(widgetTester, 'music.example.com');
+        await widgetTester.tap(find.text('API key'));
+        await widgetTester.pumpAndSettle();
+        await widgetTester.enterText(
+          find.widgetWithText(LabeledTextField, 'API key'),
+          ' k3y ',
+        );
+        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
+        await widgetTester.ensureVisible(signInFinder);
+        await widgetTester.pumpAndSettle();
+        await widgetTester.tap(signInFinder);
+        await widgetTester.pumpAndSettle();
+
+        verify(
+          () => mockAuthNotifier.loginWithApiKey(
+            'https://music.example.com',
+            'k3y',
+            serverType: ServerType.subsonic,
+          ),
+        ).called(1);
+        verifyNever(
+          () => mockAuthNotifier.login(
+            any(),
+            serverType: any(named: 'serverType'),
+          ),
+        );
       },
     );
 

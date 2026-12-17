@@ -5,6 +5,7 @@ import 'package:jplayer/src/presentation/pages/login_page.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
 import 'package:jplayer/src/presentation/widgets/login_logo.dart';
+import 'package:jplayer/src/presentation/widgets/sign_in_method_selector.dart';
 
 class TvLoginView extends StatelessWidget {
   const TvLoginView({required this.state, super.key});
@@ -59,22 +60,50 @@ class TvLoginView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _serverField(context),
-                      const SizedBox(height: 14),
-                      TvTextField(
-                        label: 'Login',
-                        controller: state.loginController,
-                        keyboardType: TextInputType.text,
-                        textInputAction: TextInputAction.next,
-                      ),
-                      const SizedBox(height: 14),
-                      TvTextField(
-                        label: 'Password',
-                        controller: state.passwordController,
-                        obscureText: true,
-                        keyboardType: TextInputType.visiblePassword,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => unawaited(state.signIn()),
-                      ),
+                      if (state.usesApiKey) ...[
+                        const SizedBox(height: 14),
+                        TvTextField(
+                          label: 'API key',
+                          controller: state.apiKeyController,
+                          obscureText: true,
+                          keyboardType: TextInputType.visiblePassword,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) => unawaited(state.signIn()),
+                        ),
+                      ] else ...[
+                        const SizedBox(height: 14),
+                        TvTextField(
+                          label: 'Login',
+                          controller: state.loginController,
+                          keyboardType: TextInputType.text,
+                          textInputAction: TextInputAction.next,
+                        ),
+                        const SizedBox(height: 14),
+                        TvTextField(
+                          label: 'Password',
+                          controller: state.passwordController,
+                          obscureText: true,
+                          keyboardType: TextInputType.visiblePassword,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) => unawaited(state.signIn()),
+                        ),
+                      ],
+                      if (state.apiKeyAuthAvailable) ...[
+                        const SizedBox(height: 14),
+                        TvButton(
+                          label: state.usesApiKey
+                              ? 'Use password instead'
+                              : 'Use API key instead',
+                          icon: state.usesApiKey
+                              ? Icons.password_rounded
+                              : Icons.key_rounded,
+                          onSelect: () => state.selectSignInMethod(
+                            state.usesApiKey
+                                ? SignInMethod.password
+                                : SignInMethod.apiKey,
+                          ),
+                        ),
+                      ],
                       if (error != null) ...[
                         const SizedBox(height: 12),
                         Text(

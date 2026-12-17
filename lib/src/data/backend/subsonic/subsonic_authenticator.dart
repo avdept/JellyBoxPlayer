@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:jplayer/src/data/api/subsonic/subsonic_api.dart';
+import 'package:jplayer/src/data/backend/media_server_exception.dart';
 import 'package:jplayer/src/data/backend/server_session.dart';
 import 'package:jplayer/src/data/backend/subsonic/subsonic_credentials.dart';
 import 'package:jplayer/src/data/backend/subsonic/subsonic_envelope_interceptor.dart';
@@ -7,7 +8,8 @@ import 'package:jplayer/src/data/backend/subsonic/subsonic_probe.dart';
 import 'package:jplayer/src/data/dto/subsonic/subsonic_dto.dart';
 import 'package:jplayer/src/data/params/params.dart';
 
-class SubsonicAuthenticator extends MediaServerAuthenticator {
+class SubsonicAuthenticator extends MediaServerAuthenticator
+    implements ApiKeyAuthenticator {
   SubsonicAuthenticator(this._client) {
     SubsonicEnvelopeInterceptor.install(_client);
   }
@@ -38,6 +40,36 @@ class SubsonicAuthenticator extends MediaServerAuthenticator {
         password: credentials.pw,
       ),
       serverUrl: serverUrl,
+    );
+  }
+
+  @override
+  Future<ServerSession> signInWithApiKey(
+    String apiKey, {
+    required String serverUrl,
+  }) async {
+    if (!await subsonicSupportsApiKeys(_client, serverUrl)) {
+      throw const ApiKeyAuthUnsupportedException();
+    }
+    final info = await SubsonicApi(
+      _client,
+      baseUrl: serverUrl,
+      credentials: SubsonicCredentials.apiKey(username: '', apiKey: apiKey),
+    ).tokenInfo();
+    final username = info.username;
+    if (username == null) {
+      throw const MediaServerException(MediaServerErrorKind.unauthorized);
+    }
+    final subsonic = SubsonicCredentials.apiKey(
+      username: username,
+      apiKey: apiKey,
+    );
+    return ServerSession(
+      userId: username,
+      token: subsonic.encodedToken,
+      serverId: subsonicServerId(serverUrl),
+      serverName: subsonicProductLabel(info.serverType),
+      userName: username,
     );
   }
 

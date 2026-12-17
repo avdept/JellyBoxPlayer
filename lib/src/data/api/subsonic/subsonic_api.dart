@@ -82,6 +82,16 @@ class SubsonicApi {
   Future<SubsonicEnvelopeDTO> ping() async =>
       SubsonicEnvelopeDTO.fromJson(await call('ping'));
 
+  Future<({String? username, String? serverType})> tokenInfo() async {
+    final body = await call('tokenInfo');
+    final username = _section(body, 'tokenInfo')['username'];
+    final type = body['type'];
+    return (
+      username: username is String && username.isNotEmpty ? username : null,
+      serverType: type is String ? type : null,
+    );
+  }
+
   Future<({String? serverType, List<SubsonicExtensionDTO> extensions})>
   getOpenSubsonicExtensions() async {
     final body = await call('getOpenSubsonicExtensions');

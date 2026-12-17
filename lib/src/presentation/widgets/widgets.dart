@@ -116,6 +116,7 @@ export 'server_url_field.dart';
 export 'shadowed_button.dart';
 export 'shimmer.dart';
 export 'sidebar_overlay.dart';
+export 'sign_in_method_selector.dart';
 export 'similar_artists_row.dart';
 export 'simple_list_tile.dart';
 export 'singer_view.dart';

@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 const _saltLength = 16;
 const _hexDigits = '0123456789abcdef';
 const _plainPrefix = 'plain:';
+const _apiKeyPrefix = 'apikey:';
 
 String subsonicSalt({Random? random}) {
   final rng = random ?? Random.secure();
@@ -28,13 +29,22 @@ class SubsonicCredentials {
     required this.username,
     required String this.token,
     required String this.salt,
-  }) : password = null;
+  }) : password = null,
+       apiKey = null;
 
   const SubsonicCredentials.plain({
     required this.username,
     required String this.password,
   }) : token = null,
-       salt = null;
+       salt = null,
+       apiKey = null;
+
+  const SubsonicCredentials.apiKey({
+    required this.username,
+    required String this.apiKey,
+  }) : token = null,
+       salt = null,
+       password = null;
 
   factory SubsonicCredentials.fromPassword({
     required String username,
@@ -53,6 +63,11 @@ class SubsonicCredentials {
     required String username,
     required String encodedToken,
   }) {
+    if (encodedToken.startsWith(_apiKeyPrefix)) {
+      final apiKey = encodedToken.substring(_apiKeyPrefix.length);
+      if (apiKey.isEmpty) return null;
+      return SubsonicCredentials.apiKey(username: username, apiKey: apiKey);
+    }
     if (encodedToken.startsWith(_plainPrefix)) {
       final password = encodedToken.substring(_plainPrefix.length);
       if (password.isEmpty) return null;
@@ -71,19 +86,29 @@ class SubsonicCredentials {
   final String? token;
   final String? salt;
   final String? password;
+  final String? apiKey;
 
   bool get usesPlainPassword => password != null;
 
-  String get encodedToken =>
-      usesPlainPassword ? '$_plainPrefix$password' : '$token:$salt';
+  bool get usesApiKey => apiKey != null;
+
+  String get encodedToken => switch ((apiKey, password)) {
+    (final String apiKey, _) => '$_apiKeyPrefix$apiKey',
+    (_, final String password) => '$_plainPrefix$password',
+    _ => '$token:$salt',
+  };
 
   Map<String, String> get queryParameters => {
-    'u': username,
-    if (password case final password?)
-      'p': password
+    if (apiKey case final apiKey?)
+      'apiKey': apiKey
     else ...{
-      't': token!,
-      's': salt!,
+      'u': username,
+      if (password case final password?)
+        'p': password
+      else ...{
+        't': token!,
+        's': salt!,
+      },
     },
   };
 }

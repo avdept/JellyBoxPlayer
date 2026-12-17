@@ -43,12 +43,15 @@ class LoginPageState extends ConsumerState<LoginPage> {
   final _serverUrlInputController = TextEditingController();
   final _emailInputController = TextEditingController();
   final _passwordInputController = TextEditingController();
+  final _apiKeyInputController = TextEditingController();
   final _serverUrlFocusNode = FocusNode();
 
   String? _resolvedServerUrl;
   ServerType? _resolvedServerType;
   String? _resolvedProductName;
   bool _resolvedQuickConnect = false;
+  bool _resolvedApiKeyAuth = false;
+  SignInMethod _signInMethod = SignInMethod.password;
   String? _probedInput;
   int _probeGeneration = 0;
   List<ServerIdentity> _apiChoices = const [];
@@ -62,15 +65,28 @@ class LoginPageState extends ConsumerState<LoginPage> {
   TextEditingController get serverUrlController => _serverUrlInputController;
   TextEditingController get loginController => _emailInputController;
   TextEditingController get passwordController => _passwordInputController;
+  TextEditingController get apiKeyController => _apiKeyInputController;
   FocusNode get serverUrlFocusNode => _serverUrlFocusNode;
   DiscoveredServer? get selectedServer => _selectedServer;
   bool get quickConnectAvailable => _resolvedQuickConnect;
+  bool get apiKeyAuthAvailable => _resolvedApiKeyAuth;
+  bool get usesApiKey =>
+      _resolvedApiKeyAuth && _signInMethod == SignInMethod.apiKey;
+  SignInMethod get signInMethod => _signInMethod;
   bool get serverResolved => _resolvedServerType != null;
   ServerType? get resolvedServerType => _resolvedServerType;
   String? get serverProductName =>
       _apiChoices.firstOrNull?.productName ?? _resolvedProductName;
 
   void editSelectedServer() => _editSelectedServer();
+
+  void selectSignInMethod(SignInMethod method) {
+    if (method == _signInMethod) return;
+    setState(() {
+      error = null;
+      _signInMethod = method;
+    });
+  }
 
   @override
   void initState() {
@@ -114,6 +130,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
       ..dispose();
     _emailInputController.dispose();
     _passwordInputController.dispose();
+    _apiKeyInputController.dispose();
     super.dispose();
   }
 
@@ -162,6 +179,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
       _resolvedServerType = server.serverType;
       _resolvedProductName = null;
       _resolvedQuickConnect = server.quickConnect;
+      _resolvedApiKeyAuth = false;
     });
   }
 
@@ -177,6 +195,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
     _resolvedServerType = identity?.serverType;
     _resolvedProductName = identity?.productName;
     _resolvedQuickConnect = identity?.quickConnect ?? false;
+    _resolvedApiKeyAuth = identity?.apiKeyAuth ?? false;
   }
 
   void _editSelectedServer() {
@@ -273,6 +292,10 @@ class LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Future<void> signIn({bool promptForCertificate = true}) async {
+    if (usesApiKey) {
+      await _signInWithApiKey(promptForCertificate: promptForCertificate);
+      return;
+    }
     setState(() {
       error = null;
       _submitting = true;
@@ -307,13 +330,51 @@ class LoginPageState extends ConsumerState<LoginPage> {
           credentials,
           serverType: _resolvedServerType,
         );
+    await _handleSignInResult(
+      resp,
+      host: serverUri.host,
+      promptForCertificate: promptForCertificate,
+    );
+  }
+
+  Future<void> _signInWithApiKey({required bool promptForCertificate}) async {
+    final serverType = _resolvedServerType;
+    final serverUrl = _effectiveServerUrl;
+    final apiKey = _apiKeyInputController.text.trim();
+    final serverUri = Uri.tryParse(serverUrl);
+    if (serverType == null ||
+        serverUri == null ||
+        serverUri.host.isEmpty ||
+        apiKey.isEmpty) {
+      setState(() => error = 'Server URL and API key are required');
+      return;
+    }
+    setState(() {
+      error = null;
+      _submitting = true;
+    });
+    final resp = await ref
+        .read(authProvider.notifier)
+        .loginWithApiKey(serverUrl, apiKey, serverType: serverType);
+    await _handleSignInResult(
+      resp,
+      host: serverUri.host,
+      promptForCertificate: promptForCertificate,
+    );
+  }
+
+  Future<void> _handleSignInResult(
+    String? resp, {
+    required String host,
+    required bool promptForCertificate,
+  }) async {
     if (!mounted) return;
     if (resp == null) {
       if (widget.addingServer) context.go('/');
       return;
     }
 
-    if (promptForCertificate && await _trustServerCertificate(serverUri.host)) {
+    if (promptForCertificate && await _trustServerCertificate(host)) {
       if (!mounted) return;
       await _reprobeServer();
       if (!mounted) return;
@@ -403,10 +464,22 @@ class LoginPageState extends ConsumerState<LoginPage> {
                       ),
                       const SizedBox(height: 63),
                       _serverURLField(),
-                      const SizedBox(height: 8),
-                      _loginField(),
-                      const SizedBox(height: 8),
-                      _passwordField(),
+                      if (apiKeyAuthAvailable) ...[
+                        const SizedBox(height: 12),
+                        SignInMethodSelector(
+                          selected: _signInMethod,
+                          onSelect: selectSignInMethod,
+                        ),
+                      ],
+                      if (usesApiKey) ...[
+                        const SizedBox(height: 8),
+                        _apiKeyField(),
+                      ] else ...[
+                        const SizedBox(height: 8),
+                        _loginField(),
+                        const SizedBox(height: 8),
+                        _passwordField(),
+                      ],
                       if (error case final message?) ...[
                         const SizedBox(height: 12),
                         _errorText(message),
@@ -547,6 +620,14 @@ class LoginPageState extends ConsumerState<LoginPage> {
   Widget _passwordField() => LabeledTextField(
     label: 'Password',
     controller: _passwordInputController,
+    obscureText: true,
+    keyboardType: TextInputType.visiblePassword,
+    textInputAction: TextInputAction.done,
+  );
+
+  Widget _apiKeyField() => LabeledTextField(
+    label: 'API key',
+    controller: _apiKeyInputController,
     obscureText: true,
     keyboardType: TextInputType.visiblePassword,
     textInputAction: TextInputAction.done,

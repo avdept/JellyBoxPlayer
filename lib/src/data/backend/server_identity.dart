@@ -9,6 +9,7 @@ class ServerIdentity {
     this.version,
     this.productName,
     this.quickConnect = false,
+    this.apiKeyAuth = false,
     this.alternateApis = const [],
   });
 
@@ -19,6 +20,7 @@ class ServerIdentity {
   final String? version;
   final String? productName;
   final bool quickConnect;
+  final bool apiKeyAuth;
   final List<ServerIdentity> alternateApis;
 
   ServerIdentity withAlternateApis(List<ServerIdentity> alternateApis) =>
@@ -30,6 +32,7 @@ class ServerIdentity {
         version: version,
         productName: productName,
         quickConnect: quickConnect,
+        apiKeyAuth: apiKeyAuth,
         alternateApis: alternateApis,
       );
 }

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/data/backend/server_session.dart';
 import 'package:jplayer/src/data/backend/subsonic/subsonic_authenticator.dart';
 import 'package:jplayer/src/data/params/params.dart';
 
@@ -89,6 +90,71 @@ void main() {
         ),
       );
       expect(server.calls('ping'), hasLength(1));
+    });
+  });
+
+  group('SubsonicAuthenticator API key', () {
+    void listExtensions(List<String> names) => server.ok(
+      'getOpenSubsonicExtensions',
+      {
+        'openSubsonicExtensions': [
+          for (final name in names)
+            {
+              'name': name,
+              'versions': [1],
+            },
+        ],
+      },
+    );
+
+    test('- signs in with the key and learns the username', () async {
+      listExtensions(['songLyrics', 'apiKeyAuthentication']);
+      server.ok('tokenInfo', {
+        'tokenInfo': {'username': 'joe'},
+      });
+
+      final session = await authenticator.signInWithApiKey(
+        'k3y',
+        serverUrl: serverUrl,
+      );
+
+      final extensionCall = server.calls('getOpenSubsonicExtensions').single;
+      expect(extensionCall.queryParameters.containsKey('apiKey'), isFalse);
+      final tokenInfo = server.calls('tokenInfo').single.queryParameters;
+      expect(tokenInfo['apiKey'], 'k3y');
+      expect(tokenInfo.keys, isNot(contains('u')));
+      expect(tokenInfo.keys, isNot(contains('t')));
+      expect(tokenInfo.keys, isNot(contains('p')));
+      expect(session.userId, 'joe');
+      expect(session.userName, 'joe');
+      expect(session.token, 'apikey:k3y');
+      expect(session.serverId, serverUrl);
+    });
+
+    test('- refuses servers without the API key extension', () async {
+      listExtensions(['songLyrics']);
+
+      await expectLater(
+        authenticator.signInWithApiKey('k3y', serverUrl: serverUrl),
+        throwsA(isA<ApiKeyAuthUnsupportedException>()),
+      );
+      expect(server.calls('tokenInfo'), isEmpty);
+    });
+
+    test('- reports a rejected key as unauthorized', () async {
+      listExtensions(['apiKeyAuthentication']);
+      server.on('tokenInfo', (_) => subsonicFailed(44, 'Invalid API key'));
+
+      await expectLater(
+        authenticator.signInWithApiKey('bad', serverUrl: serverUrl),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.response?.statusCode,
+            'statusCode',
+            401,
+          ),
+        ),
+      );
     });
   });
 }
