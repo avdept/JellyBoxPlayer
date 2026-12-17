@@ -105,7 +105,7 @@ class SongRowView extends ConsumerWidget {
         .watch(isSongDownloadedProvider(song.id))
         .valueOrNull;
     final currentTask = ref.watch(songDownloadTaskProvider(song.id));
-    final quality = song.audioSources.firstOrNull;
+    final quality = ref.watch(songQualityProvider(song));
     final secondaryColor =
         secondaryTextColor ?? theme.colorScheme.onPrimary.withOpacity(0.6);
     final isCached = ref.watch(

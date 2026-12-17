@@ -315,7 +315,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
         const PositionSlider.bar(),
         PositionLabels.bar(fontSize: _isMobile ? 12 : 13),
         SizedBox(height: _isMobile ? 8 : 12),
-        AudioQualityBadge.heard(currentSong?.extras),
+        const NowPlayingQualityBadge(),
         SizedBox(height: _isMobile ? 12 : 24),
         IconTheme.merge(
           data: IconThemeData(size: _isMobile ? 40 : 44),
@@ -521,8 +521,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                                   ),
                                   if (_isDesktop) const SizedBox(width: 8),
                                   if (_isDesktop)
-                                    AudioQualityBadge.heard(
-                                      currentSong?.extras,
+                                    NowPlayingQualityBadge(
                                       fontSize: floating ? 9 : 10,
                                     ),
                                   if (_isDesktop)

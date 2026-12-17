@@ -443,7 +443,7 @@ class _Player extends ConsumerWidget {
                   ),
                 ],
               ),
-              AudioQualityBadge.heard(item.extras, textColor: Colors.white70),
+              const NowPlayingQualityBadge(textColor: Colors.white70),
             ],
           ),
           const SizedBox(height: 12),
@@ -756,7 +756,7 @@ class _QueueRow extends ConsumerWidget {
     final playingColor = theme.bottomSheetTheme.backgroundColor?.withValues(
       alpha: 0.75,
     );
-    final quality = song.audioSources.firstOrNull;
+    final quality = ref.watch(songQualityProvider(song));
 
     return TvFocusable(
       onSelect: onSelect,

@@ -1086,6 +1086,15 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     }
   }
 
+  Future<AudioSourceInfo?> _downloadedQuality(String id) async {
+    try {
+      return await _ref.read(downloadDatabaseProvider).qualityOf(id);
+    } on Object catch (error) {
+      debugPrint('[Playback] reading downloaded quality failed: $error');
+      return null;
+    }
+  }
+
   Future<({LibraryItem song, TargetTrack track})?> _resolveTrack(
     LibraryItem song,
     LibraryItem album,
@@ -1126,9 +1135,11 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     var quality = audioSource;
     if (localPath != null) {
       uri = Uri.file(localPath);
-      if (downloadedPath == null) {
-        quality = await _cachedQuality(song.id) ?? audioSource;
-      }
+      quality =
+          await (downloadedPath == null
+              ? _cachedQuality(song.id)
+              : _downloadedQuality(song.id)) ??
+          audioSource;
     } else {
       if (target.kind == PlaybackTargetKind.local) {
         await _ref.read(networkTypeProvider.notifier).ready;
