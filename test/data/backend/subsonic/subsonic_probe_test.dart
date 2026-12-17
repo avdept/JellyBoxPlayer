@@ -44,6 +44,44 @@ void main() {
     },
   );
 
+  test('- reports API key support from the public extension list', () async {
+    final server = SubsonicFakeServer()
+      ..on('ping', (_) => subsonicFailed(10, "missing parameter: 'u'"))
+      ..ok('getOpenSubsonicExtensions', {
+        'openSubsonicExtensions': [
+          {
+            'name': 'apiKeyAuthentication',
+            'versions': [1],
+          },
+        ],
+      });
+
+    final identity = await SubsonicProbe(
+      server.dio,
+    ).identify('http://music.local:4533');
+
+    expect(identity?.apiKeyAuth, isTrue);
+  });
+
+  test('- servers without the extension keep password sign-in only', () async {
+    final server = SubsonicFakeServer()
+      ..on('ping', (_) => subsonicFailed(10, "missing parameter: 'u'"))
+      ..ok('getOpenSubsonicExtensions', {
+        'openSubsonicExtensions': [
+          {
+            'name': 'songLyrics',
+            'versions': [1],
+          },
+        ],
+      });
+
+    final identity = await SubsonicProbe(
+      server.dio,
+    ).identify('http://music.local:4533');
+
+    expect(identity?.apiKeyAuth, isFalse);
+  });
+
   test('- ignores servers that answer with something else', () async {
     respond(
       () => ResponseBody.fromString(

@@ -12,6 +12,22 @@ String subsonicProductLabel(String? type) {
   return trimmed[0].toUpperCase() + trimmed.substring(1);
 }
 
+const subsonicApiKeyExtension = 'apiKeyAuthentication';
+
+Future<bool> subsonicSupportsApiKeys(Dio client, String serverUrl) async {
+  try {
+    final result = await SubsonicApi(
+      client,
+      baseUrl: serverUrl,
+    ).getOpenSubsonicExtensions();
+    return result.extensions.any(
+      (extension) => extension.name == subsonicApiKeyExtension,
+    );
+  } on Object {
+    return false;
+  }
+}
+
 class SubsonicProbe extends ServerProbe {
   const SubsonicProbe(this._client);
 
@@ -40,6 +56,9 @@ class SubsonicProbe extends ServerProbe {
       name: subsonicProductLabel(envelope.type),
       version: envelope.serverVersion ?? envelope.version,
       productName: envelope.type,
+      apiKeyAuth:
+          (envelope.openSubsonic ?? false) &&
+          await subsonicSupportsApiKeys(_client, serverUrl),
     );
   }
 

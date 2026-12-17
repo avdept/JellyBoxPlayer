@@ -39,6 +39,14 @@ QuickConnectAuthenticator? quickConnectFor(
   ServerType.emby || ServerType.subsonic => null,
 };
 
+ApiKeyAuthenticator? apiKeyAuthenticatorFor(
+  ServerType serverType, {
+  required Dio dio,
+}) => switch (serverType) {
+  ServerType.subsonic => SubsonicAuthenticator(dio),
+  ServerType.jellyfin || ServerType.emby => null,
+};
+
 ServerAuthHeaders authHeadersFor(
   ServerType serverType, {
   required String deviceId,

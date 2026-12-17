@@ -12,7 +12,7 @@ class SubsonicEnvelopeInterceptor extends Interceptor {
   }
 
   static int httpStatusForCode(int? code) => switch (code) {
-    40 || 41 => 401,
+    40 || 41 || 42 || 43 || 44 => 401,
     50 => 409,
     70 => 404,
     _ => 500,

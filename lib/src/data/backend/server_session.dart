@@ -38,3 +38,15 @@ abstract class MediaServerAuthenticator {
   String? userImageUrl({required String serverUrl, required String userId}) =>
       null;
 }
+
+class ApiKeyAuthUnsupportedException implements Exception {
+  const ApiKeyAuthUnsupportedException();
+}
+
+// ignore: one_member_abstracts
+abstract interface class ApiKeyAuthenticator {
+  Future<ServerSession> signInWithApiKey(
+    String apiKey, {
+    required String serverUrl,
+  });
+}

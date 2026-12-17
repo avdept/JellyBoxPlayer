@@ -124,12 +124,43 @@ void main() {
       url,
     );
     await widgetTester.pump();
-    await widgetTester.tap(find.widgetWithText(LabeledTextField, 'Login'));
+    FocusManager.instance.primaryFocus?.unfocus();
     await widgetTester.pumpAndSettle();
   }
 
+  Future<void> tapButton(WidgetTester widgetTester, String label) async {
+    final button = find.widgetWithText(ShadowedButton, label);
+    await widgetTester.ensureVisible(button);
+    await widgetTester.pumpAndSettle();
+    await widgetTester.tap(button);
+    await widgetTester.pumpAndSettle();
+  }
+
+  Future<void> continueToSignIn(WidgetTester widgetTester) =>
+      tapButton(widgetTester, LoginPageState.continueLabel);
+
+  Future<void> signIn(WidgetTester widgetTester) =>
+      tapButton(widgetTester, 'Sign in');
+
+  Future<void> pickMethod(WidgetTester widgetTester, String label) async {
+    await widgetTester.tap(
+      find.descendant(
+        of: find.byType(SignInMethodSelector),
+        matching: find.text(label),
+      ),
+    );
+    await widgetTester.pumpAndSettle();
+  }
+
+  Future<void> enterLogin(WidgetTester widgetTester, String login) =>
+      widgetTester.enterText(
+        find.widgetWithText(LabeledTextField, 'Login'),
+        login,
+      );
+
   setUpAll(() {
     registerFallbackValue(FakeUserCredentials());
+    registerFallbackValue(ServerType.subsonic);
   });
 
   setUp(() {
@@ -146,7 +177,7 @@ void main() {
 
   group('LoginPage', () {
     testWidgets(
-      '- renders correctly',
+      '- starts by asking only for the server',
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
@@ -155,17 +186,56 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.widgetWithText(LabeledTextField, 'Login'),
+          find.widgetWithText(ShadowedButton, LoginPageState.continueLabel),
           findsOneWidget,
         );
+        expect(find.widgetWithText(LabeledTextField, 'Login'), findsNothing);
+        expect(
+          find.widgetWithText(LabeledTextField, 'Password'),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      '- asks for login and password once the server is found',
+      (widgetTester) async {
+        findsServerAt('http://jelly.local');
+
+        await widgetTester.pumpWidget(getWidgetUT());
+        await widgetTester.pump(Duration.zero);
+        await enterServerUrlAndUnfocus(widgetTester, 'http://jelly.local');
+        await continueToSignIn(widgetTester);
+
+        expect(
+          find.widgetWithText(LabeledTextField, 'Server URL'),
+          findsNothing,
+        );
+        expect(find.text('Living Room'), findsOneWidget);
+        expect(find.text('http://jelly.local'), findsOneWidget);
+        expect(find.widgetWithText(LabeledTextField, 'Login'), findsOneWidget);
         expect(
           find.widgetWithText(LabeledTextField, 'Password'),
           findsOneWidget,
         );
-        expect(
-          find.widgetWithText(ShadowedButton, 'Sign in'),
-          findsOneWidget,
-        );
+        expect(find.byType(SignInMethodSelector), findsNothing);
+      },
+    );
+
+    testWidgets(
+      '- change server goes back to the address step',
+      (widgetTester) async {
+        findsServerAt('http://jelly.local');
+
+        await widgetTester.pumpWidget(getWidgetUT());
+        await widgetTester.pump(Duration.zero);
+        await enterServerUrlAndUnfocus(widgetTester, 'http://jelly.local');
+        await continueToSignIn(widgetTester);
+        await widgetTester.tap(find.text(LoginPageState.changeServerLabel));
+        await widgetTester.pumpAndSettle();
+
+        expect(find.widgetWithText(LabeledTextField, 'Login'), findsNothing);
+        expect(serverUrlFieldText(widgetTester), 'http://jelly.local');
       },
     );
 
@@ -179,23 +249,15 @@ void main() {
           pw: faker.hacker.noun(),
           serverUrl: faker.internet.url(),
         );
-        await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Server URL'),
-          credentials.serverUrl,
-        );
-        await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Login'),
-          credentials.username,
-        );
+        findsServerAt(credentials.serverUrl);
+        await enterServerUrlAndUnfocus(widgetTester, credentials.serverUrl);
+        await continueToSignIn(widgetTester);
+        await enterLogin(widgetTester, credentials.username);
         await widgetTester.enterText(
           find.widgetWithText(LabeledTextField, 'Password'),
           credentials.pw,
         );
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
-        await widgetTester.ensureVisible(signInFinder);
-        await widgetTester.pumpAndSettle();
-        await widgetTester.tap(signInFinder);
-        await widgetTester.pumpAndSettle();
+        await signIn(widgetTester);
         verify(
           () => mockAuthNotifier.login(
             credentials,
@@ -313,15 +375,9 @@ void main() {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
         await enterServerUrlAndUnfocus(widgetTester, 'jelly.example.com');
-        await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Login'),
-          'alex',
-        );
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
-        await widgetTester.ensureVisible(signInFinder);
-        await widgetTester.pumpAndSettle();
-        await widgetTester.tap(signInFinder);
-        await widgetTester.pumpAndSettle();
+        await continueToSignIn(widgetTester);
+        await enterLogin(widgetTester, 'alex');
+        await signIn(widgetTester);
 
         final credentials =
             verify(
@@ -336,30 +392,133 @@ void main() {
     );
 
     testWidgets(
-      '- falls back to http when discovery finds nothing',
+      '- signs in with an API key when the server supports it',
+      (widgetTester) async {
+        when(() => mockProbeService.discover(any())).thenAnswer(
+          (_) async => const ServerIdentity(
+            serverUrl: 'https://music.example.com',
+            serverType: ServerType.subsonic,
+            apiKeyAuth: true,
+          ),
+        );
+        when(
+          () => mockAuthNotifier.loginWithApiKey(
+            any(),
+            any(),
+            serverType: any(named: 'serverType'),
+          ),
+        ).thenAnswer((_) async => null);
+
+        await widgetTester.pumpWidget(getWidgetUT());
+        await widgetTester.pump(Duration.zero);
+        await enterServerUrlAndUnfocus(widgetTester, 'music.example.com');
+        await continueToSignIn(widgetTester);
+        await pickMethod(widgetTester, 'API key');
+        await widgetTester.enterText(
+          find.widgetWithText(LabeledTextField, 'API key'),
+          ' k3y ',
+        );
+        await signIn(widgetTester);
+
+        verify(
+          () => mockAuthNotifier.loginWithApiKey(
+            'https://music.example.com',
+            'k3y',
+            serverType: ServerType.subsonic,
+          ),
+        ).called(1);
+        verifyNever(
+          () => mockAuthNotifier.login(
+            any(),
+            serverType: any(named: 'serverType'),
+          ),
+        );
+      },
+    );
+
+    testWidgets(
+      '- offers the API key only while the Subsonic API is picked',
+      (widgetTester) async {
+        when(() => mockProbeService.discover(any())).thenAnswer(
+          (_) async =>
+              const ServerIdentity(
+                serverUrl: 'http://navi.local:4533',
+                serverType: ServerType.subsonic,
+                apiKeyAuth: true,
+              ).withAlternateApis([
+                const ServerIdentity(
+                  serverUrl: 'http://navi.local:4533/jellyfin',
+                  serverType: ServerType.jellyfin,
+                ),
+              ]),
+        );
+
+        await widgetTester.pumpWidget(getWidgetUT());
+        await widgetTester.pump(Duration.zero);
+        await enterServerUrlAndUnfocus(widgetTester, 'navi.local:4533');
+        await continueToSignIn(widgetTester);
+        await pickMethod(widgetTester, 'API key');
+        expect(
+          find.widgetWithText(LabeledTextField, 'API key'),
+          findsOneWidget,
+        );
+
+        await widgetTester.tap(find.text('Jellyfin API'));
+        await widgetTester.pumpAndSettle();
+
+        expect(find.byType(SignInMethodSelector), findsNothing);
+        expect(find.widgetWithText(LabeledTextField, 'API key'), findsNothing);
+        expect(find.widgetWithText(LabeledTextField, 'Login'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '- stays on the server step when no server answers',
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
         await enterServerUrlAndUnfocus(widgetTester, 'jelly.local:8096');
-        await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Login'),
-          'alex',
+        await continueToSignIn(widgetTester);
+
+        expect(find.text(LoginPageState.serverNotFoundError), findsOneWidget);
+        expect(find.widgetWithText(LabeledTextField, 'Login'), findsNothing);
+        verifyNever(
+          () => mockAuthNotifier.login(
+            any(),
+            serverType: any(named: 'serverType'),
+          ),
         );
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
-        await widgetTester.ensureVisible(signInFinder);
-        await widgetTester.pumpAndSettle();
-        await widgetTester.tap(signInFinder);
+      },
+    );
+
+    testWidgets(
+      '- continues once a probe still running finds the server',
+      (widgetTester) async {
+        final found = Completer<ServerIdentity?>();
+        when(
+          () => mockProbeService.discover('http://jelly.local'),
+        ).thenAnswer((_) => found.future);
+
+        await widgetTester.pumpWidget(getWidgetUT());
+        await widgetTester.pump(Duration.zero);
+        await widgetTester.enterText(
+          find.widgetWithText(LabeledTextField, 'Server URL'),
+          'http://jelly.local',
+        );
+        FocusManager.instance.primaryFocus?.unfocus();
+        await widgetTester.pump();
+        final continueButton = find.widgetWithText(
+          ShadowedButton,
+          LoginPageState.continueLabel,
+        );
+        await widgetTester.ensureVisible(continueButton);
+        await widgetTester.tap(continueButton);
+        await widgetTester.pump();
+        found.complete(discoveryResult('http://jelly.local'));
         await widgetTester.pumpAndSettle();
 
-        final credentials =
-            verify(
-                  () => mockAuthNotifier.login(
-                    captureAny(),
-                    serverType: any(named: 'serverType'),
-                  ),
-                ).captured.single
-                as UserCredentials;
-        expect(credentials.serverUrl, 'http://jelly.local:8096');
+        verify(() => mockProbeService.discover('http://jelly.local')).called(1);
+        expect(find.widgetWithText(LabeledTextField, 'Login'), findsOneWidget);
       },
     );
 
@@ -503,6 +662,7 @@ void main() {
 
         expect(find.text('Basement'), findsOneWidget);
         expect(find.text('http://192.168.1.11:8096'), findsOneWidget);
+        expect(find.widgetWithText(LabeledTextField, 'Login'), findsOneWidget);
       },
     );
 
@@ -555,7 +715,7 @@ void main() {
         expect(surfaceRadius().bottomLeft.x, 0);
         expect(surfaceRadius().topLeft.x, ServerUrlField.radius);
 
-        await widgetTester.tap(find.text('Basement'));
+        await widgetTester.tapAt(const Offset(4, 4));
         await widgetTester.pumpAndSettle();
 
         expect(surfaceRadius().bottomLeft.x, ServerUrlField.radius);
@@ -666,15 +826,9 @@ void main() {
 
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pumpAndSettle();
-        await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Login'),
-          'alex',
-        );
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
-        await widgetTester.ensureVisible(signInFinder);
-        await widgetTester.pumpAndSettle();
-        await widgetTester.tap(signInFinder);
-        await widgetTester.pumpAndSettle();
+        await continueToSignIn(widgetTester);
+        await enterLogin(widgetTester, 'alex');
+        await signIn(widgetTester);
 
         final credentials =
             verify(
@@ -691,6 +845,7 @@ void main() {
     testWidgets(
       '- shows the error returned by the login attempt',
       (widgetTester) async {
+        findsServerAt('http://jelly.local');
         when(
           () => mockAuthNotifier.login(
             any(),
@@ -702,19 +857,10 @@ void main() {
 
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
-        await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Server URL'),
-          'http://jelly.local',
-        );
-        await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Login'),
-          'alex',
-        );
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
-        await widgetTester.ensureVisible(signInFinder);
-        await widgetTester.pumpAndSettle();
-        await widgetTester.tap(signInFinder);
-        await widgetTester.pumpAndSettle();
+        await enterServerUrlAndUnfocus(widgetTester, 'http://jelly.local');
+        await continueToSignIn(widgetTester);
+        await enterLogin(widgetTester, 'alex');
+        await signIn(widgetTester);
 
         expect(
           find.text(AuthNotifier.invalidCredentialsError),
@@ -724,15 +870,30 @@ void main() {
     );
 
     testWidgets(
-      '- requires a server url and a login',
+      '- asks for an address before continuing',
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
-        await widgetTester.ensureVisible(signInFinder);
-        await widgetTester.pumpAndSettle();
-        await widgetTester.tap(signInFinder);
-        await widgetTester.pumpAndSettle();
+        await continueToSignIn(widgetTester);
+
+        expect(
+          find.text(LoginPageState.serverAddressRequiredError),
+          findsOneWidget,
+        );
+        verifyNever(() => mockProbeService.discover(any()));
+      },
+    );
+
+    testWidgets(
+      '- requires a login',
+      (widgetTester) async {
+        findsServerAt('http://jelly.local');
+
+        await widgetTester.pumpWidget(getWidgetUT());
+        await widgetTester.pump(Duration.zero);
+        await enterServerUrlAndUnfocus(widgetTester, 'http://jelly.local');
+        await continueToSignIn(widgetTester);
+        await signIn(widgetTester);
 
         expect(find.text('Server URL and login are required'), findsOneWidget);
         verifyNever(
@@ -747,6 +908,7 @@ void main() {
     testWidgets(
       '- clears a previous error on the next attempt',
       (widgetTester) async {
+        findsServerAt('http://jelly.local');
         when(
           () => mockAuthNotifier.login(
             any(),
@@ -758,27 +920,22 @@ void main() {
 
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
-        await widgetTester.ensureVisible(signInFinder);
-        await widgetTester.pumpAndSettle();
-        await widgetTester.tap(signInFinder);
-        await widgetTester.pumpAndSettle();
-        expect(find.text('Server URL and login are required'), findsOneWidget);
-
-        await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Server URL'),
-          'http://jelly.local',
+        await continueToSignIn(widgetTester);
+        expect(
+          find.text(LoginPageState.serverAddressRequiredError),
+          findsOneWidget,
         );
-        await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Login'),
-          'alex',
-        );
-        await widgetTester.ensureVisible(signInFinder);
-        await widgetTester.pumpAndSettle();
-        await widgetTester.tap(signInFinder);
-        await widgetTester.pumpAndSettle();
 
-        expect(find.text('Server URL and login are required'), findsNothing);
+        await enterServerUrlAndUnfocus(widgetTester, 'http://jelly.local');
+        await continueToSignIn(widgetTester);
+        expect(
+          find.text(LoginPageState.serverAddressRequiredError),
+          findsNothing,
+        );
+
+        await enterLogin(widgetTester, 'alex');
+        await signIn(widgetTester);
+
         expect(
           find.text(AuthNotifier.serverUnreachableError),
           findsOneWidget,
@@ -794,6 +951,7 @@ void main() {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
         await enterServerUrlAndUnfocus(widgetTester, 'http://jelly.local');
+        await continueToSignIn(widgetTester);
 
         expect(find.text('Quick Connect'), findsNothing);
       },
@@ -809,28 +967,26 @@ void main() {
         expect(find.text('Quick Connect'), findsNothing);
 
         await enterServerUrlAndUnfocus(widgetTester, 'http://jelly.local');
+        await continueToSignIn(widgetTester);
 
         expect(find.text('Quick Connect'), findsOneWidget);
       },
     );
 
     testWidgets(
-      '- keeps the code sign in on the right in auto discovery mode',
+      '- offers Quick Connect for a server found on the network',
       (widgetTester) async {
         announcesServers([announcement(address: 'http://192.168.1.10:8096')]);
         findsServerAt('http://192.168.1.10:8096', quickConnect: true);
 
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pumpAndSettle();
+        expect(find.text('Quick Connect'), findsNothing);
+
+        await continueToSignIn(widgetTester);
 
         expect(find.text('Living Room'), findsOneWidget);
-
-        final quickConnect = find.text('Quick Connect');
-        expect(quickConnect, findsOneWidget);
-        expect(
-          widgetTester.getCenter(quickConnect).dx,
-          greaterThan(widgetTester.getCenter(find.byType(ServerUrlField)).dx),
-        );
+        expect(find.text('Quick Connect'), findsOneWidget);
       },
     );
 
@@ -858,8 +1014,13 @@ void main() {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
         await enterServerUrlAndUnfocus(widgetTester, 'http://jelly.local');
+        await continueToSignIn(widgetTester);
+        await pickMethod(widgetTester, 'Quick Connect');
 
-        final codeButton = find.text('Quick Connect');
+        final codeButton = find.widgetWithText(
+          ShadowedButton,
+          LoginPageState.getCodeLabel,
+        );
         await widgetTester.ensureVisible(codeButton);
         await widgetTester.pump();
         await widgetTester.tap(codeButton);
@@ -939,8 +1100,12 @@ void main() {
           ),
         );
         await widgetTester.pumpAndSettle();
+        await pickMethod(widgetTester, 'Quick Connect');
 
-        final codeButton = find.text('Quick Connect');
+        final codeButton = find.widgetWithText(
+          ShadowedButton,
+          LoginPageState.getCodeLabel,
+        );
         await widgetTester.ensureVisible(codeButton);
         await widgetTester.pump();
         await widgetTester.tap(codeButton);

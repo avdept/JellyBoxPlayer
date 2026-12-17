@@ -47,6 +47,32 @@ void main() {
       expect(credentials.encodedToken, 'plain:open:sesame');
     });
 
+    test('- sends only the API key, never a username', () {
+      const credentials = SubsonicCredentials.apiKey(
+        username: 'joe',
+        apiKey: 'key:123',
+      );
+
+      expect(credentials.usesApiKey, isTrue);
+      expect(credentials.queryParameters, {'apiKey': 'key:123'});
+      expect(credentials.encodedToken, 'apikey:key:123');
+    });
+
+    test('- round-trips API key credentials through the stored token form', () {
+      final decoded = SubsonicCredentials.decode(
+        username: 'joe',
+        encodedToken: 'apikey:key:123',
+      );
+
+      expect(decoded?.usesApiKey, isTrue);
+      expect(decoded?.username, 'joe');
+      expect(decoded?.queryParameters, {'apiKey': 'key:123'});
+      expect(
+        SubsonicCredentials.decode(username: 'joe', encodedToken: 'apikey:'),
+        isNull,
+      );
+    });
+
     test('- round-trips plain credentials through the stored token form', () {
       const original = SubsonicCredentials.plain(
         username: 'joe',
