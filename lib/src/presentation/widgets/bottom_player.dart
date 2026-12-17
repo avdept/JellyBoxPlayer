@@ -534,13 +534,21 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                               ),
                         subtitle: device != null
                             ? _deviceLine(device)
+                            : !_isDesktop
+                            ? Text(
+                                currentSong?.artist ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: _isMobile || floating ? 12 : 18,
+                                  height: 1.2,
+                                ),
+                              )
                             : Align(
                                 alignment: Alignment.centerLeft,
                                 child: ClickableWidget(
                                   onPressed:
-                                      (_isDesktop &&
-                                          currentSong?.extras?['artistId'] !=
-                                              null)
+                                      currentSong?.extras?['artistId'] != null
                                       ? () async {
                                           final artistId =
                                               currentSong!.extras!['artistId']

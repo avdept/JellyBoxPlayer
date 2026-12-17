@@ -97,7 +97,25 @@ class _NowPlayingQueueViewState extends ConsumerState<NowPlayingQueueView>
     final isDesktop = DeviceType.fromScreenSize(
       MediaQuery.sizeOf(context),
     ).isDesktop;
+    final theme = Theme.of(context);
 
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: theme.colorScheme.copyWith(
+          onPrimary: theme.colorScheme.onSurface,
+        ),
+      ),
+      child: _list(songs, currentIndex, divider, keys, isDesktop),
+    );
+  }
+
+  Widget _list(
+    List<LibraryItem> songs,
+    int? currentIndex,
+    int? divider,
+    List<Key> keys,
+    bool isDesktop,
+  ) {
     return ReorderableListView.builder(
       scrollController: _scrollController,
       padding: widget.padding,
