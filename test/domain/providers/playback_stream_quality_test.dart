@@ -20,6 +20,7 @@ import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/now_playing_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/domain/providers/song_quality_provider.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/network_type_provider.dart';
@@ -579,4 +580,49 @@ void main() {
     expect(QualityExtras.heard(downloaded.extras).bitRate, 256000);
     expect(QualityExtras.original(downloaded.extras).codec, 'flac');
   });
+
+  test(
+    '- gives every badge the downloaded quality, then the played one',
+    () async {
+      DownloadPaths.root = filesDir.path;
+      addTearDown(() => DownloadPaths.root = null);
+      final file = File(join(filesDir.path, 'album', 'b.m4a'))
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(List.filled(16, 0));
+      await container
+          .read(downloadDatabaseProvider)
+          .insertDownloadedSong(
+            songs[1].copyWith(
+              audioSources: const [
+                AudioSourceInfo(codec: 'aac', bitRate: 256000),
+              ],
+            ),
+            file: file,
+          );
+      final subscriptions = [
+        for (final song in songs)
+          container.listen(songQualityProvider(song), (_, _) {}),
+      ];
+      addTearDown(() {
+        for (final subscription in subscriptions) {
+          subscription.close();
+        }
+      });
+      await container.read(downloadedQualityProvider(songs[1].id).future);
+
+      List<String?> codecs() => [
+        for (final subscription in subscriptions) subscription.read()?.codec,
+      ];
+      expect(codecs(), ['flac', 'aac', 'flac', 'flac']);
+
+      network.use(NetworkType.cellular);
+      await container
+          .read(playbackProvider.notifier)
+          .play(songs.first, songs, album);
+
+      expect(codecs(), everyElement('aac'));
+      expect(subscriptions[1].read()?.bitRate, 256000);
+      expect(subscriptions[2].read()?.bitRate, 128000);
+    },
+  );
 }
