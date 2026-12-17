@@ -135,6 +135,8 @@ abstract class MediaServerClient {
 
   Future<void> reportPlaybackStopped(PlaybackReport report);
 
+  Future<void> submitPlays(List<SubmittedPlay> plays);
+
   Future<SessionStatus> validateSession();
 
   Future<RemoteAccessResult?> remoteAccess();

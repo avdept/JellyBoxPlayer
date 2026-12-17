@@ -1304,8 +1304,11 @@ void main() {
         '130000',
       );
       expect(
-        server.calls('reportPlayback').last.queryParameters['ignoreScrobble'],
-        isNull,
+        [
+          for (final uri in server.calls('reportPlayback'))
+            uri.queryParameters['ignoreScrobble'],
+        ],
+        ['true', 'true', 'true'],
       );
       expect(server.calls('scrobble'), isEmpty);
     });
@@ -1333,56 +1336,36 @@ void main() {
       expect(server.calls('reportPlayback'), isEmpty);
     });
 
-    test('- falls back to scrobble and only submits real listens', () async {
+    test('- without the extension only now playing is sent', () async {
       extensions([]);
       server.ok('scrobble', {});
 
       await client.reportPlaybackStarted(report);
       await client.reportPlaybackProgress(report);
-      await client.reportPlaybackStopped(
-        const PlaybackReport(
-          itemId: 'song-1',
-          playSessionId: 'session',
-          position: Duration(seconds: 30),
-          duration: Duration(seconds: 200),
-        ),
-      );
-
-      var calls = server.calls('scrobble');
-      expect(calls, hasLength(1));
-      expect(calls.single.queryParameters['submission'], 'false');
-
-      await client.reportPlaybackStarted(report);
       await client.reportPlaybackStopped(report);
 
-      calls = server.calls('scrobble');
-      expect(calls, hasLength(3));
-      expect(calls.last.queryParameters['submission'], 'true');
-      expect(
-        calls.last.queryParameters['time'],
-        '${now.millisecondsSinceEpoch}',
-      );
+      final call = server.calls('scrobble').single;
+      expect(call.queryParameters['submission'], 'false');
+      expect(call.queryParameters['id'], 'song-1');
     });
 
-    test('- counts a play at half the track or four minutes', () {
-      bool counts(int positionSeconds, int? durationSeconds) =>
-          SubsonicClient.countsAsPlay(
-            position: Duration(seconds: positionSeconds),
-            duration: durationSeconds == null
-                ? null
-                : Duration(seconds: durationSeconds),
-          );
+    test('- submits plays in one scrobble call with their times', () async {
+      server.ok('scrobble', {});
+      final first = DateTime.utc(2026, 12, 17, 10);
+      final second = DateTime.utc(2026, 12, 17, 10, 4);
 
-      expect(counts(100, 180), isTrue);
-      expect(counts(89, 180), isFalse);
-      expect(counts(240, 1200), isTrue);
-      expect(counts(239, 1200), isFalse);
-      expect(counts(240, null), isTrue);
-      expect(counts(100, null), isFalse);
-      expect(
-        SubsonicClient.countsAsPlay(position: null, duration: null),
-        isFalse,
-      );
+      await client.submitPlays([
+        (itemId: 'song-1', playedAt: first),
+        (itemId: 'song-2', playedAt: second),
+      ]);
+
+      final call = server.calls('scrobble').single;
+      expect(call.queryParameters['submission'], 'true');
+      expect(call.queryParametersAll['id'], ['song-1', 'song-2']);
+      expect(call.queryParametersAll['time'], [
+        '${first.millisecondsSinceEpoch}',
+        '${second.millisecondsSinceEpoch}',
+      ]);
     });
   });
 

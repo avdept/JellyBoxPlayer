@@ -17,6 +17,7 @@ class MediaServerCapabilities {
     this.songArtistFilter = false,
     this.songPlayedFilter = false,
     this.multiLibrarySelection = false,
+    this.playSubmissions = false,
   });
 
   final bool lyrics;
@@ -33,6 +34,7 @@ class MediaServerCapabilities {
   final bool songArtistFilter;
   final bool songPlayedFilter;
   final bool multiLibrarySelection;
+  final bool playSubmissions;
 
   MediaServerCapabilities copyWith({
     bool? lyrics,
@@ -49,6 +51,7 @@ class MediaServerCapabilities {
     bool? songArtistFilter,
     bool? songPlayedFilter,
     bool? multiLibrarySelection,
+    bool? playSubmissions,
   }) => MediaServerCapabilities(
     lyrics: lyrics ?? this.lyrics,
     similarAlbums: similarAlbums ?? this.similarAlbums,
@@ -64,5 +67,6 @@ class MediaServerCapabilities {
     songArtistFilter: songArtistFilter ?? this.songArtistFilter,
     songPlayedFilter: songPlayedFilter ?? this.songPlayedFilter,
     multiLibrarySelection: multiLibrarySelection ?? this.multiLibrarySelection,
+    playSubmissions: playSubmissions ?? this.playSubmissions,
   );
 }

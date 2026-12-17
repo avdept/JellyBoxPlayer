@@ -60,7 +60,6 @@ class SubsonicClient implements MediaServerClient {
   static const playedAlbumsScanLimit = 25;
   static const genreSetScanLimit = 500;
   static const ratedAlbumsScanLimit = 500;
-  static const minimumPlayDuration = Duration(minutes: 4);
 
   static const _defaultImageSize = 420;
   static const _albumFanOut = 8;
@@ -71,6 +70,7 @@ class SubsonicClient implements MediaServerClient {
     albumRatingSort: true,
     artistRatingSort: true,
     likedTimestamp: true,
+    playSubmissions: true,
   );
 
   final SubsonicApi _api;
@@ -89,7 +89,6 @@ class SubsonicClient implements MediaServerClient {
       <String?, ({DateTime fetchedAt, List<SubsonicArtistDTO> artists})>{};
   final _albumIndex = <String?, _SubsonicAlbumIndex>{};
   final _ratedAlbums = <String?, _RatedAlbumsIndex>{};
-  final _startedAt = <String, DateTime>{};
 
   @override
   MediaServerCapabilities get capabilities => _resolved ?? _baseCapabilities;
@@ -1167,16 +1166,16 @@ class SubsonicClient implements MediaServerClient {
 
   @override
   Future<void> reportPlaybackStarted(PlaybackReport report) async {
-    _startedAt[report.itemId] = _now();
     if (await _supports(playbackReportExtension)) {
       await _api.reportPlayback(
         mediaId: report.itemId,
         state: 'starting',
         position: report.position,
+        ignoreScrobble: true,
       );
       return;
     }
-    await _api.scrobble(id: report.itemId, submission: false);
+    await _api.scrobble(ids: [report.itemId], submission: false);
   }
 
   @override
@@ -1186,11 +1185,16 @@ class SubsonicClient implements MediaServerClient {
       mediaId: report.itemId,
       state: report.isPaused ?? false ? 'paused' : 'playing',
       position: report.position,
+      ignoreScrobble: true,
     );
   }
 
   @override
-  Future<void> reportPlaybackSuspended(PlaybackReport report) async {
+  Future<void> reportPlaybackSuspended(PlaybackReport report) =>
+      reportPlaybackStopped(report);
+
+  @override
+  Future<void> reportPlaybackStopped(PlaybackReport report) async {
     if (!await _supports(playbackReportExtension)) return;
     await _api.reportPlayback(
       mediaId: report.itemId,
@@ -1201,34 +1205,13 @@ class SubsonicClient implements MediaServerClient {
   }
 
   @override
-  Future<void> reportPlaybackStopped(PlaybackReport report) async {
-    final startedAt = _startedAt.remove(report.itemId);
-    if (await _supports(playbackReportExtension)) {
-      await _api.reportPlayback(
-        mediaId: report.itemId,
-        state: 'stopped',
-        position: report.position,
-      );
-      return;
-    }
-    if (!countsAsPlay(position: report.position, duration: report.duration)) {
-      return;
-    }
-    await _api.scrobble(id: report.itemId, submission: true, time: startedAt);
-  }
-
-  static bool countsAsPlay({
-    required Duration? position,
-    required Duration? duration,
-  }) {
-    if (position == null) return false;
-    if (duration == null || duration <= Duration.zero) {
-      return position >= minimumPlayDuration;
-    }
-    final threshold = duration ~/ 2 < minimumPlayDuration
-        ? duration ~/ 2
-        : minimumPlayDuration;
-    return position >= threshold;
+  Future<void> submitPlays(List<SubmittedPlay> plays) async {
+    if (plays.isEmpty) return;
+    await _api.scrobble(
+      ids: [for (final play in plays) play.itemId],
+      times: [for (final play in plays) play.playedAt],
+      submission: true,
+    );
   }
 
   @override

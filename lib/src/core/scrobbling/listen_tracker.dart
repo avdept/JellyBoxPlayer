@@ -16,13 +16,16 @@ final class ListenedEvent extends ScrobbleEvent {
 }
 
 class ListenTracker {
-  ListenTracker({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  ListenTracker({DateTime Function()? clock, String? Function()? account})
+    : _clock = clock ?? DateTime.now,
+      _account = account;
 
   static const maxCountedGap = Duration(seconds: 10);
   static const listenCap = Duration(minutes: 4);
   static const restartWindow = Duration(seconds: 5);
 
   final DateTime Function() _clock;
+  final String? Function()? _account;
   Listen? _current;
   Duration _listened = Duration.zero;
   Duration? _lastPosition;
@@ -101,6 +104,10 @@ class ListenTracker {
     return _announced ? [NowPlayingEvent(listen)] : const [];
   }
 
-  Listen _listenFor(LibraryItem song, PlaybackState state) =>
-      Listen(song: song, album: state.album, listenedAt: _clock());
+  Listen _listenFor(LibraryItem song, PlaybackState state) => Listen(
+    song: song,
+    album: state.album,
+    listenedAt: _clock(),
+    account: _account?.call(),
+  );
 }

@@ -10,6 +10,7 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
+import 'package:jplayer/src/providers/current_account_user_id_provider.dart';
 
 class _Slot {
   _Slot(this.scrobbler, this._queueFor, this.profile);
@@ -50,7 +51,10 @@ class ScrobbleHandler {
   }) {
     if (_container != null) return;
     _container = container;
-    _tracker = ListenTracker(clock: clock);
+    _tracker = ListenTracker(
+      clock: clock,
+      account: () => Listen.accountOf(container.read(activeAccountKeyProvider)),
+    );
 
     for (final scrobbler in scrobblers) {
       final slot = _Slot(

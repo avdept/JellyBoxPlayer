@@ -298,13 +298,15 @@ class SubsonicApi {
       call('setRating', {'id': id, 'rating': rating});
 
   Future<void> scrobble({
-    required String id,
+    required List<String> ids,
     required bool submission,
-    DateTime? time,
+    List<DateTime>? times,
   }) => call('scrobble', {
-    'id': id,
+    'id': ids,
     'submission': submission,
-    'time': time?.toUtc().millisecondsSinceEpoch,
+    'time': times == null
+        ? null
+        : [for (final time in times) time.toUtc().millisecondsSinceEpoch],
   });
 
   Future<void> reportPlayback({

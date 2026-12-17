@@ -250,6 +250,18 @@ void main() {
     expect(started.single.listen.listenedAt, now);
   });
 
+  test('a listen carries the account it was played on', () {
+    var account = 'server-1/user-1';
+    tracker = ListenTracker(clock: () => now, account: () => account);
+    tracker.update(stateAt(Duration.zero));
+    account = 'server-2/user-1';
+    final listened = play(
+      Duration.zero,
+      const Duration(minutes: 2),
+    ).whereType<ListenedEvent>();
+    expect(listened.single.listen.account, 'server-1/user-1');
+  });
+
   test('a radio stream never announces or submits', () {
     const radio = LibraryItem(
       id: 'radio',
