@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/main.dart';
+import 'package:jplayer/src/core/audio/opus_caf.dart';
 import 'package:jplayer/src/core/audio/stream_preference.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/core/enums/download_status.dart';
@@ -308,9 +309,23 @@ class DownloadManager {
       _activity.untrackSong(task.id);
       return null;
     }
-    final delivered = task.delivered;
+    var file = File(task.destination);
+    var delivered = task.delivered;
+    if (task.rewrapsOpusToCaf) {
+      try {
+        file = await rewrapOpusToCaf(file);
+      } on Object catch (error) {
+        debugPrint('[Download] repackaging "${song.name}" failed: $error');
+        if (file.existsSync()) await file.delete();
+        _activity.untrackSong(task.id);
+        return null;
+      }
+      delivered = (delivered ?? song.audioSources.firstOrNull)?.copyWith(
+        container: 'caf',
+      );
+    }
     return (
-      file: File(task.destination),
+      file: file,
       song: delivered == null ? song : song.copyWith(audioSources: [delivered]),
       lyrics: await _lookupLyrics(song),
     );
@@ -359,6 +374,7 @@ final downloadManagerProvider = Provider<DownloadManager>((ref) {
     blocked: () => ref.read(manualOfflineProvider),
     preference: () => StreamPreference(
       maxBitRate: ref.read(downloadQualityProvider).maxBitRate,
+      codec: ref.read(transcodeCodecProvider).target,
     ),
     lyricsSources: () => ref.read(lyricsSourcesProvider),
   );

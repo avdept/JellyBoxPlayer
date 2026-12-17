@@ -571,7 +571,7 @@ class EmbyClient implements MediaServerClient {
 
     final transcodes = forceTranscode || profile.requiresTranscode;
     final useHls =
-        target.supportsHls && transcodes && !profile.transcodesLossless;
+        target.supportsHls && transcodes && profile.hlsSegmentContainer == 'ts';
     final transcodingContainer = _progressiveContainer(
       profile.transcodingContainer,
     );

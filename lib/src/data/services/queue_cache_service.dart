@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:jplayer/src/core/audio/opus_caf.dart';
 import 'package:jplayer/src/core/audio/stream_preference.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
 import 'package:jplayer/src/core/downloads/cache_downloader.dart';
@@ -40,10 +41,13 @@ class QueueCacheService {
   }) async {
     if (song.isRadioStream) return null;
     try {
+      final target = StreamTargetProfile.download().withPreference(
+        preference,
+      );
       final resolved = await client.resolveStreamSource(
         song,
         playSessionId: 'cache-$_deviceId-${song.id}',
-        target: StreamTargetProfile.download().withPreference(preference),
+        target: target,
       );
       final path = await _downloader.fetch(
         id: song.id,
@@ -51,18 +55,36 @@ class QueueCacheService {
         fileName: DownloadPaths.fileName(song.id, resolved.outputContainer),
       );
       if (path == null) return null;
-      final file = File(path);
+      var file = File(path);
       if (!file.existsSync() || file.lengthSync() == 0) {
         if (file.existsSync()) await file.delete();
         return null;
       }
-      await _database.insert(song, file: file, quality: resolved.delivered);
+      var quality = resolved.delivered;
+      if (target.rewrapsOpusToCaf &&
+          isOggOpus(
+            container: resolved.outputContainer,
+            codec: quality?.codec,
+          )) {
+        file = await _rewrap(file);
+        quality = quality?.copyWith(container: 'caf');
+      }
+      await _database.insert(song, file: file, quality: quality);
       await _cacheCover(song, client);
       debugPrint('[QueueCache] cached "${song.name}"');
-      return path;
+      return file.path;
     } on Object catch (error) {
       debugPrint('[QueueCache] "${song.name}" failed: $error');
       return null;
+    }
+  }
+
+  Future<File> _rewrap(File file) async {
+    try {
+      return await rewrapOpusToCaf(file);
+    } on Object {
+      if (file.existsSync()) await file.delete();
+      rethrow;
     }
   }
 
