@@ -103,6 +103,14 @@ class StreamTargetProfile {
         ),
         const DirectPlayRule('flac'),
         const DirectPlayRule('wav'),
+        if (android) ...[
+          DirectPlayRule(
+            'ogg',
+            codecs: const {'vorbis', 'opus'},
+            aliases: const {'oga'},
+          ),
+          const DirectPlayRule('opus'),
+        ],
         if (!android) const DirectPlayRule('aiff', aliases: {'aif'}),
       ],
       lossyTranscode: TranscodeTarget.aac,
