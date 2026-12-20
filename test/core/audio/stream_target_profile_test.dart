@@ -113,6 +113,39 @@ void main() {
       }
     });
 
+    test('- raises the cap when Opus was asked for but AAC streams', () {
+      int? capFor(int? kbps, {required bool isDarwin, bool toFile = false}) =>
+          StreamTargetProfile.localPlayer(
+                isAndroid: false,
+                isDarwin: isDarwin,
+                toFile: toFile,
+              )
+              .withPreference(
+                StreamPreference(
+                  maxBitRate: kbps,
+                  codec: TranscodeTarget.opus,
+                ),
+              )
+              .maxBitRate;
+
+      expect(capFor(64, isDarwin: true), 96);
+      expect(capFor(128, isDarwin: true), 192);
+      expect(capFor(256, isDarwin: true), 320);
+      expect(capFor(320, isDarwin: true), 320);
+      expect(capFor(null, isDarwin: true), isNull);
+      expect(capFor(128, isDarwin: true, toFile: true), 128);
+      expect(capFor(128, isDarwin: false), 128);
+    });
+
+    test('- keeps the cap when no codec was asked for', () {
+      final target = StreamTargetProfile.localPlayer(
+        isAndroid: false,
+        isDarwin: true,
+      ).withPreference(const StreamPreference(maxBitRate: 128));
+
+      expect(target.maxBitRate, 128);
+    });
+
     test('- keeps lossless sources lossless and lossy sources in AAC', () {
       final target = StreamTargetProfile.localPlayer(isAndroid: true);
 

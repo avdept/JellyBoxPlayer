@@ -119,7 +119,8 @@ class ConnectionSettings extends ConsumerWidget {
           Platform.isIOS || Platform.isMacOS
               ? 'Format your server converts downloaded and cached songs '
                     'to. Opus sounds better than AAC or MP3 at the same '
-                    'bitrate. Streaming stays AAC on this device.'
+                    'bitrate. Streaming stays AAC on this device, at 1.5x the '
+                    'bitrate to make up for it.'
               : 'Format your server converts songs to, for streaming and '
                     'downloads. Opus sounds better than AAC or MP3 at the '
                     'same bitrate. Songs that need to stay lossless are not '

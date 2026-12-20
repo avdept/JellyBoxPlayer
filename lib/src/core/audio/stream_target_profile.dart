@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'dart:math';
 
 import 'package:jplayer/src/core/audio/audio_container_mime.dart';
 import 'package:jplayer/src/core/audio/stream_preference.dart';
@@ -196,7 +197,17 @@ class StreamTargetProfile {
   final int? maxBitDepth;
   final int? maxChannels;
 
-  int? get maxBitRate => preference.maxBitRate;
+  static const _maxLossyBitRate = 320;
+
+  int? get maxBitRate {
+    final cap = preference.maxBitRate;
+    if (cap == null ||
+        preference.codec == null ||
+        preferredLossyTarget != null) {
+      return cap;
+    }
+    return min(cap * 3 ~/ 2, max(cap, _maxLossyBitRate));
+  }
 
   bool exceedsLimits({int? sampleRate, int? bitDepth, int? channels}) {
     bool over(int? value, int? limit) =>
