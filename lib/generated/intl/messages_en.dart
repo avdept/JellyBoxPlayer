@@ -881,10 +881,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "fromSource": m49,
     "general": MessageLookupByLibrary.simpleMessage("General"),
     "generalSettingsSummary": MessageLookupByLibrary.simpleMessage(
-      "DLNA devices",
+      "Language, DLNA devices",
     ),
     "generalSettingsSummaryWithWindow": MessageLookupByLibrary.simpleMessage(
-      "Closing the window, DLNA devices",
+      "Language, closing the window, DLNA devices",
     ),
     "genre": MessageLookupByLibrary.simpleMessage("Genre"),
     "genres": MessageLookupByLibrary.simpleMessage("Genres"),

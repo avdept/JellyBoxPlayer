@@ -27,27 +27,6 @@ class InterfaceSettings extends ConsumerWidget {
     StartPage.browse: S.of(context).browse,
   };
 
-  static const Map<String, String> _languageEndonyms = {
-    'de': 'Deutsch',
-    'en': 'English',
-  };
-
-  static Map<String, String> _languageLabels(BuildContext context) => {
-    'system': S.of(context).system,
-    for (final locale in S.delegate.supportedLocales)
-      locale.toString():
-          _languageEndonyms[locale.toString()] ?? locale.toString(),
-  };
-
-  static String _selectedLanguage(WidgetRef ref) {
-    final value = ref.watch(appSettingsProvider)[AppSetting.appLanguage];
-    final known = {
-      'system',
-      for (final locale in S.delegate.supportedLocales) locale.toString(),
-    };
-    return value is String && known.contains(value) ? value : 'system';
-  }
-
   static const Map<AppFont, String> _fontLabels = {
     AppFont.gilroy: 'Gilroy',
     AppFont.inter: 'Inter',
@@ -128,15 +107,6 @@ class InterfaceSettings extends ConsumerWidget {
           options: _artistAlbumLayoutLabels(context),
         ),
         SettingsGroupHeader(S.of(context).look),
-        SettingDropdown<String>(
-          width: _dropdownWidth,
-          label: S.of(context).language,
-          value: _selectedLanguage(ref),
-          options: _languageLabels(context),
-          onChanged: (value) => ref
-              .read(appSettingsProvider.notifier)
-              .setValue(AppSetting.appLanguage, value),
-        ),
         const ColorThemePicker(),
         SettingsEnumDropdown<AppFont>(
           width: _dropdownWidth,

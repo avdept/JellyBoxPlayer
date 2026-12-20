@@ -3392,10 +3392,10 @@ class S {
     );
   }
 
-  /// `DLNA devices`
+  /// `Language, DLNA devices`
   String get generalSettingsSummary {
     return Intl.message(
-      'DLNA devices',
+      'Language, DLNA devices',
       name: 'generalSettingsSummary',
       desc:
           'Short summary line under the General entry in the Settings list (mobile): it contains DLNA device options. DLNA is a technical standard; keep it.',
@@ -3403,10 +3403,10 @@ class S {
     );
   }
 
-  /// `Closing the window, DLNA devices`
+  /// `Language, closing the window, DLNA devices`
   String get generalSettingsSummaryWithWindow {
     return Intl.message(
-      'Closing the window, DLNA devices',
+      'Language, closing the window, DLNA devices',
       name: 'generalSettingsSummaryWithWindow',
       desc:
           'Short summary line under the General entry in the Settings list on desktop: window close behaviour and DLNA devices.',

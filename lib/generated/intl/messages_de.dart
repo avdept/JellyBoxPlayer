@@ -906,10 +906,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "fromSource": m49,
     "general": MessageLookupByLibrary.simpleMessage("Allgemein"),
     "generalSettingsSummary": MessageLookupByLibrary.simpleMessage(
-      "DLNA-Geräte",
+      "Sprache, DLNA-Geräte",
     ),
     "generalSettingsSummaryWithWindow": MessageLookupByLibrary.simpleMessage(
-      "Fenster schließen, DLNA-Geräte",
+      "Sprache, Fenster schließen, DLNA-Geräte",
     ),
     "genre": MessageLookupByLibrary.simpleMessage("Genre"),
     "genres": MessageLookupByLibrary.simpleMessage("Genres"),

@@ -1489,11 +1489,11 @@
   "@general": {
     "description": "Title of the General section in Settings. Keep short."
   },
-  "generalSettingsSummary": "DLNA devices",
+  "generalSettingsSummary": "Language, DLNA devices",
   "@generalSettingsSummary": {
     "description": "Short summary line under the General entry in the Settings list (mobile): it contains DLNA device options. DLNA is a technical standard; keep it."
   },
-  "generalSettingsSummaryWithWindow": "Closing the window, DLNA devices",
+  "generalSettingsSummaryWithWindow": "Language, closing the window, DLNA devices",
   "@generalSettingsSummaryWithWindow": {
     "description": "Short summary line under the General entry in the Settings list on desktop: window close behaviour and DLNA devices."
   },
