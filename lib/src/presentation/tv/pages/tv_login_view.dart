@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/pages/login_page.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
@@ -29,21 +30,17 @@ class TvLoginView extends StatelessWidget {
                     productName: state.serverProductName,
                   ),
                   const SizedBox(height: 28),
-                  const Text(
-                    'Sign in to your music server',
+                  Text(
+                    S.of(context).signInToYourMusicServer,
                     style: TvTokens.title,
                   ),
                   const SizedBox(height: 10),
                   Text(
                     state.step == LoginStep.server
-                        ? 'Enter your server address with the remote, or '
-                              'pick a server found on your network.'
+                        ? S.of(context).tvLoginServerHint
                         : state.quickConnectAvailable
-                        ? 'Quick Connect lets you approve this TV from a '
-                              'phone or computer where you are already signed '
-                              'in, so you do not have to type a password with '
-                              'the remote.'
-                        : 'Enter your account details with the remote.',
+                        ? S.of(context).tvQuickConnectHint
+                        : S.of(context).tvLoginAccountHint,
                     style: TvTokens.body.copyWith(color: Colors.white70),
                   ),
                 ],
@@ -96,7 +93,7 @@ class TvLoginView extends StatelessWidget {
             for (final choice in state.apiChoices)
               Expanded(
                 child: TvButton(
-                  label: '${choice.serverType.label} API',
+                  label: S.of(context).apiWithName(choice.serverType.label),
                   primary: choice.serverUrl == state.selectedApiUrl,
                   onSelect: () => state.selectApi(choice),
                 ),
@@ -124,7 +121,7 @@ class TvLoginView extends StatelessWidget {
       ...switch (method) {
         SignInMethod.password => [
           TvTextField(
-            label: 'Login',
+            label: S.of(context).login,
             controller: state.loginController,
             keyboardType: TextInputType.text,
             textInputAction: TextInputAction.next,
@@ -132,7 +129,7 @@ class TvLoginView extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           TvTextField(
-            label: 'Password',
+            label: S.of(context).password,
             controller: state.passwordController,
             obscureText: true,
             keyboardType: TextInputType.visiblePassword,
@@ -142,7 +139,7 @@ class TvLoginView extends StatelessWidget {
         ],
         SignInMethod.apiKey => [
           TvTextField(
-            label: 'API key',
+            label: S.of(context).apiKey,
             controller: state.apiKeyController,
             obscureText: true,
             keyboardType: TextInputType.visiblePassword,
@@ -163,7 +160,7 @@ class TvLoginView extends StatelessWidget {
       TvButton(
         label: method == SignInMethod.quickConnect
             ? LoginPageState.getCodeLabel
-            : 'Sign in',
+            : S.of(context).signIn,
         icon: method == SignInMethod.quickConnect
             ? Icons.phonelink_rounded
             : null,
@@ -223,7 +220,7 @@ class TvLoginView extends StatelessWidget {
     final server = state.selectedServer;
     if (server == null) {
       return TvTextField(
-        label: 'Server URL',
+        label: S.of(context).serverUrl,
         controller: state.serverUrlController,
         focusNode: state.serverUrlFocusNode,
         keyboardType: TextInputType.url,
@@ -242,9 +239,9 @@ class TvLoginView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Server',
-          style: TextStyle(fontSize: 13, color: Colors.white70),
+        Text(
+          S.of(context).server,
+          style: const TextStyle(fontSize: 13, color: Colors.white70),
         ),
         const SizedBox(height: 6),
         TvFocusable(
@@ -288,7 +285,7 @@ class TvLoginView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Text('Edit', style: TvTokens.caption),
+                Text(S.of(context).edit, style: TvTokens.caption),
               ],
             ),
           ),

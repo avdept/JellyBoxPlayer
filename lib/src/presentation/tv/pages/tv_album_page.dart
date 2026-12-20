@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/shell/album_data.dart';
@@ -45,11 +46,11 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumData {
     try {
       result = await ref.read(setPlaybackProvider.notifier).playAlbum(album);
     } on Object catch (_) {
-      _notify('Could not start playing "${album.name}"');
+      _notify(S.current.couldNotStartPlaying(album.name));
       return;
     }
     if (result == SetPlaybackResult.empty) {
-      _notify('Nothing to play in "${album.name}"');
+      _notify(S.current.nothingToPlayIn(album.name));
       return;
     }
     if (result == SetPlaybackResult.started && mounted) {
@@ -99,7 +100,7 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumData {
       ),
       actions: [
         TvButton(
-          label: 'Play',
+          label: S.of(context).play,
           icon: Icons.play_arrow_rounded,
           primary: true,
           autofocus: true,
@@ -107,7 +108,7 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumData {
           onSelect: () => unawaited(_playAlbum()),
         ),
         TvButton(
-          label: isFavorite ? 'Liked' : 'Like',
+          label: isFavorite ? S.of(context).liked : S.of(context).like,
           icon: isFavorite ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
           onSelect: () => unawaited(onLikeAlbumPressed()),
         ),
@@ -135,8 +136,8 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumData {
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
                   child: Text(
                     section.discNumber != null
-                        ? 'Disc ${section.discNumber}'
-                        : 'Other',
+                        ? S.of(context).discNumber(section.discNumber!)
+                        : S.of(context).other,
                     style: TextStyle(
                       fontSize: discHeaderFontSize,
                       fontWeight: FontWeight.w600,
@@ -178,7 +179,7 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumData {
       if (more != null && more.isNotEmpty) {
         shelves.add(
           TvShelf(
-            title: 'More from ${artist.name}',
+            title: S.of(context).moreFrom(artist.name),
             items: AsyncData(more),
             horizontalPadding: 16,
             imageFor: (item) =>
@@ -193,7 +194,7 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumData {
     if (similar != null && similar.isNotEmpty) {
       shelves.add(
         TvShelf(
-          title: 'You may also like',
+          title: S.of(context).youMayAlsoLike,
           items: AsyncData(similar),
           horizontalPadding: 16,
           imageFor: (item) =>
@@ -224,15 +225,15 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumData {
       );
     }
     if (!loadFailed && !ref.watch(isOfflineProvider)) {
-      return const Center(
-        child: Text('No songs in this album', style: TvTokens.body),
+      return Center(
+        child: Text(S.of(context).noSongsInThisAlbum, style: TvTokens.body),
       );
     }
     return Center(
       child: OfflineNotice(
         message: ref.watch(isOfflineProvider)
-            ? "You're offline and this album isn't downloaded."
-            : 'Could not load this album.',
+            ? S.of(context).offlineAlbumNotDownloaded
+            : S.of(context).couldNotLoadThisAlbum,
       ),
     );
   }

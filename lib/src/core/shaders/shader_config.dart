@@ -3,19 +3,21 @@ import 'package:flutter/foundation.dart';
 class ShaderToggle {
   const ShaderToggle({
     required this.key,
-    required this.label,
+    required String Function() label,
     required this.defaultValue,
-  });
+  }) : _label = label;
 
   final String key;
-  final String label;
+  final String Function() _label;
   final bool defaultValue;
+
+  String get label => _label();
 }
 
 class ShaderKnob {
   const ShaderKnob({
     required this.key,
-    required this.label,
+    required String Function() label,
     required this.min,
     required this.max,
     required this.defaultValue,
@@ -24,10 +26,10 @@ class ShaderKnob {
     this.unit = '',
     this.step,
     this.enabledBy,
-  });
+  }) : _label = label;
 
   final String key;
-  final String label;
+  final String Function() _label;
   final double min;
   final double max;
   final double defaultValue;
@@ -36,6 +38,8 @@ class ShaderKnob {
   final String unit;
   final double? step;
   final ShaderToggle? enabledBy;
+
+  String get label => _label();
 
   double snap(double value) {
     final clamped = value.clamp(min, max);
@@ -51,15 +55,17 @@ class ShaderKnob {
 class ShaderConfig {
   const ShaderConfig({
     required this.id,
-    required this.title,
+    required String Function() title,
     this.toggles = const [],
     this.knobs = const [],
-  });
+  }) : _title = title;
 
   final String id;
-  final String title;
+  final String Function() _title;
   final List<ShaderToggle> toggles;
   final List<ShaderKnob> knobs;
+
+  String get title => _title();
 
   @override
   bool operator ==(Object other) => other is ShaderConfig && other.id == id;

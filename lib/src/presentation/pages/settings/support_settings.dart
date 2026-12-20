@@ -65,7 +65,7 @@ class SupportSettings extends StatelessWidget {
         files: [
           for (final file in files) XFile(file.path, mimeType: 'text/plain'),
         ],
-        subject: 'JellyBox log',
+        subject: S.current.jellyboxLogSubject,
         sharePositionOrigin: origin,
       ),
     );

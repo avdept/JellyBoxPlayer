@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
@@ -55,11 +56,11 @@ class _LinkDeviceFormState extends ConsumerState<LinkDeviceForm> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const ModalFormHeader('Link a TV'),
+          ModalFormHeader(S.of(context).linkATv),
           const SizedBox(height: 8),
           if (_linked case final linked?) ...[
             Text(
-              '$linked is now connected to your account.',
+              S.of(context).tvNowConnected(linked),
               style: TextStyle(fontSize: 14, color: muted),
             ),
             const SizedBox(height: 16),
@@ -68,19 +69,18 @@ class _LinkDeviceFormState extends ConsumerState<LinkDeviceForm> {
               child: TextButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 style: ModalFormActions.buttonStyle(context),
-                child: const Text('Done'),
+                child: Text(S.of(context).done),
               ),
             ),
           ] else ...[
             Text(
-              'On the TV, open Settings and choose Connect under '
-              'Jellybox Link. Type the code it shows here.',
+              S.of(context).linkTvNote,
               style: TextStyle(fontSize: 14, color: muted),
             ),
             const SizedBox(height: 16),
             LabeledTextField(
               controller: _code,
-              label: 'Code',
+              label: S.of(context).code,
               placeholder: 'ABCD-EFGH',
               autofocus: true,
               textInputAction: TextInputAction.done,
@@ -98,7 +98,7 @@ class _LinkDeviceFormState extends ConsumerState<LinkDeviceForm> {
               ),
             const SizedBox(height: 16),
             ModalFormActions(
-              submitLabel: 'Link',
+              submitLabel: S.of(context).link,
               onSubmit: () => unawaited(_submit()),
               busy: _submitting,
             ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/downloaded_playlists_provider.dart';
@@ -76,7 +77,7 @@ class SmartPlaylistBar extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '· Updates: ${smartRefreshLabel(playlist.refresh).toLowerCase()}',
+                      '· ${S.of(context).smartPlaylistUpdates(smartRefreshLabel(playlist.refresh).toLowerCase())}',
                       style: secondary,
                     ),
                     Icon(
@@ -89,7 +90,7 @@ class SmartPlaylistBar extends ConsumerWidget {
               ),
             ),
             HoverIconButton(
-              tooltip: 'Refresh now',
+              tooltip: S.of(context).refreshNow,
               style: smartCompactButton,
               onPressed: refreshing ? null : onRefresh,
               icon: refreshing
@@ -100,21 +101,21 @@ class SmartPlaylistBar extends ConsumerWidget {
                   : const Icon(Icons.refresh),
             ),
             HoverIconButton(
-              tooltip: 'Save as playlist',
+              tooltip: S.of(context).saveAsPlaylist,
               style: smartCompactButton,
               onPressed: () =>
                   unawaited(saveSmartAsPlaylist(context, ref, playlist.id)),
               icon: const Icon(Icons.playlist_add),
             ),
             HoverIconButton(
-              tooltip: 'Edit rules',
+              tooltip: S.of(context).editRules,
               style: smartCompactButton,
               onPressed: () =>
                   unawaited(editSmartPlaylist(context, ref, playlist.id)),
               icon: const Icon(Icons.tune),
             ),
             HoverIconButton(
-              tooltip: 'Delete smart playlist',
+              tooltip: S.of(context).deleteSmartPlaylist,
               style: smartCompactButton,
               onPressed: () =>
                   unawaited(deleteSmartPlaylist(context, ref, playlist.item)),
@@ -124,8 +125,7 @@ class SmartPlaylistBar extends ConsumerWidget {
         ),
         if (snapshot != null && snapshot.truncated)
           Text(
-            'These rules cover a large part of the library, so only part of '
-            'it was checked. Narrow them in Edit rules.',
+            S.of(context).smartRulesTruncatedNote,
             style: secondary,
           ),
         if (!playlist.downloadable)
@@ -156,15 +156,14 @@ class _FrozenDownloadNote extends ConsumerWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          "Downloaded songs aren't updated for \"On opening\" playlists. "
-          'Last updated $date.',
+          S.of(context).onOpeningDownloadFrozenNote(date),
           style: style,
         ),
         TextButton(
           onPressed: () => unawaited(
             ref.read(downloadManagerProvider).deletePlaylist(playlistId),
           ),
-          child: const Text('Remove download'),
+          child: Text(S.of(context).removeDownload),
         ),
       ],
     );

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
@@ -98,7 +99,9 @@ class TvMiniPlayer extends ConsumerWidget {
                                       ),
                                       Text(
                                         elsewhere != null
-                                            ? 'Playing on ${elsewhere.name}'
+                                            ? S
+                                                  .of(context)
+                                                  .playingOn(elsewhere.name)
                                             : item.artist ?? '',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,

@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 
 enum SignInMethod {
-  password('Password'),
-  apiKey('API key'),
-  quickConnect('Quick Connect');
+  password,
+  apiKey,
+  quickConnect;
 
-  const SignInMethod(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    password => S.current.password,
+    apiKey => S.current.apiKey,
+    quickConnect => 'Quick Connect',
+  };
 }
 
 class SignInMethodSelector extends StatelessWidget {

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
@@ -212,7 +213,7 @@ class _PinnedItemsRailBoxState extends ConsumerState<PinnedItemsRailBox>
                 pins: pins.take(_stackedCovers).toList(),
                 total: count,
               ),
-              label: const Text('Pins'),
+              label: Text(S.of(context).pins),
               foregroundColor: theme.colorScheme.onPrimary,
               fontSize: 16,
               height: _buttonHeight,
@@ -468,8 +469,7 @@ class _PinnedItemsBar extends ConsumerWidget {
             ? ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 260),
                 child: Text(
-                  'Nothing pinned yet. Choose "Pin to sidebar" in the '
-                  'menu of an album, artist, playlist or song.',
+                  S.of(context).nothingPinnedSidebar,
                   style: TextStyle(
                     fontSize: 13,
                     color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
@@ -653,13 +653,13 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
         ContextMenuAction(
           entry: ContextMenuEntry.play,
           icon: const Icon(Icons.play_arrow),
-          label: const Text('Play'),
+          label: Text(S.of(context).play),
           run: _play,
         ),
         ContextMenuAction(
           entry: ContextMenuEntry.pin,
           icon: const Icon(Icons.push_pin_outlined),
-          label: const Text('Unpin from sidebar'),
+          label: Text(S.of(context).unpinFromSidebar),
           run: () => pins.unpin(_pin.itemId),
         ),
       ],

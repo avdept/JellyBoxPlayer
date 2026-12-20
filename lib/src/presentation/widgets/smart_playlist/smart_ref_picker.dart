@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
@@ -110,7 +111,7 @@ class _SmartRefPickerState extends State<SmartRefPicker> {
             ModalFormHeader(widget.title),
             const SizedBox(height: 12),
             AppTextInput(
-              hint: 'Search',
+              hint: S.of(context).search,
               autofocus: true,
               onChanged: _onQueryChanged,
             ),
@@ -122,14 +123,14 @@ class _SmartRefPickerState extends State<SmartRefPicker> {
                   : _failed && shown.isEmpty
                   ? Center(
                       child: Text(
-                        "Couldn't load the list.",
+                        S.of(context).couldNotLoadList,
                         style: TextStyle(color: colors.secondaryText),
                       ),
                     )
                   : shown.isEmpty
                   ? Center(
                       child: Text(
-                        'Nothing found.',
+                        S.of(context).nothingFoundDot,
                         style: TextStyle(color: colors.secondaryText),
                       ),
                     )
@@ -154,13 +155,13 @@ class _SmartRefPickerState extends State<SmartRefPicker> {
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: ModalFormActions.buttonStyle(context),
-                  child: const Text('Cancel'),
+                  child: Text(S.of(context).cancel),
                 ),
                 const SizedBox(width: 8),
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(_selected),
                   style: ModalFormActions.buttonStyle(context, primary: true),
-                  child: const Text('Done'),
+                  child: Text(S.of(context).done),
                 ),
               ],
             ),

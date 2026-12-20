@@ -28,6 +28,7 @@ class InterfaceSettings extends ConsumerWidget {
   };
 
   static const Map<String, String> _languageEndonyms = {
+    'de': 'Deutsch',
     'en': 'English',
   };
 

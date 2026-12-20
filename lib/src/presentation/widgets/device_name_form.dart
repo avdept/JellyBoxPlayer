@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/platform/device_name.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
@@ -58,23 +59,22 @@ class _DeviceNameFormState extends ConsumerState<DeviceNameForm> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const ModalFormHeader('Device name'),
+          ModalFormHeader(S.of(context).deviceName),
           const SizedBox(height: 8),
           Text(
-            'Other devices see this name in the continuity device picker. '
-            'Leave it empty to use the default.',
+            S.of(context).deviceNameFormNote,
             style: TextStyle(fontSize: 14, color: muted),
           ),
           const SizedBox(height: 16),
           LabeledTextField(
             controller: _name,
-            label: 'Name',
+            label: S.of(context).name,
             placeholder: continuityDeviceName(),
             autofocus: true,
             textInputAction: TextInputAction.done,
           ),
           const SizedBox(height: 16),
-          ModalFormActions(submitLabel: 'Save', onSubmit: _submit),
+          ModalFormActions(submitLabel: S.of(context).save, onSubmit: _submit),
         ],
       ),
     );

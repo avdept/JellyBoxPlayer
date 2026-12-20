@@ -219,7 +219,7 @@ class _PlaylistControlsState extends State<PlaylistControls>
     key: _searchButtonKey,
     icon: const Icon(JPlayer.search),
     color: Theme.of(context).colorScheme.onPrimary,
-    tooltip: 'Search',
+    tooltip: S.of(context).search,
     onPressed: _openSearch,
   );
 
@@ -280,7 +280,7 @@ class _PlaylistControlsState extends State<PlaylistControls>
         width: 34,
         height: 34,
       ),
-      hintText: 'Search',
+      hintText: S.of(context).search,
       hintStyle: const TextStyle(fontSize: 14, height: 1.2),
     ),
   );

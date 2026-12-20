@@ -130,14 +130,14 @@ class _MainPageState extends ConsumerState<_ClassicShell> {
     final button = RailItemButton(
       onPressed: () => context.go(Routes.profiles.path),
       icon: const ActiveProfileAvatar(size: 24),
-      label: const Text('Switch user'),
+      label: Text(S.of(context).switchUser),
       foregroundColor: _theme.colorScheme.onPrimary,
       fontSize: 16,
       horizontalPadding: 30,
     );
 
     return RailTooltip(
-      message: 'Switch user',
+      message: S.of(context).switchUser,
       enabled: collapsed,
       child: button,
     );

@@ -82,8 +82,7 @@ class AuthNotifier extends AsyncNotifier<bool?> {
   bool _recheckingSession = false;
   _QuickConnectSession? _quickConnect;
 
-  static const serverUnreachableError =
-      'Server is not accessible. Check the server URL and your connection.';
+  static String get serverUnreachableError => S.current.serverNotAccessible;
   static String get invalidCredentialsError => S.current.invalidCredentials;
   static String get invalidApiKeyError => S.current.invalidApiKey;
   static String get apiKeyUnsupportedError => S.current.apiKeyUnsupported;

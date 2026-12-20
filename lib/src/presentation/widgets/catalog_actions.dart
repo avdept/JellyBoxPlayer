@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
 import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
@@ -20,7 +21,7 @@ List<ContextMenuAction> catalogItemActions(
   ContextMenuAction(
     entry: ContextMenuEntry.addToLidarr,
     icon: const Icon(Icons.library_add_outlined),
-    label: const Text('Add to Lidarr'),
+    label: Text(S.of(context).addToLidarr),
     run: () => showLidarrAddSheet(context, target),
   ),
 ];
@@ -93,22 +94,27 @@ class AddToLidarrButton extends ConsumerWidget {
     };
     final (label, icon) = switch (status?.state) {
       null || LidarrEntityState.notAdded => (
-        'Add to Lidarr',
+        S.of(context).addToLidarr,
         Icons.library_add_outlined,
       ),
       LidarrEntityState.added => (
         switch (target) {
-          LidarrArtistTarget() => 'Already in Lidarr',
-          LidarrAlbumTarget() => 'In Lidarr, not monitored',
+          LidarrArtistTarget() => S.of(context).alreadyInLidarr,
+          LidarrAlbumTarget() => S.of(context).inLidarrNotMonitored,
         },
         Icons.library_add_check,
       ),
-      LidarrEntityState.monitored => ('Monitored', Icons.schedule),
+      LidarrEntityState.monitored => (
+        S.of(context).lidarrMonitored,
+        Icons.schedule,
+      ),
       LidarrEntityState.downloading => (
-        'Adding ${((status?.progress ?? 0) * 100).round()}%',
+        S.of(context).lidarrAddingPercent(
+          ((status?.progress ?? 0) * 100).round(),
+        ),
         Icons.hourglass_top,
       ),
-      LidarrEntityState.downloaded => ('Added', Icons.check),
+      LidarrEntityState.downloaded => (S.of(context).added, Icons.check),
     };
     final color = Theme.of(context).colorScheme.onPrimary;
     final albumId = status?.albumId;
@@ -153,9 +159,9 @@ class AddToLidarrButton extends ConsumerWidget {
                     EdgeInsets.symmetric(horizontal: 8),
                   ),
                 ),
-            child: const Tooltip(
-              message: 'Search again',
-              child: Icon(Icons.refresh, size: 16),
+            child: Tooltip(
+              message: S.of(context).searchAgain,
+              child: const Icon(Icons.refresh, size: 16),
             ),
           ),
         ),
@@ -172,18 +178,22 @@ class AddToLidarrButton extends ConsumerWidget {
       LidarrAlbumTarget(:final album) => album.title,
       LidarrArtistTarget(:final artist) => artist.name,
     };
+    final question = S
+        .of(context)
+        .askLidarrSearchAgain('\u0000')
+        .split('\u0000');
     final confirmed = await showAppDialog<bool>(
       context,
       builder: (context) => AlertDialog.adaptive(
         title: Text.rich(
           TextSpan(
-            text: 'Ask Lidarr to search for ',
+            text: question.first,
             children: [
               TextSpan(
                 text: '"$title"',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-              const TextSpan(text: ' again?'),
+              TextSpan(text: question.last),
             ],
           ),
           textAlign: TextAlign.center,
@@ -191,21 +201,22 @@ class AddToLidarrButton extends ConsumerWidget {
         actions: [
           AdaptiveDialogAction(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(S.of(context).cancel),
           ),
           AdaptiveDialogAction(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Search'),
+            child: Text(S.of(context).search),
           ),
         ],
       ),
     );
     if (confirmed != true || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = S.of(context);
     try {
       await ref.read(lidarrAdderProvider).searchAlbum(albumId);
       messenger.showSnackBar(
-        SnackBar(content: Text('Lidarr is searching for "$title"')),
+        SnackBar(content: Text(l10n.lidarrIsSearchingFor(title))),
       );
     } on Object catch (error) {
       messenger.showSnackBar(
@@ -213,7 +224,7 @@ class AddToLidarrButton extends ConsumerWidget {
           content: Text(
             error is LidarrException
                 ? error.message
-                : 'Lidarr request failed: $error',
+                : l10n.lidarrRequestFailed('$error'),
           ),
         ),
       );

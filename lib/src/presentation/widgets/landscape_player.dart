@@ -429,7 +429,7 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
         ref.read(landscapePlayerCollapsedProvider.notifier).state = true,
     color: _foreground,
     iconSize: 28,
-    tooltip: 'Close player',
+    tooltip: S.of(context).closePlayer,
     icon: const Icon(Icons.keyboard_arrow_down),
   );
 

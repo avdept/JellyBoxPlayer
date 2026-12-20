@@ -52,7 +52,7 @@ class PlaylistPickerSheet extends ConsumerWidget {
               const Spacer(),
               HoverIconButton(
                 icon: const Icon(Icons.close),
-                tooltip: 'Close',
+                tooltip: S.of(context).close,
                 iconSize: 24,
                 onPressed: () => Navigator.pop(context),
               ),

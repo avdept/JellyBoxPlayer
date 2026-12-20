@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
@@ -9,7 +10,7 @@ import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 enum SearchOverviewState { offline, searching, failed, nothing, results }
 
-const searchOfflineMessage = "You're offline, so search needs a connection.";
+String get searchOfflineMessage => S.current.offlineSearchNotice;
 
 typedef SoundMixCard = ({
   LibraryItem item,
@@ -92,7 +93,7 @@ SoundMixCard _soundMix(WidgetRef ref, List<LibraryItem> songs) {
   InstantMix? register() => ref.read(soundSearchProvider.notifier).mix();
 
   return (
-    item: seed.copyWith(name: '${seed.name} Mix'),
+    item: seed.copyWith(name: S.current.nameMix(seed.name)),
     songs: songs,
     open: (context) {
       final mix = register();

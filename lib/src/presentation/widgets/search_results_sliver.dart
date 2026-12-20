@@ -90,7 +90,7 @@ class SearchResultsSliver extends ConsumerWidget {
       child: SimilarArtistsRow(
         artists: artists,
         device: device,
-        title: "Artists you don't track",
+        title: S.current.artistsYouDontTrack,
         titleFontSize: 18,
         showPlaceholder: true,
       ),

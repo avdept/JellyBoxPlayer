@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 
-const queueNeedsConnectionMessage = 'This action needs a connection';
+String get queueNeedsConnectionMessage => S.current.thisActionNeedsAConnection;
 
 List<String> queueEntryIds(List<LibraryItem> songs) {
   final seen = <String, int>{};

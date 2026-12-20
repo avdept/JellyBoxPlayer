@@ -196,7 +196,7 @@ class _InfinitePlayDivider extends StatelessWidget {
                   Icon(Icons.all_inclusive, size: 14, color: color),
                   const SizedBox(width: 6),
                   Text(
-                    'Infinite playback',
+                    S.of(context).infinitePlayback,
                     style: TextStyle(
                       fontSize: 12,
                       color: color,

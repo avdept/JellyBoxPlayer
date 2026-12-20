@@ -225,7 +225,7 @@ class _BetaBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(4 * scale),
       ),
       child: Text(
-        'BETA',
+        S.of(context).betaBadge,
         textAlign: TextAlign.center,
         strutStyle: StrutStyle(
           fontSize: fontSize,
@@ -465,17 +465,17 @@ class _TargetTile extends StatelessWidget {
 }
 
 class _TileAction extends StatelessWidget {
-  const _TileAction.join({required this.onPressed})
+  _TileAction.join({required this.onPressed})
     : icon = Icons.add_circle_outline_rounded,
-      tooltip = 'Join group';
+      tooltip = S.current.joinGroup;
 
-  const _TileAction.leave({required this.onPressed})
+  _TileAction.leave({required this.onPressed})
     : icon = Icons.remove_circle_outline_rounded,
-      tooltip = 'Leave group';
+      tooltip = S.current.leaveGroup;
 
-  const _TileAction.forget({required this.onPressed})
+  _TileAction.forget({required this.onPressed})
     : icon = Icons.delete_outline_rounded,
-      tooltip = 'Remove device';
+      tooltip = S.current.removeDevice;
 
   final IconData icon;
   final String tooltip;

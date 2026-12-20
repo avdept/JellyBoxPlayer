@@ -43,14 +43,12 @@ class LoginPage extends ConsumerStatefulWidget {
 
 class LoginPageState extends ConsumerState<LoginPage> {
   static String get continueLabel => S.current.continueLabel;
-  static const changeServerLabel = 'Change server';
-  static const getCodeLabel = 'Get a code';
-  static const serverAddressRequiredError = 'Enter your server address';
-  static const serverNotFoundError =
-      'No Jellyfin, Emby or Subsonic server answered at this address.';
-  static const quickConnectHint =
-      'You will get a code to approve in an app where you are already '
-      'signed in to this server.';
+  static String get changeServerLabel => S.current.changeServer;
+  static String get getCodeLabel => S.current.getACode;
+  static String get serverAddressRequiredError =>
+      S.current.enterYourServerAddress;
+  static String get serverNotFoundError => S.current.noServerAnsweredAtAddress;
+  static String get quickConnectHint => S.current.quickConnectCodeHint;
 
   String? error;
   final _serverUrlInputController = TextEditingController();
@@ -456,7 +454,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
         serverUri == null ||
         serverUri.host.isEmpty ||
         apiKey.isEmpty) {
-      setState(() => error = 'Server URL and API key are required');
+      setState(() => error = S.current.serverUrlAndApiKeyRequired);
       return;
     }
     setState(() {
@@ -587,7 +585,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
                         ?_savedServers(),
                         const SizedBox(height: 40),
                         ColorThemePicker(
-                          label: 'Pick your colors',
+                          label: S.of(context).pickYourColors,
                           centered: true,
                           scrollable: DeviceType.fromScreenSize(
                             MediaQuery.sizeOf(context),
@@ -776,7 +774,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
   );
 
   Widget _apiKeyField() => LabeledTextField(
-    label: 'API key',
+    label: S.of(context).apiKey,
     controller: _apiKeyInputController,
     obscureText: true,
     keyboardType: TextInputType.visiblePassword,

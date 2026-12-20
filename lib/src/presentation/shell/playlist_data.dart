@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/collection_source_provider.dart';
 import 'package:jplayer/src/domain/providers/library_actions_provider.dart';
@@ -180,7 +181,7 @@ mixin PlaylistData<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       });
     } on Object {
       if (!mounted) return;
-      if (force) notify("Couldn't refresh. Showing the last result.");
+      if (force) notify(S.current.couldNotRefreshShowingLastResult);
       if (songs.isEmpty) await _loadDownloadedSongs();
     } finally {
       if (mounted) {
@@ -220,10 +221,10 @@ mixin PlaylistData<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           ? await playback.playPlaylist(playlist)
           : await playback.playSongs(playlist, order.apply(songs));
       if (result == SetPlaybackResult.empty) {
-        notify('Nothing to play in "${playlist.name}"');
+        notify(S.current.nothingToPlayIn(playlist.name));
       }
     } on Object catch (_) {
-      notify('Could not start playing "${playlist.name}"');
+      notify(S.current.couldNotStartPlaying(playlist.name));
     }
   }
 
@@ -247,13 +248,13 @@ mixin PlaylistData<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   Future<void> onRemoveFromPlaylist(LibraryItem song) async {
     final entryId = song.playlistItemId;
     if (entryId == null) {
-      notify('Uff! Something went wrong...');
+      notify(S.current.somethingWentWrong);
       return;
     }
     await ref
         .read(libraryActionsProvider)
         .removeFromPlaylist(playlist.id, entryId);
     unawaited(loadSongs());
-    notify('Successfully removed item from playlist');
+    notify(S.current.removedFromPlaylist);
   }
 }

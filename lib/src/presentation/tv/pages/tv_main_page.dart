@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/platform/tv_home_channel.dart';
@@ -224,19 +225,19 @@ class _TvMainPageState extends ConsumerState<TvMainPage> {
                 if (ref.watch(settingProvider(AppSetting.multiUser)))
                   TvRailItem(
                     avatar: const ActiveProfileAvatar(size: 32),
-                    label: 'Switch profile',
+                    label: S.of(context).switchProfile,
                     onSelect: () => context.go(Routes.profiles.path),
                   ),
                 TvRailItem(
                   icon: Icons.home_outlined,
-                  label: 'Home',
+                  label: S.of(context).home,
                   selected: widget.shell.currentIndex == 0,
                   focusNode: _homeNode,
                   onSelect: _goHome,
                 ),
                 TvRailItem(
                   icon: Icons.grid_view_rounded,
-                  label: 'Browse',
+                  label: S.of(context).browse,
                   selected: widget.shell.currentIndex == _browseBranch,
                   onSelect: () => widget.shell.goBranch(
                     _browseBranch,
@@ -245,20 +246,20 @@ class _TvMainPageState extends ConsumerState<TvMainPage> {
                 ),
                 TvRailItem(
                   icon: JPlayer.play_circle_outlined,
-                  label: 'Now playing',
+                  label: S.of(context).nowPlaying,
                   onSelect: () => context.open(const NowPlayingDestination()),
                 ),
               ],
               footer: [
                 TvRailItem(
                   icon: Icons.settings_outlined,
-                  label: 'Settings',
+                  label: S.of(context).settings,
                   selected: widget.shell.currentIndex == _settingsBranch,
                   onSelect: () => widget.shell.goBranch(_settingsBranch),
                 ),
                 TvRailItem(
                   icon: JPlayer.log_out,
-                  label: 'Sign out',
+                  label: S.of(context).signOut,
                   focusNode: _signOutNode,
                   onSelect: () =>
                       unawaited(ref.read(authProvider.notifier).logout()),
@@ -305,19 +306,23 @@ class _OfflineScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ColoredBox(
+    return ColoredBox(
       color: TvTokens.pageBackground,
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, size: 56, color: Colors.white54),
-            SizedBox(height: 20),
-            Text("You're offline", style: TvTokens.title),
-            SizedBox(height: 8),
+            const Icon(
+              Icons.cloud_off_rounded,
+              size: 56,
+              color: Colors.white54,
+            ),
+            const SizedBox(height: 20),
+            Text(S.of(context).youreOffline, style: TvTokens.title),
+            const SizedBox(height: 8),
             Text(
-              'JellyBox will reconnect when your server is reachable.',
-              style: TextStyle(fontSize: 15, color: Colors.white70),
+              S.of(context).jellyboxWillReconnect,
+              style: const TextStyle(fontSize: 15, color: Colors.white70),
             ),
           ],
         ),

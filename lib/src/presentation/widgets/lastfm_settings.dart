@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/lastfm_account_provider.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/lastfm_connect_form.dart';
@@ -35,7 +36,7 @@ class LastFmSettings extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(left: 12),
             child: Text(
-              'Connected as ${account.userName}',
+              S.of(context).connectedAs('${account.userName}'),
               style: TextStyle(color: muted),
             ),
           ),
@@ -45,7 +46,7 @@ class LastFmSettings extends ConsumerWidget {
               ref.read(lastFmAccountProvider.notifier).disconnect(),
             ),
             style: _buttonStyle,
-            child: const Text('Disconnect'),
+            child: Text(S.of(context).disconnect),
           ),
         ],
       ),
@@ -74,7 +75,7 @@ class LastFmSettings extends ConsumerWidget {
                 : () => _openConnectForm(context),
             style: _buttonStyle,
             icon: const Icon(Icons.link),
-            label: const Text('Connect Last.fm'),
+            label: Text(S.of(context).connectService('Last.fm')),
           ),
         ],
       ),

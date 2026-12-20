@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/constants.dart';
 import 'package:jplayer/src/core/companion/companion_client.dart';
 import 'package:jplayer/src/core/companion/companion_files.dart';
@@ -48,7 +49,7 @@ Future<bool> queuePathsForCompanion(WidgetRef ref, List<String> paths) async {
   if (items.isEmpty) return false;
   final title = paths.length == 1
       ? p.basename(paths.single)
-      : '${paths.length} items';
+      : S.current.itemsCount(paths.length);
   unawaited(
     ref.read(companionImportProvider.notifier).send(items, title: title),
   );
@@ -83,7 +84,7 @@ Future<void> pickAndSendToCompanion(BuildContext context, WidgetRef ref) async {
   if (items.isEmpty) return;
   final title = items.length == 1
       ? items.single.relativePath
-      : '${items.length} files';
+      : S.current.filesCount(items.length);
   unawaited(
     ref.read(companionImportProvider.notifier).send(items, title: title),
   );
@@ -116,11 +117,11 @@ class CompanionImportPanel extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const ModalFormHeader('Import'),
+          ModalFormHeader(S.of(context).import),
           const SizedBox(height: 8),
           if (!companion.isPaired)
             Text(
-              'Pair with the companion in Settings > Integrations first.',
+              S.of(context).pairCompanionFirst,
               style: TextStyle(color: muted),
             )
           else if (companionUsesDrop && !state.active) ...[
@@ -135,21 +136,24 @@ class CompanionImportPanel extends ConsumerWidget {
                         unawaited(pickAndSendToCompanion(context, ref)),
                     style: CompanionSettings.buttonStyle,
                     icon: const Icon(Icons.upload_file),
-                    label: const Text('Add files'),
+                    label: Text(S.of(context).addFiles),
                   ),
                   TextButton.icon(
                     onPressed: () =>
                         unawaited(pickFolderAndSendToCompanion(context, ref)),
                     style: CompanionSettings.buttonStyle,
                     icon: const Icon(Icons.drive_folder_upload_outlined),
-                    label: const Text('Add folder'),
+                    label: Text(S.of(context).addFolder),
                   ),
                 ],
               ),
           ] else if (state.batches.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text('Nothing sent yet.', style: TextStyle(color: muted)),
+              child: Text(
+                S.of(context).nothingSentYet,
+                style: TextStyle(color: muted),
+              ),
             ),
           for (final batch in state.batches) _BatchView(batch: batch),
           if (companion.isPaired && !companionUsesDrop) ...[
@@ -161,7 +165,7 @@ class CompanionImportPanel extends ConsumerWidget {
                     unawaited(pickAndSendToCompanion(context, ref)),
                 style: CompanionSettings.buttonStyle,
                 icon: const Icon(Icons.upload_file),
-                label: const Text('Send files…'),
+                label: Text(S.of(context).sendFiles),
               ),
             ),
           ],
@@ -202,7 +206,7 @@ class _DropZone extends ConsumerWidget {
                 children: [
                   Icon(Icons.file_upload_outlined, size: 36, color: color),
                   Text(
-                    'Drag & drop your files and folders',
+                    S.of(context).dragAndDropFilesAndFolders,
                     style: TextStyle(
                       color: active
                           ? theme.colorScheme.primary
@@ -288,12 +292,12 @@ class _BatchView extends ConsumerWidget {
                 TextButton(
                   onPressed: () => notifier.cancel(batch.id),
                   style: CompanionSettings.buttonStyle,
-                  child: const Text('Cancel'),
+                  child: Text(S.of(context).cancel),
                 )
               else if (canDismiss)
                 IconButton(
                   onPressed: () => unawaited(notifier.dismiss(batch)),
-                  tooltip: 'Remove',
+                  tooltip: S.of(context).remove,
                   visualDensity: VisualDensity.compact,
                   icon: const Icon(Icons.delete_outline, size: 18),
                 ),
@@ -306,18 +310,21 @@ class _BatchView extends ConsumerWidget {
               children: [
                 LinearProgressIndicator(value: batch.progress),
                 Text(
-                  'Uploading ${_size(batch.sentBytes)} of ${_size(batch.totalBytes)}',
+                  S.of(context).uploadingProgress(
+                    _size(batch.sentBytes),
+                    _size(batch.totalBytes),
+                  ),
                   style: TextStyle(fontSize: 13, color: muted),
                 ),
               ],
             ),
             UploadBatchStatus.starting => const LinearProgressIndicator(),
             UploadBatchStatus.failed => Text(
-              batch.error ?? 'Upload failed.',
+              batch.error ?? S.of(context).uploadFailed,
               style: error,
             ),
             UploadBatchStatus.cancelled => Text(
-              'Cancelled',
+              S.of(context).cancelled,
               style: TextStyle(color: muted),
             ),
             UploadBatchStatus.started => Column(
@@ -355,7 +362,7 @@ class _JobView extends StatelessWidget {
         spacing: 4,
         children: [
           const LinearProgressIndicator(),
-          Text('Reading the files…', style: muted),
+          Text(S.of(context).readingTheFiles, style: muted),
         ],
       );
     }
@@ -370,13 +377,11 @@ class _JobView extends StatelessWidget {
       spacing: 8,
       children: [
         if (job.albums.isEmpty)
-          Text('No albums found in these files.', style: muted),
+          Text(S.of(context).noAlbumsFoundInFiles, style: muted),
         for (final album in job.albums) _AlbumCard(jobId: job.id, album: album),
         if (job.ignored.isNotEmpty)
           Text(
-            job.ignored.length == 1
-                ? '1 file was not used.'
-                : '${job.ignored.length} files were not used.',
+            S.of(context).filesNotUsed(job.ignored.length),
             style: muted,
           ),
       ],
@@ -408,8 +413,7 @@ class _AlbumCard extends ConsumerWidget {
     final details = [
       if (album.artist.isNotEmpty) album.artist,
       if (album.year.isNotEmpty) album.year,
-      if (album.trackCount == 1) '1 track',
-      if (album.trackCount > 1) '${album.trackCount} tracks',
+      if (album.trackCount > 0) S.of(context).tracksCount(album.trackCount),
     ].join(' · ');
 
     return DecoratedBox(
@@ -447,7 +451,9 @@ class _AlbumCard extends ConsumerWidget {
                     spacing: 2,
                     children: [
                       Text(
-                        album.title.isEmpty ? 'Unknown album' : album.title,
+                        album.title.isEmpty
+                            ? S.of(context).unknownAlbum
+                            : album.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w600),
@@ -479,16 +485,19 @@ class _AlbumCard extends ConsumerWidget {
                     size: 16,
                     color: theme.colorScheme.primary,
                   ),
-                  const Text('Added to your library'),
+                  Text(S.of(context).addedToYourLibrary),
                 ],
               )
             else if (album.state == CompanionAlbumState.skipped)
-              Text('Skipped', style: muted),
+              Text(S.of(context).skipped, style: muted),
             if (album.error.isNotEmpty) Text(album.error, style: errorStyle),
             if (album.fix.isNotEmpty) Text(album.fix, style: muted),
             if (actionError != null) Text(actionError, style: errorStyle),
             if (album.isDuplicate)
-              Text('This album is already in your library.', style: muted),
+              Text(
+                S.of(context).albumAlreadyInLibrary,
+                style: muted,
+              ),
             if (album.canAdd || album.canSkip)
               Wrap(
                 spacing: 6,
@@ -505,7 +514,7 @@ class _AlbumCard extends ConsumerWidget {
                         context,
                         primary: true,
                       ),
-                      child: const Text('Replace'),
+                      child: Text(S.of(context).replace),
                     ),
                     TextButton(
                       onPressed: busy
@@ -514,7 +523,7 @@ class _AlbumCard extends ConsumerWidget {
                               notifier.add(jobId, album, duplicate: 'another'),
                             ),
                       style: ModalFormActions.buttonStyle(context),
-                      child: const Text('Add another copy'),
+                      child: Text(S.of(context).addAnotherCopy),
                     ),
                   ] else if (album.canAdd)
                     TextButton(
@@ -527,8 +536,8 @@ class _AlbumCard extends ConsumerWidget {
                       ),
                       child: Text(
                         album.state == CompanionAlbumState.failed
-                            ? 'Try again'
-                            : 'Add',
+                            ? S.of(context).tryAgain
+                            : S.of(context).add,
                       ),
                     ),
                   if (album.canSkip)
@@ -537,7 +546,7 @@ class _AlbumCard extends ConsumerWidget {
                           ? null
                           : () => unawaited(notifier.skip(jobId, album)),
                       style: ModalFormActions.buttonStyle(context),
-                      child: const Text('Skip'),
+                      child: Text(S.of(context).skip),
                     ),
                 ],
               ),
@@ -559,18 +568,17 @@ class _CoverPlaceholder extends StatelessWidget {
 }
 
 String _matchLabel(CompanionMatch match) => switch (match) {
-  CompanionMatch.exact => 'Found on MusicBrainz',
-  CompanionMatch.check =>
-    'Possible MusicBrainz match, check it on the companion page',
-  CompanionMatch.pending => 'Looking it up on MusicBrainz…',
+  CompanionMatch.exact => S.current.foundOnMusicBrainz,
+  CompanionMatch.check => S.current.possibleMusicBrainzMatch,
+  CompanionMatch.pending => S.current.lookingItUpOnMusicBrainz,
   CompanionMatch.none ||
-  CompanionMatch.error => 'Not found on MusicBrainz, tags from the files',
+  CompanionMatch.error => S.current.notFoundOnMusicBrainz,
 };
 
 String _stateLabel(String state) => switch (state) {
-  CompanionAlbumState.queued => 'Waiting…',
-  CompanionAlbumState.processing => 'Converting…',
-  CompanionAlbumState.placing => 'Copying into your library…',
+  CompanionAlbumState.queued => S.current.waiting,
+  CompanionAlbumState.processing => S.current.converting,
+  CompanionAlbumState.placing => S.current.copyingIntoLibrary,
   _ => '',
 };
 

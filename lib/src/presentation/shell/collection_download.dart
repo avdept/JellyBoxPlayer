@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/download_activity_provider.dart';
 import 'package:jplayer/src/domain/providers/download_badge_provider.dart';
@@ -55,10 +56,10 @@ class _CollectionDownloadState extends ConsumerState<CollectionDownload> {
     final busy = _preparing || badge == DownloadBadge.downloading;
     return widget.builder(context, (
       label: busy
-          ? 'stop download'
+          ? S.of(context).stopDownload
           : badge == null
-          ? 'download'
-          : 'remove download',
+          ? S.of(context).download
+          : S.of(context).removeDownload,
       onPressed: busy
           ? (_preparing ? null : _delete)
           : (badge == null ? _download : _remove),
@@ -79,14 +80,14 @@ class _CollectionDownloadState extends ConsumerState<CollectionDownload> {
     } on Object {
       if (mounted) {
         setState(() => _preparing = false);
-        say('Not available offline');
+        say(S.current.notAvailableOffline);
       }
       return;
     }
     if (list.isEmpty) {
       if (mounted) {
         setState(() => _preparing = false);
-        say('Nothing to download');
+        say(S.current.nothingToDownload);
       }
       return;
     }
@@ -103,7 +104,13 @@ class _CollectionDownloadState extends ConsumerState<CollectionDownload> {
     final confirmed = await widget.confirmRemove(context, item);
     if (confirmed != true || !mounted) return;
     await _delete();
-    if (mounted) say('Successfully deleted ${_isAlbum ? 'album' : 'playlist'}');
+    if (mounted) {
+      say(
+        _isAlbum
+            ? S.current.successfullyDeletedAlbum
+            : S.current.successfullyDeletedPlaylist,
+      );
+    }
   }
 
   Future<void> _delete() {

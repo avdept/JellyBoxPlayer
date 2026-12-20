@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/lastfm/lastfm_client.dart';
 import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
@@ -106,7 +107,7 @@ class LastFmAccountNotifier extends StateNotifier<LastFmAccount> {
       apiSecret: apiSecret.trim(),
     );
     if (credentials.apiKey.isEmpty || credentials.apiSecret.isEmpty) {
-      _fail('Enter your Last.fm API key and shared secret');
+      _fail(S.current.enterLastFmKeyAndSecret);
       return null;
     }
     final attempt = ++_attempt;
@@ -127,21 +128,21 @@ class LastFmAccountNotifier extends StateNotifier<LastFmAccount> {
       if (attempt != _attempt) return null;
       _fail(
         error.badCredentials
-            ? 'Last.fm did not accept this API key and secret'
-            : 'Last.fm refused the request: ${error.message}',
+            ? S.current.lastFmRejectedKeyAndSecret
+            : S.current.lastFmRefusedRequest(error.message),
         credentials: credentials,
       );
       return null;
     } on ScrobbleException catch (error) {
       if (attempt != _attempt) return null;
       _fail(
-        'Could not reach Last.fm: ${error.message}',
+        S.current.couldNotReachService('Last.fm', error.message),
         credentials: credentials,
       );
       return null;
     } on Object catch (error) {
       if (attempt != _attempt) return null;
-      _fail('Connecting failed: $error', credentials: credentials);
+      _fail(S.current.connectingFailed('$error'), credentials: credentials);
       return null;
     }
   }
@@ -150,7 +151,7 @@ class LastFmAccountNotifier extends StateNotifier<LastFmAccount> {
     final token = state.token;
     final credentials = state.credentials;
     if (!state.isAuthorizing || token == null || credentials == null) {
-      _fail('Open Last.fm first to allow access', credentials: credentials);
+      _fail(S.current.openLastFmFirst, credentials: credentials);
       return false;
     }
     final attempt = ++_attempt;
@@ -186,15 +187,14 @@ class LastFmAccountNotifier extends StateNotifier<LastFmAccount> {
           status: LastFmStatus.authorizing,
           credentials: credentials,
           token: token,
-          error:
-              'Last.fm has not allowed access yet. Finish in your browser, then press Done again.',
+          error: S.current.lastFmNotAllowedYet,
         );
         return false;
       }
       _fail(
         error.isUnauthorized
-            ? 'The Last.fm authorization expired. Start again.'
-            : 'Last.fm refused the connection: ${error.message}',
+            ? S.current.lastFmAuthorizationExpired
+            : S.current.lastFmRefusedConnection(error.message),
         credentials: credentials,
       );
       return false;
@@ -204,12 +204,12 @@ class LastFmAccountNotifier extends StateNotifier<LastFmAccount> {
         status: LastFmStatus.authorizing,
         credentials: credentials,
         token: token,
-        error: 'Could not reach Last.fm: ${error.message}',
+        error: S.current.couldNotReachService('Last.fm', error.message),
       );
       return false;
     } on Object catch (error) {
       if (attempt != _attempt) return false;
-      _fail('Connecting failed: $error', credentials: credentials);
+      _fail(S.current.connectingFailed('$error'), credentials: credentials);
       return false;
     }
   }
@@ -234,7 +234,7 @@ class LastFmAccountNotifier extends StateNotifier<LastFmAccount> {
       credentials: state.credentials,
       userName: state.userName,
       sessionKey: state.sessionKey,
-      error: 'Last.fm rejected the saved session. Connect again.',
+      error: S.current.lastFmRejectedSession,
     );
   }
 

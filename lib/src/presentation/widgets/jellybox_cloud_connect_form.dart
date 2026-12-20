@@ -173,7 +173,7 @@ class _JellyboxCloudConnectFormState
                 onPressed: _submitting
                     ? null
                     : () => unawaited(_continueAs(link)),
-                child: Text('Continue as ${link.account.email}'),
+                child: Text(S.of(context).continueAs(link.account.email)),
               ),
               const SizedBox(height: 8),
             ],

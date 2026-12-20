@@ -41,11 +41,7 @@ class JellyboxCloudSettings extends ConsumerWidget {
       ref.read(cloudProvider.notifier).track(const {'k': 'resync'}),
     );
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Syncing everything again. This can take a minute.',
-        ),
-      ),
+      SnackBar(content: Text(S.of(context).syncingEverythingAgain)),
     );
   }
 
@@ -76,28 +72,26 @@ class JellyboxCloudSettings extends ConsumerWidget {
             ),
             style: _buttonStyle,
             icon: const Icon(Icons.tv_outlined),
-            label: const Text('Link a TV'),
+            label: Text(S.of(context).linkATv),
           ),
         if (account != null)
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.linkSync,
-            label:
-                'Sync listening history, resume points, pins and '
-                'browsing settings with my other devices',
+            label: S.of(context).linkSyncSetting,
           ),
         if (account != null && ref.watch(settingProvider(AppSetting.linkSync)))
           TextButton.icon(
             onPressed: () => _resync(context, ref),
             style: _buttonStyle,
             icon: const Icon(Icons.sync),
-            label: const Text('Sync everything again'),
+            label: Text(S.of(context).syncEverythingAgain),
           ),
         const _ServerConnectionRow(),
         TextButton.icon(
           onPressed: () => unawaited(LinkPrivacySheet.show(context)),
           style: _buttonStyle,
           icon: const Icon(Icons.privacy_tip_outlined),
-          label: const Text('What Link sees'),
+          label: Text(S.of(context).whatLinkSees),
         ),
       ],
     );

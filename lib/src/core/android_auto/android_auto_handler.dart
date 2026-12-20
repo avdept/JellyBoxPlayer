@@ -31,7 +31,7 @@ class AndroidAutoHandler implements AudioBrowseDelegate {
   static const favouriteAction = 'jellybox.favourite';
   static const instantMixAction = 'jellybox.instant_mix';
 
-  static const String queueTitle = 'Up next';
+  static String get queueTitle => S.current.upNext;
 
   static const _styleSupported = 'android.media.browse.CONTENT_STYLE_SUPPORTED';
   static const _searchSupported = 'android.media.browse.SEARCH_SUPPORTED';
@@ -256,7 +256,7 @@ class AndroidAutoHandler implements AudioBrowseDelegate {
       if (song != null && !song.isRadioStream && !_offline)
         MediaControl.custom(
           androidIcon: 'drawable/ic_auto_instant_mix',
-          label: 'Instant mix',
+          label: S.current.instantMix,
           name: instantMixAction,
         ),
     ];

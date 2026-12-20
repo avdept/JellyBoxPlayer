@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
@@ -64,19 +64,9 @@ String downloadsCounterLabel(
   int playlistCount,
   int songCount,
 ) => [
-  Intl.plural(
-    albumCount,
-    one: '$albumCount album',
-    other: '$albumCount albums',
-  ),
-  if (playlistCount > 0)
-    Intl.plural(
-      playlistCount,
-      one: '$playlistCount playlist',
-      other: '$playlistCount playlists',
-    ),
-  if (songCount > 0)
-    Intl.plural(songCount, one: '$songCount song', other: '$songCount songs'),
+  S.current.albumsCount(albumCount),
+  if (playlistCount > 0) S.current.playlistsCount(playlistCount),
+  if (songCount > 0) S.current.songsCount(songCount),
 ].join(' • ');
 
 Destination downloadedPlaylistDestination(LibraryItem item) =>
@@ -104,10 +94,10 @@ Future<void> playDownloaded(
         ? playback.playPlaylist(item)
         : playback.playAlbum(item));
     if (result == SetPlaybackResult.empty) {
-      notify('Nothing to play in "${item.name}"');
+      notify(S.current.nothingToPlayIn(item.name));
     }
   } on Object catch (_) {
-    notify('Could not start playing "${item.name}"');
+    notify(S.current.couldNotStartPlaying(item.name));
   }
 }
 

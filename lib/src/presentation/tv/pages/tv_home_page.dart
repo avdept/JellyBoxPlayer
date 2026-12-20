@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/platform/tv_home_channel.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
@@ -146,8 +147,8 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
       onLongSelect: _onLongSelect(section),
       onRetry: section.onRetry,
       emptyLabel: section.id == HomeSectionId.favourites
-          ? 'Like albums and playlists to see them here'
-          : 'Nothing here yet',
+          ? S.of(context).tvFavouritesEmpty
+          : S.of(context).nothingHereYetShort,
     );
   }
 
@@ -202,14 +203,12 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
             ),
           ),
           if (isOffline)
-            const Padding(
-              padding: EdgeInsets.symmetric(
+            Padding(
+              padding: const EdgeInsets.symmetric(
                 horizontal: TvTokens.pagePaddingH,
               ),
               child: OfflineNotice(
-                message:
-                    "You're offline. Your library will be back "
-                    'once the server is reachable.',
+                message: S.of(context).offlineLibraryNotice,
               ),
             )
           else
