@@ -111,12 +111,9 @@ class _TvPlaylistPageState extends ConsumerState<TvPlaylistPage> {
     }
   }
 
-  Future<void> _shuffleAll() async {
-    if (_songs.isEmpty) return;
-    final playback = ref.read(playbackProvider.notifier);
-    await playback.setShuffle(enabled: true);
-    await playback.play(_songs.first, _songs, playlist, sourceId: playlist.id);
-  }
+  Future<void> _shuffleAll() => ref
+      .read(setPlaybackProvider.notifier)
+      .shufflePlay(playlist, () async => _songs);
 
   Future<void> _playSong(LibraryItem song) async {
     await ref
