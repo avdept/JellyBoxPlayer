@@ -660,6 +660,9 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         final albumRatingSort = ref.watch(
           serverCapabilitiesProvider.select((c) => c.albumRatingSort),
         );
+        final albumPlayedSort = ref.watch(
+          serverCapabilitiesProvider.select((c) => c.albumPlayedSort),
+        );
         final artistRatingSort = ref.watch(
           serverCapabilitiesProvider.select((c) => c.artistRatingSort),
         );
@@ -671,6 +674,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
           entries: [
             for (final value in view.sortOptions(
               albumRatingSort: albumRatingSort,
+              albumPlayedSort: albumPlayedSort,
               artistRatingSort: artistRatingSort,
             ))
               AppDropdownEntry(

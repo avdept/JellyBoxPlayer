@@ -637,6 +637,10 @@ void main() {
         ArtistScope.allArtists,
       });
     });
+
+    test('- does not offer a recently played album sort', () {
+      expect(scopedClient.capabilities.albumPlayedSort, isFalse);
+    });
   });
 
   group('getInstantMix', () {

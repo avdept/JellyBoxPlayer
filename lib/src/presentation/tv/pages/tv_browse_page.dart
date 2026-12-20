@@ -111,6 +111,7 @@ class _TvBrowsePageState extends ConsumerState<TvBrowsePage> {
     final capabilities = ref.read(serverCapabilitiesProvider);
     return view.sortOptions(
       albumRatingSort: capabilities.albumRatingSort,
+      albumPlayedSort: capabilities.albumPlayedSort,
       artistRatingSort: capabilities.artistRatingSort,
     );
   }
