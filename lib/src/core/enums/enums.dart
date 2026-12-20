@@ -22,6 +22,7 @@ export 'playback_status.dart';
 export 'player_time_display.dart';
 export 'start_page.dart';
 export 'stream_quality.dart';
+export 'transcode_codec.dart';
 export 'studio_background.dart';
 export 'studio_lyrics_placement.dart';
 export 'tv_mode_preference.dart';

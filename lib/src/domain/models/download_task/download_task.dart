@@ -23,6 +23,8 @@ class DownloadTask {
 
   AudioSourceInfo? delivered;
 
+  bool rewrapsOpusToCaf = false;
+
   bool get isDownloadingNow => const {
     DownloadStatus.downloading,
     DownloadStatus.paused,

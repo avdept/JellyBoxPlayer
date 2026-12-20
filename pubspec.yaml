@@ -98,6 +98,7 @@ dependencies:
   tray_manager: ^0.5.3
   desktop_drop: ^0.8.4
   file_picker: ^13.6.3
+  ogg_caf_converter: ^0.4.1
 
 dev_dependencies:
   flutter_test:

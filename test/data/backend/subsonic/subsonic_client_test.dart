@@ -116,20 +116,41 @@ void main() {
       expect(source.delivered?.bitRate, 320000);
     });
 
-    test('- asks for the codec of the preference when one is set', () async {
+    test('- asks for Opus when the preference picks it', () async {
       final source = await client.resolveStreamSource(
         song(),
         playSessionId: 'session-1',
-        target: StreamTargetProfile.localPlayer(isAndroid: false)
-            .withPreference(
+        target: StreamTargetProfile.localPlayer(isAndroid: true).withPreference(
+          const StreamPreference(
+            maxBitRate: 128,
+            codec: TranscodeTarget.opus,
+          ),
+        ),
+      );
+
+      expect(source.uri.queryParameters['format'], 'opus');
+      expect(source.uri.queryParameters['maxBitRate'], '128');
+      expect(source.outputContainer, 'opus');
+      expect(source.delivered?.sampleRate, 48000);
+    });
+
+    test('- falls back to mp3 when Opus is preferred on Apple', () async {
+      final source = await client.resolveStreamSource(
+        song(),
+        playSessionId: 'session-1',
+        target:
+            StreamTargetProfile.localPlayer(
+              isAndroid: false,
+              isDarwin: true,
+            ).withPreference(
               const StreamPreference(
                 maxBitRate: 128,
-                codec: TranscodeTarget.aac,
+                codec: TranscodeTarget.opus,
               ),
             ),
       );
 
-      expect(source.uri.queryParameters['format'], 'aac');
+      expect(source.uri.queryParameters['format'], 'mp3');
     });
 
     test(

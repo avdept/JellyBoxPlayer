@@ -9,6 +9,7 @@ const _containerMimeTypes = <String, String>{
   'ogg': 'audio/ogg',
   'oga': 'audio/ogg',
   'opus': 'audio/opus',
+  'caf': 'audio/x-caf',
   'wma': 'audio/x-ms-wma',
   'm3u8': 'application/vnd.apple.mpegurl',
 };
