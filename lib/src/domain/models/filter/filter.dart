@@ -12,8 +12,6 @@ abstract class Filter with _$Filter {
 }
 
 extension FilterSelect on Filter {
-  // The server's recently played list only comes newest first, so picking
-  // Recently Played again can't reverse it.
   Filter select(EntityFilter next) =>
       next == orderBy &&
           next != EntityFilter.rating &&
