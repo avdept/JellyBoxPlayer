@@ -12,6 +12,7 @@ class GeneralSettings extends ConsumerWidget {
   static const Map<String, String> _languageEndonyms = {
     'de': 'Deutsch',
     'en': 'English',
+    'fr': 'Français',
   };
 
   static Map<String, String> _languageLabels(BuildContext context) => {
