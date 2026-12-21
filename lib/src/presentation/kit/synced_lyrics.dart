@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
@@ -33,7 +34,11 @@ class SyncedLyrics extends ConsumerWidget {
     final song = ref.watch(barSongProvider);
 
     if (song == null) {
-      return _Message('No lyrics for this track', color: color, style: style);
+      return _Message(
+        S.of(context).noLyricsForThisTrack,
+        color: color,
+        style: style,
+      );
     }
 
     return _LyricsBody(
@@ -203,7 +208,7 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     return lyrics.when(
       loading: () => widget.loading,
       error: (_, _) => _Message(
-        "Couldn't load lyrics",
+        S.of(context).couldNotLoadLyrics,
         color: widget.color,
         style: widget.style,
       ),
@@ -211,7 +216,7 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
         final lines = lyrics?.lines ?? const <LyricLine>[];
         if (lines.isEmpty) {
           return _Message(
-            'No lyrics for this track',
+            S.of(context).noLyricsForThisTrack,
             color: widget.color,
             style: widget.style,
           );

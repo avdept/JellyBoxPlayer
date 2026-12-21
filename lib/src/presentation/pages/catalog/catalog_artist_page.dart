@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
@@ -20,11 +21,11 @@ class CatalogArtistPage extends ConsumerStatefulWidget {
 }
 
 class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
-  static const Map<CatalogReleaseType, String> _sectionLabels = {
-    CatalogReleaseType.album: 'Albums',
-    CatalogReleaseType.ep: 'EPs',
-    CatalogReleaseType.single: 'Singles',
-    CatalogReleaseType.compilation: 'Compilations',
+  static Map<CatalogReleaseType, String> get _sectionLabels => {
+    CatalogReleaseType.album: S.current.albums,
+    CatalogReleaseType.ep: S.current.eps,
+    CatalogReleaseType.single: S.current.singles,
+    CatalogReleaseType.compilation: S.current.compilations,
   };
 
   final _scrollController = ScrollController();
@@ -124,7 +125,7 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
                   0,
                 ),
                 child: Text(
-                  'Could not load albums.',
+                  S.of(context).couldNotLoadAlbums,
                   style: TextStyle(
                     color: _theme.colorScheme.onPrimary.withValues(alpha: 0.7),
                   ),
@@ -188,8 +189,9 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
         const SizedBox(height: 12),
         Text(
           [
-            if (_artist.fans > 0) '${_formatFans(_artist.fans)} fans',
-            'Not in your library',
+            if (_artist.fans > 0)
+              S.of(context).fansCount(_formatFans(_artist.fans)),
+            S.of(context).notInYourLibrary,
           ].join(' · '),
           style: TextStyle(fontSize: _device.isMobile ? 14 : 16, color: faded),
         ),

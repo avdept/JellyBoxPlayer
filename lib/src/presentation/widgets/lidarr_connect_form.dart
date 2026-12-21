@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
@@ -75,11 +76,11 @@ class _LidarrConnectFormState extends ConsumerState<LidarrConnectForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!widget.embedded) ...[
-            const ModalFormHeader('Connect Lidarr'),
+            ModalFormHeader(S.of(context).connectService('Lidarr')),
             const SizedBox(height: 8),
           ],
           Text(
-            'The API key is under Settings > General in Lidarr.',
+            S.of(context).lidarrApiKeyNote,
             style: TextStyle(
               fontSize: 14,
               color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
@@ -88,7 +89,7 @@ class _LidarrConnectFormState extends ConsumerState<LidarrConnectForm> {
           const SizedBox(height: 16),
           LabeledTextField(
             controller: _urlController,
-            label: 'Server address',
+            label: S.of(context).serverAddress,
             placeholder: 'http://lidarr.home:8686',
             keyboardType: TextInputType.url,
             textInputAction: TextInputAction.next,
@@ -97,8 +98,8 @@ class _LidarrConnectFormState extends ConsumerState<LidarrConnectForm> {
           const SizedBox(height: 12),
           LabeledTextField(
             controller: _apiKeyController,
-            label: 'API key',
-            placeholder: 'API key',
+            label: S.of(context).apiKey,
+            placeholder: S.of(context).apiKey,
             obscureText: true,
             textInputAction: TextInputAction.done,
           ),
@@ -112,7 +113,7 @@ class _LidarrConnectFormState extends ConsumerState<LidarrConnectForm> {
             ),
           const SizedBox(height: 16),
           ModalFormActions(
-            submitLabel: 'Connect',
+            submitLabel: S.of(context).connect,
             onSubmit: () => unawaited(_submit()),
             busy: _submitting,
           ),

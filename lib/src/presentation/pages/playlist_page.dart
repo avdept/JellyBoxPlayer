@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -129,7 +130,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> with PlaylistData {
                           ? MouseCursor.defer
                           : SystemMouseCursors.click,
                       child: Tooltip(
-                        message: _editCover == null ? '' : 'Edit cover',
+                        message: _editCover == null
+                            ? ''
+                            : S.of(context).editCover,
                         waitDuration: const Duration(milliseconds: 600),
                         child: Image(
                           image: albumCover,
@@ -205,14 +208,14 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> with PlaylistData {
             ),
           ),
         if (songsLoaded && songs.isEmpty)
-          const SliverFillRemaining(
+          SliverFillRemaining(
             hasScrollBody: false,
-            child: Center(child: Text("There's no songs yet.")),
+            child: Center(child: Text(S.of(context).noSongsYet)),
           ),
         if (songs.isNotEmpty && shown.isEmpty)
-          const SliverFillRemaining(
+          SliverFillRemaining(
             hasScrollBody: false,
-            child: Center(child: Text('No songs match.')),
+            child: Center(child: Text(S.of(context).noSongsMatch)),
           ),
         SliverFixedExtentList.builder(
           itemExtent: SongRowView.numberedHeight,
@@ -235,7 +238,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> with PlaylistData {
                     ContextMenuAction(
                       entry: ContextMenuEntry.removeFromPlaylist,
                       icon: const Icon(Icons.playlist_remove),
-                      label: const Text('Remove from playlist'),
+                      label: Text(S.of(context).removeFromPlaylist),
                       run: () => onRemoveFromPlaylist(song),
                     ),
                   ...contextMenuActions(
@@ -414,7 +417,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> with PlaylistData {
             padding: EdgeInsets.only(right: 6),
             child: Icon(JPlayer.music, size: 14),
           ),
-          Text('$soundsCount songs'),
+          Text(S.of(context).songsCount(soundsCount)),
           if (year != null) ...[
             divider,
             Text(

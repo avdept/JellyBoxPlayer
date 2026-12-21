@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
@@ -16,44 +17,54 @@ import 'package:jplayer/src/providers/network_type_provider.dart';
 class ConnectionSettings extends ConsumerWidget {
   const ConnectionSettings({super.key});
 
-  static const Map<StreamQuality, String> _streamQualityLabels = {
-    StreamQuality.original: 'Original',
-    StreamQuality.kbps320: '320 kbps',
-    StreamQuality.kbps256: '256 kbps',
-    StreamQuality.kbps192: '192 kbps',
-    StreamQuality.kbps128: '128 kbps',
-    StreamQuality.kbps96: '96 kbps',
-    StreamQuality.kbps64: '64 kbps',
+  static Map<StreamQuality, String> _streamQualityLabels(
+    BuildContext context,
+  ) => {
+    StreamQuality.original: S.of(context).original,
+    StreamQuality.kbps320: S.of(context).kbpsLabel(320),
+    StreamQuality.kbps256: S.of(context).kbpsLabel(256),
+    StreamQuality.kbps192: S.of(context).kbpsLabel(192),
+    StreamQuality.kbps128: S.of(context).kbpsLabel(128),
+    StreamQuality.kbps96: S.of(context).kbpsLabel(96),
+    StreamQuality.kbps64: S.of(context).kbpsLabel(64),
   };
 
-  static const Map<TranscodeCodec, String> _transcodeCodecLabels = {
-    TranscodeCodec.automatic: 'Automatic',
+  static Map<TranscodeCodec, String> _transcodeCodecLabels(
+    BuildContext context,
+  ) => {
+    TranscodeCodec.automatic: S.of(context).automatic,
     TranscodeCodec.opus: 'Opus',
   };
 
-  static const Map<ForwardCacheLimit, String> _forwardCacheLabels = {
-    ForwardCacheLimit.off: 'Off',
-    ForwardCacheLimit.mb500: '500 MB',
-    ForwardCacheLimit.gb1: '1 GB',
-    ForwardCacheLimit.gb2: '2 GB',
-    ForwardCacheLimit.gb4: '4 GB',
-    ForwardCacheLimit.gb8: '8 GB',
+  static Map<ForwardCacheLimit, String> _forwardCacheLabels(
+    BuildContext context,
+  ) => {
+    ForwardCacheLimit.off: S.of(context).off,
+    ForwardCacheLimit.mb500: S.of(context).megabytesLabel(500),
+    ForwardCacheLimit.gb1: S.of(context).gigabytesLabel(1),
+    ForwardCacheLimit.gb2: S.of(context).gigabytesLabel(2),
+    ForwardCacheLimit.gb4: S.of(context).gigabytesLabel(4),
+    ForwardCacheLimit.gb8: S.of(context).gigabytesLabel(8),
   };
 
-  static const Map<ForwardCacheWindow, String> _forwardCacheWindowLabels = {
-    ForwardCacheWindow.min10: '10 min',
-    ForwardCacheWindow.min15: '15 min',
-    ForwardCacheWindow.min30: '30 min',
-    ForwardCacheWindow.min45: '45 min',
-    ForwardCacheWindow.min60: '60 min',
+  static Map<ForwardCacheWindow, String> _forwardCacheWindowLabels(
+    BuildContext context,
+  ) => {
+    ForwardCacheWindow.min10: S.of(context).minutesAbbreviated(10),
+    ForwardCacheWindow.min15: S.of(context).minutesAbbreviated(15),
+    ForwardCacheWindow.min30: S.of(context).minutesAbbreviated(30),
+    ForwardCacheWindow.min45: S.of(context).minutesAbbreviated(45),
+    ForwardCacheWindow.min60: S.of(context).minutesAbbreviated(60),
   };
 
-  static const Map<ContentUpdateInterval, String> _contentUpdateLabels = {
-    ContentUpdateInterval.min1: '1 minute',
-    ContentUpdateInterval.min5: '5 minutes',
-    ContentUpdateInterval.min15: '15 minutes',
-    ContentUpdateInterval.min30: '30 minutes',
-    ContentUpdateInterval.never: 'Never',
+  static Map<ContentUpdateInterval, String> _contentUpdateLabels(
+    BuildContext context,
+  ) => {
+    ContentUpdateInterval.min1: S.of(context).minutesCount(1),
+    ContentUpdateInterval.min5: S.of(context).minutesCount(5),
+    ContentUpdateInterval.min15: S.of(context).minutesCount(15),
+    ContentUpdateInterval.min30: S.of(context).minutesCount(30),
+    ContentUpdateInterval.never: S.of(context).never,
   };
 
   @override
@@ -68,120 +79,95 @@ class ConnectionSettings extends ConsumerWidget {
           const JellyboxCloudSettings(),
           const _DeviceNameRow(),
           if (ref.watch(cloudProvider).account == null)
-            const SettingCheckbox(
+            SettingCheckbox(
               setting: AppSetting.hideContinuityInCastPicker,
-              label: 'Hide continuity from cast selector',
+              label: S.of(context).hideContinuityInCastPickerSetting,
             ),
           if (!device.isDesktop)
-            const SettingCheckbox(
+            SettingCheckbox(
               setting: AppSetting.carTakesQueue,
-              label:
-                  "Continue the other device's queue here when "
-                  'the car connects',
+              label: S.of(context).carTakesQueueSetting,
             ),
         ],
-        const SettingsGroupHeader('Network'),
-        const SettingCheckbox(
+        SettingsGroupHeader(S.of(context).network),
+        SettingCheckbox(
           setting: AppSetting.offlineModeToggle,
-          label: 'Show offline mode toggle',
+          label: S.of(context).offlineModeToggleSetting,
         ),
-        const SettingNote(
-          'Adds a button on the home page that stops all '
-          'streaming, downloads and caching. Only downloaded '
-          'songs play while it is on.',
-        ),
+        SettingNote(S.of(context).offlineModeToggleNote),
         SettingsEnumDropdown<StreamQuality>(
           label: deviceHasCellular
-              ? 'Streaming quality on Wi-Fi'
-              : 'Streaming quality',
+              ? S.of(context).streamingQualityOnWifi
+              : S.of(context).streamingQuality,
           setting: AppSetting.streamQualityWifi,
           value: streamQualityWifiProvider,
-          options: _streamQualityLabels,
+          options: _streamQualityLabels(context),
         ),
         if (deviceHasCellular)
           SettingsEnumDropdown<StreamQuality>(
-            label: 'Streaming quality on cellular',
+            label: S.of(context).streamingQualityOnCellular,
             setting: AppSetting.streamQualityCellular,
             value: streamQualityCellularProvider,
-            options: _streamQualityLabels,
+            options: _streamQualityLabels(context),
           ),
-        const SettingNote(
-          'Songs above the limit are converted by your server. '
-          'Changes apply from the next song.',
-        ),
+        SettingNote(S.of(context).streamingQualityLimitNote),
         SettingsEnumDropdown<TranscodeCodec>(
-          label: 'Conversion format',
+          label: S.of(context).conversionFormat,
           setting: AppSetting.transcodeCodec,
           value: transcodeCodecProvider,
-          options: _transcodeCodecLabels,
+          options: _transcodeCodecLabels(context),
         ),
         SettingNote(
           Platform.isIOS || Platform.isMacOS
-              ? 'Format your server converts downloaded and cached songs '
-                    'to. Opus sounds better than AAC or MP3 at the same '
-                    'bitrate. Streaming stays AAC on this device, at 1.5x the '
-                    'bitrate to make up for it.'
-              : 'Format your server converts songs to, for streaming and '
-                    'downloads. Opus sounds better than AAC or MP3 at the '
-                    'same bitrate. Songs that need to stay lossless are not '
-                    'affected.',
+              ? S.of(context).conversionFormatNoteApple
+              : S.of(context).conversionFormatNote,
         ),
-        const SettingsGroupHeader('Cache'),
+        SettingsGroupHeader(S.of(context).cache),
         SettingsEnumDropdown<ForwardCacheLimit>(
-          label: 'Cache limit',
+          label: S.of(context).cacheLimit,
           setting: AppSetting.forwardCacheLimit,
           value: forwardCacheLimitProvider,
-          options: _forwardCacheLabels,
+          options: _forwardCacheLabels(context),
           trailing: _purgeCacheButton(context, ref),
         ),
         if (ref.watch(forwardCacheLimitProvider).isEnabled)
           SettingsEnumDropdown<ForwardCacheWindow>(
-            label: 'Cache ahead',
+            label: S.of(context).cacheAhead,
             setting: AppSetting.forwardCacheWindow,
             value: forwardCacheWindowProvider,
-            options: _forwardCacheWindowLabels,
+            options: _forwardCacheWindowLabels(context),
           ),
         TextButton.icon(
           onPressed: () => _onClearImageCachePressed(context),
           style: settingsButtonStyle(),
           icon: const Icon(Icons.image_not_supported_outlined),
-          label: const Text('Clear image cache'),
+          label: Text(S.of(context).clearImageCache),
         ),
-        const SettingsGroupHeader('Downloads'),
+        SettingsGroupHeader(S.of(context).downloads),
         if (Platform.isAndroid) const DownloadLocationSetting(),
         SettingsEnumDropdown<StreamQuality>(
-          label: 'Download quality',
+          label: S.of(context).downloadQuality,
           setting: AppSetting.downloadQuality,
           value: downloadQualityProvider,
-          options: _streamQualityLabels,
+          options: _streamQualityLabels(context),
         ),
-        const SettingNote(
-          'Songs above the limit are converted by your server '
-          'before they are saved. Applies to new downloads only.',
-        ),
+        SettingNote(S.of(context).downloadQualityNote),
         if (deviceHasCellular) ...[
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.downloadSyncOnCellular,
-            label: 'Update downloaded playlists on cellular',
+            label: S.of(context).downloadSyncOnCellularSetting,
           ),
-          const SettingNote(
-            'Downloaded playlists follow your server: new songs '
-            'are downloaded and removed songs are deleted. '
-            'Otherwise this only happens on Wi-Fi.',
-          ),
+          SettingNote(S.of(context).downloadSyncNote),
         ],
-        const SettingsGroupHeader('Sync'),
+        SettingsGroupHeader(S.of(context).sync),
         SettingsEnumDropdown<ContentUpdateInterval>(
-          label: 'Content update interval',
+          label: S.of(context).contentUpdateInterval,
           setting: AppSetting.contentUpdateInterval,
           value: contentUpdateIntervalProvider,
-          options: _contentUpdateLabels,
+          options: _contentUpdateLabels(context),
           trailing: _refreshContentButton(context, ref),
         ),
-        const SettingNote(
-          'How often the home page refreshes and downloaded '
-          'playlists check your server for changes.',
-        ),
+        SettingNote(S.of(context).contentUpdateIntervalNote),
       ],
     );
   }
@@ -192,7 +178,7 @@ class ConnectionSettings extends ConsumerWidget {
     padding: EdgeInsets.zero,
     constraints: const BoxConstraints.tightFor(width: 30, height: 30),
     visualDensity: VisualDensity.compact,
-    tooltip: 'Empty cache',
+    tooltip: S.of(context).emptyCache,
     color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.7),
   );
 
@@ -200,64 +186,67 @@ class ConnectionSettings extends ConsumerWidget {
     final confirmed = await showAppDialog<bool>(
       context,
       builder: (context) => AlertDialog.adaptive(
-        title: const Text('Empty the cache?', textAlign: TextAlign.center),
-        content: const Text(
-          'Tracks cached ahead for offline playback will be deleted.',
+        title: Text(
+          S.of(context).emptyCacheQuestion,
+          textAlign: TextAlign.center,
+        ),
+        content: Text(
+          S.of(context).emptyCacheWarning,
           textAlign: TextAlign.center,
         ),
         actions: [
           AdaptiveDialogAction(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('No'),
+            child: Text(S.of(context).no),
           ),
           AdaptiveDialogAction(
             onPressed: () => Navigator.of(context).pop(true),
             isDestructiveAction: true,
-            child: const Text('Yes'),
+            child: Text(S.of(context).yes),
           ),
         ],
       ),
     );
     if (confirmed != true || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final message = S.of(context).cacheEmptied;
     await ref.read(forwardCacheProvider.notifier).purge();
-    messenger.showSnackBar(const SnackBar(content: Text('Cache emptied')));
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _onClearImageCachePressed(BuildContext context) async {
     final confirmed = await showAppDialog<bool>(
       context,
       builder: (context) => AlertDialog.adaptive(
-        title: const Text(
-          'Clear the image cache?',
+        title: Text(
+          S.of(context).clearImageCacheQuestion,
           textAlign: TextAlign.center,
         ),
-        content: const Text(
-          'Artwork will be downloaded again from your server as you browse.',
+        content: Text(
+          S.of(context).clearImageCacheWarning,
           textAlign: TextAlign.center,
         ),
         actions: [
           AdaptiveDialogAction(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('No'),
+            child: Text(S.of(context).no),
           ),
           AdaptiveDialogAction(
             onPressed: () => Navigator.of(context).pop(true),
             isDestructiveAction: true,
-            child: const Text('Yes'),
+            child: Text(S.of(context).yes),
           ),
         ],
       ),
     );
     if (confirmed != true || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final message = S.of(context).imageCacheCleared;
     await ArtworkCache.instance.emptyCache();
     PaintingBinding.instance.imageCache
       ..clear()
       ..clearLiveImages();
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Image cache cleared')),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   Widget _refreshContentButton(BuildContext context, WidgetRef ref) =>
@@ -267,10 +256,10 @@ class ConnectionSettings extends ConsumerWidget {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
-              const SnackBar(content: Text('Home page refreshed')),
+              SnackBar(content: Text(S.of(context).homePageRefreshed)),
             );
         },
-        tooltip: 'Refresh now',
+        tooltip: S.of(context).refreshNow,
         iconSize: 20,
         color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.7),
         icon: const Icon(Icons.refresh),
@@ -298,7 +287,7 @@ class _DeviceNameRow extends ConsumerWidget {
               const Icon(Icons.devices_outlined, size: 18),
               Flexible(
                 child: Text(
-                  'Device name: $name',
+                  S.of(context).deviceNameLabel(name),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -311,7 +300,7 @@ class _DeviceNameRow extends ConsumerWidget {
                   height: 30,
                 ),
                 visualDensity: VisualDensity.compact,
-                tooltip: 'Rename this device',
+                tooltip: S.of(context).renameThisDevice,
                 color: Theme.of(
                   context,
                 ).colorScheme.onPrimary.withValues(alpha: 0.7),
@@ -321,7 +310,7 @@ class _DeviceNameRow extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(left: 26),
             child: Text(
-              'Name of this device in the continuity device picker.',
+              S.of(context).deviceNameNote,
               style: TextStyle(fontSize: 12, height: 1.3, color: muted),
             ),
           ),

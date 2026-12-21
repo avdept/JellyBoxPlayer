@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/pages/settings/about_settings.dart';
 import 'package:jplayer/src/presentation/pages/settings/connection_settings.dart';
 import 'package:jplayer/src/presentation/pages/settings/general_settings.dart';
@@ -64,7 +65,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   bottom: 20,
                 ),
                 child: Text(
-                  'Settings',
+                  S.of(context).settings,
                   style: TextStyle(
                     fontSize: device.isMobile ? 24 : 36,
                     fontWeight: FontWeight.w600,

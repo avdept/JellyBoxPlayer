@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/discord/discord_presence_handler.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_service.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
@@ -30,42 +31,38 @@ class IntegrationsSettings extends ConsumerWidget {
         const SettingsGroupHeader('Discord'),
         SettingCheckbox(
           setting: AppSetting.discordRichPresence,
-          label: 'Share what I am listening to on Discord',
+          label: S.of(context).discordPresenceSetting,
           onEnabled: () => Telemetry.integrationConnected('discord'),
         ),
         if (ref.watch(settingProvider(AppSetting.discordRichPresence))) ...[
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.discordAlbumArt,
-            label: 'Show album covers on Discord',
+            label: S.of(context).discordAlbumArtSetting,
           ),
-          const SettingNote(
-            'Covers are looked up on MusicBrainz by album and '
-            'artist, so they can differ from the artwork on '
-            'your server.',
-          ),
+          SettingNote(S.of(context).discordAlbumArtNote),
         ],
       ],
       const SettingsGroupHeader('fanart.tv'),
-      const SettingCheckbox(
+      SettingCheckbox(
         setting: AppSetting.fanartArtistBackgrounds,
-        label: 'Show fanart.tv backgrounds on artist pages',
+        label: S.of(context).fanartArtistBackgroundsSetting,
       ),
       if (ref.watch(settingProvider(AppSetting.fanartArtistBackgrounds)))
         const FanartSettings(),
       if (ref.watch(lidarrAvailableProvider)) ...[
         const SettingsGroupHeader('Lidarr'),
         const LidarrSettings(),
-        const SettingCheckbox(
+        SettingCheckbox(
           setting: AppSetting.lidarrHideAddButton,
-          label: 'Hide "Add to Lidarr"',
+          label: S.of(context).lidarrHideAddButtonSetting,
         ),
       ],
       if (ref.watch(installedCatalogSourcesProvider).firstOrNull
           case final catalog?) ...[
-        const SettingsGroupHeader('Discover'),
+        SettingsGroupHeader(S.of(context).discover),
         SettingCheckbox(
           setting: AppSetting.catalogDiscovery,
-          label: 'Discover music on ${catalog.brand.name}',
+          label: S.of(context).discoverMusicOn(catalog.brand.name),
         ),
         SettingNote(catalog.brand.description),
       ],

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
@@ -131,8 +132,10 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(switch (outcome) {
-            LidarrAddOutcome.added => 'Added "$name" to Lidarr',
-            LidarrAddOutcome.alreadyAdded => '"$name" is already in Lidarr',
+            LidarrAddOutcome.added => S.current.addedToLidarr(name),
+            LidarrAddOutcome.alreadyAdded => S.current.nameAlreadyInLidarr(
+              name,
+            ),
           }),
         ),
       );
@@ -160,7 +163,7 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Lidarr now monitors "${widget.target.title}"'),
+          content: Text(S.current.lidarrNowMonitors(widget.target.title)),
         ),
       );
     } on Object catch (error) {
@@ -175,7 +178,7 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
 
   static String _describe(Object error) => error is LidarrException
       ? error.message
-      : 'Lidarr request failed: $error';
+      : S.current.lidarrRequestFailed('$error');
 
   @override
   Widget build(BuildContext context) {
@@ -213,20 +216,21 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ModalFormHeader(inLidarr ? widget.target.title : 'Add to Lidarr'),
+          ModalFormHeader(
+            inLidarr ? widget.target.title : S.of(context).addToLidarr,
+          ),
           const SizedBox(height: 12),
           if (_confirmingMonitor) ...[
             Text(
-              'Monitoring the artist tells Lidarr to monitor every album '
-              'by ${plan?.albums[_selected].artist?.name ?? 'this artist'}, '
-              'not only this one. Lidarr will also keep adding new '
-              'releases as they come out.',
+              switch (plan?.albums[_selected].artist?.name) {
+                final name? => S.of(context).monitorArtistNote(name),
+                null => S.of(context).monitorThisArtistNote,
+              },
               style: TextStyle(fontSize: 14, color: muted),
             ),
             const SizedBox(height: 8),
             Text(
-              'Uncheck "Monitor artist" to add only this album. '
-              'This notice is shown once.',
+              S.of(context).monitorArtistUncheckNote,
               style: TextStyle(fontSize: 13, color: muted),
             ),
             const SizedBox(height: 16),
@@ -236,18 +240,18 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
                 TextButton(
                   onPressed: () => setState(() => _confirmingMonitor = false),
                   style: ModalFormActions.buttonStyle(context),
-                  child: const Text('Back'),
+                  child: Text(S.of(context).back),
                 ),
                 TextButton(
                   onPressed: _confirmMonitor,
                   style: ModalFormActions.buttonStyle(context, primary: true),
-                  child: const Text('Confirm'),
+                  child: Text(S.of(context).confirm),
                 ),
               ],
             ),
           ] else if (!connected) ...[
             Text(
-              'Connect your Lidarr server first.',
+              S.of(context).connectLidarrFirst,
               style: TextStyle(fontSize: 14, color: muted),
             ),
             const SizedBox(height: 8),
@@ -261,7 +265,7 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  'Looking up "${widget.target.title}" in Lidarr…',
+                  S.of(context).lookingUpInLidarr(widget.target.title),
                   style: TextStyle(fontSize: 14, color: muted),
                 ),
               ],
@@ -270,7 +274,7 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
             if (plan != null) ...[
               if (plan.candidateCount == 0)
                 Text(
-                  'Lidarr could not find "${widget.target.title}".',
+                  S.of(context).lidarrCouldNotFind(widget.target.title),
                   style: TextStyle(fontSize: 14, color: muted),
                 )
               else if (inLidarr) ...[
@@ -281,8 +285,8 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
               ] else ...[
                 Text(
                   plan.exact
-                      ? 'Lidarr will add:'
-                      : 'Lidarr found these, pick the right one:',
+                      ? S.of(context).lidarrWillAdd
+                      : S.of(context).lidarrFoundPickOne,
                   style: TextStyle(fontSize: 14, color: muted),
                 ),
                 const SizedBox(height: 8),
@@ -295,9 +299,9 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
                     label: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Monitor artist'),
+                        Text(S.of(context).monitorArtist),
                         Text(
-                          'Lidarr will also monitor artist for new releases',
+                          S.of(context).monitorArtistSubtitle,
                           style: TextStyle(fontSize: 13, color: muted),
                         ),
                       ],
@@ -324,7 +328,7 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
             const SizedBox(height: 16),
             if (unmonitoredId != null)
               ModalFormActions(
-                submitLabel: 'Monitor',
+                submitLabel: S.of(context).monitor,
                 onSubmit: () => unawaited(_monitor(unmonitoredId)),
                 busy: _submitting,
               )
@@ -332,7 +336,7 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
                 plan.candidateCount > 0 &&
                 !_alreadyAdded(plan))
               ModalFormActions(
-                submitLabel: 'Add',
+                submitLabel: S.of(context).add,
                 onSubmit: placement.valueOrNull == null ? () {} : _onAdd,
                 busy: _submitting || placement.isLoading,
               ),
@@ -345,12 +349,14 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
   String _statusLine(LidarrEntityStatus status) {
     final title = widget.target.title;
     return switch (status.state) {
-      LidarrEntityState.monitored => 'Lidarr monitors "$title"',
-      LidarrEntityState.downloading =>
-        'Lidarr adds "$title" at ${((status.progress ?? 0) * 100).round()}%',
-      LidarrEntityState.downloaded => 'Lidarr added "$title"',
+      LidarrEntityState.monitored => S.current.lidarrMonitorsTitle(title),
+      LidarrEntityState.downloading => S.current.lidarrAddsTitleAt(
+        title,
+        ((status.progress ?? 0) * 100).round(),
+      ),
+      LidarrEntityState.downloaded => S.current.lidarrAddedTitle(title),
       LidarrEntityState.added || LidarrEntityState.notAdded =>
-        'Lidarr has "$title" but does not monitor it',
+        S.current.lidarrHasTitleNotMonitored(title),
     };
   }
 
@@ -372,7 +378,7 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
             ?album.artist?.name,
             ?album.albumType,
             if (album.releaseDate case final date?) '${date.year}',
-            if (album.isAdded) 'already in Lidarr',
+            if (album.isAdded) S.current.alreadyInLidarrLower,
           ].join(' · '),
           added: album.isAdded,
         ),
@@ -381,7 +387,7 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
           title: artist.name,
           subtitle: [
             ?artist.disambiguation,
-            if (artist.isAdded) 'already in Lidarr',
+            if (artist.isAdded) S.current.alreadyInLidarrLower,
           ].join(' · '),
           added: artist.isAdded,
         ),
@@ -433,21 +439,21 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
   ) {
     final value = placement.valueOrNull;
     final text = switch (placement) {
-      AsyncError() => 'Could not read the Lidarr root folders.',
+      AsyncError() => S.current.couldNotReadLidarrRootFolders,
       AsyncData() when value == null =>
-        'Choose a root folder for Lidarr in Settings first.',
+        S.current.chooseLidarrRootFolderFirst,
       AsyncData() => [
-        'Root folder: ${value!.rootFolder.label}',
-        'Quality: ${value.qualityProfile?.name ?? '?'}',
-        'Metadata: ${value.metadataProfile?.name ?? '?'}',
+        S.current.lidarrRootFolderValue(value!.rootFolder.label),
+        S.current.lidarrQualityValue(value.qualityProfile?.name ?? '?'),
+        S.current.lidarrMetadataValue(value.metadataProfile?.name ?? '?'),
         switch (widget.target) {
-          LidarrArtistTarget() => 'All albums will be monitored',
+          LidarrArtistTarget() => S.current.allAlbumsWillBeMonitored,
           LidarrAlbumTarget() when _artistIsNew(plan) && _monitorArtist =>
-            'All albums will be monitored',
-          LidarrAlbumTarget() => 'Only this album will be monitored',
+            S.current.allAlbumsWillBeMonitored,
+          LidarrAlbumTarget() => S.current.onlyThisAlbumWillBeMonitored,
         },
       ].join(' · '),
-      _ => 'Reading Lidarr settings…',
+      _ => S.current.readingLidarrSettings,
     };
     return Text(text, style: TextStyle(fontSize: 12, color: muted));
   }

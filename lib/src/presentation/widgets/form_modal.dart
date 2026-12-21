@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/shell/dismiss_on_escape.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -82,7 +83,7 @@ class ModalFormHeader extends StatelessWidget {
         ),
         HoverIconButton(
           onPressed: () => Navigator.of(context).pop(),
-          tooltip: 'Close',
+          tooltip: S.of(context).close,
           color: theme.colorScheme.onPrimary.withValues(alpha: 0.6),
           hoverColor: theme.colorScheme.onPrimary,
           iconSize: 24,
@@ -126,7 +127,7 @@ class ModalFormActions extends StatelessWidget {
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
         style: buttonStyle(context),
-        child: const Text('Cancel'),
+        child: Text(S.of(context).cancel),
       ),
       TextButton(
         onPressed: busy ? null : onSubmit,

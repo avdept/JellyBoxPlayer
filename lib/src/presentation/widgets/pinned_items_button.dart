@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
@@ -98,7 +99,7 @@ class _PinnedItemsButtonState extends ConsumerState<PinnedItemsButton> {
       child: HoverZoom(
         builder: (context, hovered) => IconButton(
           onPressed: _dropdown.toggle,
-          tooltip: 'Pinned',
+          tooltip: S.of(context).pinned,
           padding: EdgeInsets.zero,
           constraints: BoxConstraints.tight(Size.square(widget.tapSize)),
           style: IconButton.styleFrom(
@@ -173,8 +174,7 @@ class _PinnedGrid extends ConsumerWidget {
 
     if (pins.isEmpty) {
       return Text(
-        'Nothing pinned yet. Choose "Pin to home" in the '
-        'menu of an album, artist, playlist or song.',
+        S.of(context).nothingPinnedHome,
         style: TextStyle(
           fontSize: 13,
           color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
@@ -265,13 +265,13 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
           ContextMenuAction(
             entry: ContextMenuEntry.play,
             icon: const Icon(Icons.play_arrow),
-            label: const Text('Play'),
+            label: Text(S.current.play),
             run: _play,
           ),
           ContextMenuAction(
             entry: ContextMenuEntry.pin,
             icon: const Icon(Icons.push_pin_outlined),
-            label: const Text('Unpin from home'),
+            label: Text(S.current.unpinFromHome),
             run: () => pins.unpin(_pin.itemId),
           ),
         ],

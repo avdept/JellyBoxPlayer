@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/companion_import_provider.dart';
 import 'package:jplayer/src/domain/providers/companion_provider.dart';
 import 'package:jplayer/src/presentation/widgets/companion_import_panel.dart';
@@ -164,7 +165,7 @@ class _DropOverlay extends StatelessWidget {
                 color: theme.colorScheme.primary,
               ),
               Text(
-                'Drop to add to your library',
+                S.of(context).dropToAddToLibrary,
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: theme.colorScheme.onPrimary,
                 ),

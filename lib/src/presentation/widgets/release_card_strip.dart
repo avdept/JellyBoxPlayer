@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -145,14 +146,14 @@ class ReleaseCardStrip extends StatelessWidget {
       children: [
         Flexible(
           child: Text(
-            'Could not load this section.',
+            S.current.couldNotLoadSection,
             style: TextStyle(
               color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
             ),
           ),
         ),
         if (showRetry && onRetry != null)
-          TextButton(onPressed: onRetry, child: const Text('Retry')),
+          TextButton(onPressed: onRetry, child: Text(S.current.retry)),
       ],
     ),
   );

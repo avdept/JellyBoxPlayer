@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
@@ -40,7 +41,7 @@ class OfflineNotice extends ConsumerWidget {
         TextButton(
           style: buttonStyle,
           onPressed: () => context.open(const DownloadsDestination()),
-          child: const Text('Open downloads'),
+          child: Text(S.of(context).openDownloads),
         ),
       if (isOffline && addresses != null)
         TextButton(
@@ -51,8 +52,8 @@ class OfflineNotice extends ConsumerWidget {
           ),
           child: Text(
             addresses.remote == null
-                ? 'Add remote address'
-                : 'Change remote address',
+                ? S.of(context).addRemoteAddress
+                : S.of(context).changeRemoteAddress,
           ),
         ),
     ];

@@ -5,7 +5,7 @@ enum ListenBrainzService {
   listenBrainz(
     id: 'listenbrainz',
     name: 'ListenBrainz',
-    tokenNoun: 'user token',
+    tokenKind: 'userToken',
     tokenKey: ProfileSecrets.listenBrainzToken,
     userKey: ProfileSecrets.listenBrainzUser,
     apiUrlKey: ProfileSecrets.listenBrainzApiUrl,
@@ -14,7 +14,7 @@ enum ListenBrainzService {
   koito(
     id: 'koito',
     name: 'Koito',
-    tokenNoun: 'API key',
+    tokenKind: 'apiKey',
     tokenKey: ProfileSecrets.koitoApiKey,
     userKey: ProfileSecrets.koitoUser,
     apiUrlKey: ProfileSecrets.koitoServerUrl,
@@ -23,7 +23,7 @@ enum ListenBrainzService {
   rocksky(
     id: 'rocksky',
     name: 'Rocksky',
-    tokenNoun: 'API key',
+    tokenKind: 'apiKey',
     tokenKey: ProfileSecrets.rockskyApiKey,
     userKey: ProfileSecrets.rockskyUser,
     apiUrlKey: ProfileSecrets.rockskyApiUrl,
@@ -34,7 +34,7 @@ enum ListenBrainzService {
   const ListenBrainzService({
     required this.id,
     required this.name,
-    required this.tokenNoun,
+    required this.tokenKind,
     required this.tokenKey,
     required this.userKey,
     required this.apiUrlKey,
@@ -45,7 +45,7 @@ enum ListenBrainzService {
 
   final String id;
   final String name;
-  final String tokenNoun;
+  final String tokenKind;
   final String tokenKey;
   final String userKey;
   final String apiUrlKey;

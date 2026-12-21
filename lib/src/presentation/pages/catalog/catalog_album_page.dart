@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/providers/catalog_preview_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
@@ -102,7 +103,7 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
           child: Padding(
             padding: EdgeInsets.fromLTRB(edgePadding, 24, edgePadding, 0),
             child: Text(
-              'Could not load this album.',
+              S.of(context).couldNotLoadThisAlbum,
               style: TextStyle(
                 color: _theme.colorScheme.onPrimary.withValues(alpha: 0.7),
               ),
@@ -133,7 +134,9 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
         if (sections.length > 1)
           SliverToBoxAdapter(
             child: DiscHeader(
-              title: section.disc != null ? 'Disc ${section.disc}' : 'Other',
+              title: section.disc != null
+                  ? S.of(context).discNumber(section.disc!)
+                  : S.of(context).other,
               fontSize: _device.isMobile ? 16 : 18,
               edgePadding: edgePadding,
             ),
@@ -445,7 +448,7 @@ class _TrackRowState extends State<_TrackRow> {
                     if (playable) ...[
                       if (artist != null) const SizedBox(width: 6),
                       AudioQualityBadge(
-                        label: 'Preview',
+                        label: S.of(context).preview,
                         fontSize: isTablet ? 11 : 9,
                         textColor: onPrimary.withValues(alpha: 0.7),
                       ),
@@ -479,7 +482,9 @@ class _TrackRowState extends State<_TrackRow> {
         ContextMenuAction(
           entry: ContextMenuEntry.preview,
           icon: Icon(active ? Icons.stop_rounded : Icons.play_arrow_rounded),
-          label: Text(active ? 'Stop preview' : 'Preview'),
+          label: Text(
+            active ? S.of(context).stopPreview : S.of(context).preview,
+          ),
           run: () async => onTap(),
         ),
     ];

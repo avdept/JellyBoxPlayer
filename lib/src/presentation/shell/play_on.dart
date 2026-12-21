@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/cast/cast_runtime.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/upnp/upnp_renderer.dart';
@@ -181,17 +182,19 @@ class _PlayOnHostState extends ConsumerState<PlayOnHost> {
 
   String _deviceSubtitle(ConductorDevice device, CloudState conductor) {
     if (conductor.handingOffTo == device.id) {
-      return device.isOnline ? 'Connecting…' : 'Waking up…';
+      return device.isOnline ? S.current.connecting : S.current.wakingUp;
     }
     if (_failedHandoff == device.id) {
-      return conductor.error ?? 'Could not take over';
+      return conductor.error ?? S.current.couldNotTakeOver;
     }
     if (device.isRenderer && _sessionFromAnotherServer) {
-      return 'Playing on a different server';
+      return S.current.playingOnADifferentServer;
     }
-    if (_onAnotherServer(device)) return 'Connected to a different server';
-    if (device.isRenderer) return 'Playing';
-    return device.isOnline ? 'Your device' : 'Asleep';
+    if (_onAnotherServer(device)) {
+      return S.current.connectedToADifferentServer;
+    }
+    if (device.isRenderer) return S.current.playing;
+    return device.isOnline ? S.current.yourDevice : S.current.asleep;
   }
 
   bool _onAnotherServer(ConductorDevice device) =>
@@ -282,7 +285,7 @@ class _PlayOnHostState extends ConsumerState<PlayOnHost> {
 
     await diagnostics.report(upnpDeviceReportMessage, data: payload);
     messenger?.showSnackBar(
-      const SnackBar(content: Text('Device list sent. Thank you!')),
+      SnackBar(content: Text(S.current.deviceListSentThankYou)),
     );
   }
 
@@ -317,7 +320,7 @@ class _PlayOnHostState extends ConsumerState<PlayOnHost> {
       if (route == null)
         PlayOnTarget(
           icon: _thisDeviceIcon,
-          title: 'This device',
+          title: S.of(context).thisDevice,
           selected: onThisDevice,
           onTap: (_) => _selectLocal(),
         ),
@@ -327,8 +330,8 @@ class _PlayOnHostState extends ConsumerState<PlayOnHost> {
           !ref.watch(settingProvider(AppSetting.hideContinuityInCastPicker)))
         PlayOnTarget(
           icon: Icons.cloud_off_outlined,
-          title: 'Continuity not available',
-          subtitle: 'Tap to connect',
+          title: S.of(context).continuityNotAvailable,
+          subtitle: S.of(context).tapToConnect,
           selected: false,
           onTap: (_) => _connectCloud(),
         ),
@@ -385,8 +388,8 @@ class _PlayOnHostState extends ConsumerState<PlayOnHost> {
           badge: _dlnaBadge,
           title: saved.name,
           subtitle: discovery.scanning
-              ? 'Looking for it at ${saved.host}…'
-              : 'Not reachable at ${saved.host}',
+              ? S.of(context).lookingForItAt(saved.host)
+              : S.of(context).notReachableAt(saved.host),
           selected: false,
           action: PlayOnAction(
             kind: PlayOnActionKind.forget,
@@ -401,20 +404,20 @@ class _PlayOnHostState extends ConsumerState<PlayOnHost> {
           !scanning)
         PlayOnEmpty(
           castSupported
-              ? 'No Cast or DLNA devices found on this network.'
-              : 'No DLNA devices found on this network.',
+              ? S.of(context).noCastOrDlnaDevicesFound
+              : S.of(context).noDlnaDevicesFound,
         ),
       if (_manualDevices && widget.addRenderer != null)
         PlayOnTarget(
           icon: Icons.add,
-          title: 'Add DLNA device by address',
+          title: S.of(context).addDlnaDeviceByAddress,
           selected: false,
           onTap: (_) => _addByAddress(),
         ),
       if (NativeRoutePicker.isSupported) ...[
         PlayOnTarget(
           icon: route == null ? Icons.airplay : outputRouteIcon(route.kind),
-          title: 'AirPlay & Bluetooth',
+          title: S.of(context).airplayAndBluetooth,
           subtitle: route?.name,
           selected: route != null,
           onTap: _showSystemOutputs,
@@ -493,7 +496,7 @@ class _PlayOnHostState extends ConsumerState<PlayOnHost> {
     final together = cluster.members.length > 1;
     final entries = <PlayOnEntry>[
       if (isActive && together) ...[
-        const PlayOnCaption('Group volume'),
+        PlayOnCaption(S.current.groupVolume),
         const PlayOnVolume(),
       ],
       for (final renderer in cluster.members) ...[
@@ -725,12 +728,7 @@ Map<String, Object?> _reportEntry(UpnpRenderer renderer) {
   };
 }
 
-const shareDevicesTitle = 'Share what JellyBox found?';
+String get shareDevicesTitle => S.current.shareWhatJellyboxFound;
 
-String shareDevicesMessage(int count) => count == 1
-    ? 'Send the details of the DLNA device on your network? It stays '
-          'private and is only used to build proper support for '
-          'different manufacturers.'
-    : 'Send the details of the $count DLNA devices on your network? It '
-          'stays private and is only used to build proper support for '
-          'different manufacturers.';
+String shareDevicesMessage(int count) =>
+    S.current.shareDevicesDialogBody(count);

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
@@ -27,7 +28,7 @@ class SimilarArtistsRow extends StatelessWidget {
   const SimilarArtistsRow({
     required this.artists,
     required this.device,
-    this.title = 'Similar artists',
+    this.title,
     this.titleFontSize,
     this.horizontalPadding = 0,
     this.showPlaceholder = false,
@@ -36,7 +37,7 @@ class SimilarArtistsRow extends StatelessWidget {
 
   final AsyncValue<List<SimilarArtist>> artists;
   final DeviceType device;
-  final String title;
+  final String? title;
   final double? titleFontSize;
   final double horizontalPadding;
   final bool showPlaceholder;
@@ -61,7 +62,7 @@ class SimilarArtistsRow extends StatelessWidget {
             12,
           ),
           child: Text(
-            title,
+            title ?? S.of(context).similarArtists,
             style: TextStyle(
               fontSize: titleFontSize ?? (device.isMobile ? 20 : 24),
               fontWeight: FontWeight.w500,
@@ -122,7 +123,7 @@ class _ArtistCard extends ConsumerWidget {
       name: artist.artist.name,
       size: size,
       image: picture == null ? null : CachedNetworkImageProvider(picture),
-      subtitle: owned != null ? 'In your library' : null,
+      subtitle: owned != null ? S.of(context).inYourLibrary : null,
       badge: owned == null
           ? CatalogSourceBadge(
               source: artist.artist.source,

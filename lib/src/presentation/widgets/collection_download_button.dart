@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/presentation/shell/collection_download.dart';
+import 'package:jplayer/src/presentation/utils/bold_name_span.dart';
 import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
@@ -48,7 +50,7 @@ class CollectionDownloadButton extends StatelessWidget {
       return HoverIconButton(
         key: testKeys?.delete,
         onPressed: look.onPressed,
-        tooltip: 'Stop download',
+        tooltip: S.of(context).stopDownload,
         icon: SizedBox.square(
           dimension: 24,
           child: Stack(
@@ -69,10 +71,10 @@ class CollectionDownloadButton extends StatelessWidget {
       key: look.downloaded ? testKeys?.delete : testKeys?.download,
       onPressed: look.onPressed,
       tooltip: !look.downloaded
-          ? 'Download'
+          ? S.of(context).download
           : canDownload
-          ? 'Remove download'
-          : "Remove download (it isn't updated)",
+          ? S.of(context).removeDownload
+          : S.of(context).removeDownloadNotUpdated,
       icon: Icon(look.downloaded ? JPlayer.trash_2 : JPlayer.download),
     );
   }
@@ -83,27 +85,21 @@ class CollectionDownloadButton extends StatelessWidget {
         builder: (context) => AlertDialog.adaptive(
           key: testKeys?.confirmationDialog,
           title: Text.rich(
-            TextSpan(
-              text: 'Delete downloaded ',
-              children: [
-                TextSpan(
-                  text: '"${item.name}"',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const TextSpan(text: '?'),
-              ],
+            boldNameSpan(
+              S.of(context).deleteDownloadedNameQuestion(item.name),
+              item.name,
             ),
             textAlign: TextAlign.center,
           ),
           actions: [
             AdaptiveDialogAction(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('No'),
+              child: Text(S.of(context).no),
             ),
             AdaptiveDialogAction(
               onPressed: () => Navigator.of(context).pop(true),
               isDestructiveAction: true,
-              child: const Text('Yes'),
+              child: Text(S.of(context).yes),
             ),
           ],
         ),

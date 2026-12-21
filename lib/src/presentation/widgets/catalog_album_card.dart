@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
 import 'package:jplayer/src/presentation/widgets/item_row_view.dart';
@@ -170,11 +171,11 @@ class CatalogAlbumCover extends StatelessWidget {
   );
 }
 
-const Map<CatalogReleaseType, String> _releaseTypeLabels = {
-  CatalogReleaseType.album: 'Album',
-  CatalogReleaseType.ep: 'EP',
-  CatalogReleaseType.single: 'Single',
-  CatalogReleaseType.compilation: 'Compilation',
+String _releaseTypeLabel(CatalogReleaseType type) => switch (type) {
+  CatalogReleaseType.album => S.current.album,
+  CatalogReleaseType.ep => 'EP',
+  CatalogReleaseType.single => S.current.releaseTypeSingle,
+  CatalogReleaseType.compilation => S.current.releaseTypeCompilation,
 };
 
 ItemRowView catalogAlbumRow(
@@ -191,7 +192,7 @@ ItemRowView catalogAlbumRow(
     kind: ItemKind.album,
   ),
   subtitle: [
-    _releaseTypeLabels[album.releaseType]!,
+    _releaseTypeLabel(album.releaseType),
     ?album.releaseDate?.year.toString(),
   ].join(' · '),
   edgePadding: edgePadding,

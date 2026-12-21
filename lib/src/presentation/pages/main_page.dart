@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/config/constants.dart';
 import 'package:jplayer/src/config/routes.dart';
@@ -37,7 +38,7 @@ class MainPage extends ConsumerWidget {
         projectId: updatifyProjectId,
         audiences: updatifyAudiences,
         backgroundColor: backgroundColor,
-        title: changelogTitle,
+        title: S.of(context).whatsNew,
         borderRadius: borderRadius,
         width: MediaQuery.sizeOf(context).width / 2,
       );
@@ -47,7 +48,7 @@ class MainPage extends ConsumerWidget {
       projectId: updatifyProjectId,
       audiences: updatifyAudiences,
       backgroundColor: backgroundColor,
-      title: changelogTitle,
+      title: S.of(context).whatsNew,
       borderRadius: borderRadius,
     );
   }
@@ -81,15 +82,17 @@ class _MainPageState extends ConsumerState<_ClassicShell> {
   late DeviceType _device;
 
   Set<(IconData, String)> get _menuItems => {
-    (Icons.home_outlined, 'Home'),
-    (JPlayer.play_circle_outlined, 'Browse'),
-    (JPlayer.settings, 'Settings'),
-    (JPlayer.download, 'Downloads'),
+    (Icons.home_outlined, S.of(context).home),
+    (JPlayer.play_circle_outlined, S.of(context).browse),
+    (JPlayer.settings, S.of(context).settings),
+    (JPlayer.download, S.of(context).downloads),
   };
 
   Widget _collapseButton(bool collapsed) {
     return RailTooltip(
-      message: collapsed ? 'Expand sidebar' : 'Collapse sidebar',
+      message: collapsed
+          ? S.of(context).expandSidebar
+          : S.of(context).collapseSidebar,
       child: IconButton(
         onPressed: () => ref
             .read(appSettingsProvider.notifier)
@@ -107,7 +110,7 @@ class _MainPageState extends ConsumerState<_ClassicShell> {
     final button = RailItemButton(
       onPressed: () => _navigateToItem(_supportBranch),
       icon: const Icon(Icons.help_outline),
-      label: const Text('Support'),
+      label: Text(S.of(context).support),
       foregroundColor: selected
           ? _theme.colorScheme.primary
           : _theme.colorScheme.onPrimary,
@@ -117,7 +120,7 @@ class _MainPageState extends ConsumerState<_ClassicShell> {
     );
 
     return RailTooltip(
-      message: 'Support',
+      message: S.of(context).support,
       enabled: collapsed,
       child: button,
     );
@@ -127,14 +130,14 @@ class _MainPageState extends ConsumerState<_ClassicShell> {
     final button = RailItemButton(
       onPressed: () => context.go(Routes.profiles.path),
       icon: const ActiveProfileAvatar(size: 24),
-      label: const Text('Switch user'),
+      label: Text(S.of(context).switchUser),
       foregroundColor: _theme.colorScheme.onPrimary,
       fontSize: 16,
       horizontalPadding: 30,
     );
 
     return RailTooltip(
-      message: 'Switch user',
+      message: S.of(context).switchUser,
       enabled: collapsed,
       child: button,
     );
@@ -162,14 +165,14 @@ class _MainPageState extends ConsumerState<_ClassicShell> {
     final button = RailItemButton(
       onPressed: ref.read(authProvider.notifier).logout,
       icon: const Icon(JPlayer.log_out),
-      label: const Text('Log out'),
+      label: Text(S.of(context).logOut),
       foregroundColor: _theme.colorScheme.onPrimary,
       fontSize: 16,
       horizontalPadding: 30,
     );
 
     return RailTooltip(
-      message: 'Log out',
+      message: S.of(context).logOut,
       enabled: collapsed,
       child: button,
     );

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/fanart/fanart_client.dart';
 import 'package:jplayer/src/core/http/user_agent.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
@@ -91,13 +92,13 @@ class FanartAccountNotifier extends StateNotifier<FanartAccount> {
     } on FanartException catch (error) {
       if (attempt != _attempt) return false;
       return _fail(switch (error.failure) {
-        FanartFailure.badKey => 'fanart.tv rejected these keys',
-        _ => 'Could not reach fanart.tv: ${error.message}',
+        FanartFailure.badKey => S.current.fanartRejectedKeys,
+        _ => S.current.couldNotReachService('fanart.tv', error.message),
       }, credentials: credentials);
     } on Object catch (error) {
       if (attempt != _attempt) return false;
       return _fail(
-        'Could not reach fanart.tv: $error',
+        S.current.couldNotReachService('fanart.tv', '$error'),
         credentials: credentials,
       );
     }

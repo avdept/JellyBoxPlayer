@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_client.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_service.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_account_provider.dart';
@@ -81,29 +82,28 @@ class _ListenBrainzConnectFormState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final service = widget.service;
+    final l10n = S.of(context);
     final tokenLabel = service == ListenBrainzService.listenBrainz
-        ? 'User token'
-        : 'API key';
+        ? l10n.userToken
+        : l10n.apiKey;
     final (intro, urlLabel, tokenPage, tokenLink) = switch (service) {
       ListenBrainzService.listenBrainz => (
-        'Paste the user token from your ListenBrainz settings.',
-        'API URL',
+        l10n.pasteListenBrainzToken,
+        l10n.apiUrl,
         ListenBrainzConnectForm.tokenPageUri,
-        'Get your token from listenbrainz.org',
+        l10n.getTokenFromListenBrainz,
       ),
       ListenBrainzService.koito => (
-        'Create an API key in Koito under Settings → API Keys '
-            'and paste it here.',
-        'Server URL',
+        l10n.koitoApiKeyIntro,
+        l10n.serverUrl,
         null,
         null,
       ),
       ListenBrainzService.rocksky => (
-        'Create an API key on rocksky.app under API Applications '
-            'and paste it here.',
-        'API URL',
+        l10n.rockskyApiKeyIntro,
+        l10n.apiUrl,
         ListenBrainzConnectForm.rockskyKeysUri,
-        'Create a key on rocksky.app',
+        l10n.createKeyOnRocksky,
       ),
     };
     return SafeArea(
@@ -113,7 +113,7 @@ class _ListenBrainzConnectFormState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ModalFormHeader('Connect ${service.name}'),
+          ModalFormHeader(l10n.connectService(service.name)),
           const SizedBox(height: 8),
           Text(
             intro,
@@ -176,7 +176,7 @@ class _ListenBrainzConnectFormState
           ),
           const SizedBox(height: 16),
           ModalFormActions(
-            submitLabel: 'Connect',
+            submitLabel: S.of(context).connect,
             onSubmit: () => unawaited(_submit()),
             busy: _submitting,
           ),

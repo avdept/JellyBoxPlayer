@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/presentation/shell/song_set.dart';
 import 'package:jplayer/src/presentation/widgets/song_set_page.dart';
@@ -23,6 +24,6 @@ class _InstantMixPageState extends ConsumerState<InstantMixPage> {
   @override
   Widget build(BuildContext context) => SongSetPage(
     set: instantMixSet(ref, widget.mix),
-    defaultOrderLabel: 'Mix order',
+    defaultOrderLabel: S.of(context).mixOrder,
   );
 }

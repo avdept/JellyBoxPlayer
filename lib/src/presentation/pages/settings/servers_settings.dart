@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
@@ -20,37 +21,37 @@ class ServersSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
-        const SettingsGroupHeader('Accounts'),
+        SettingsGroupHeader(S.of(context).accounts),
         const ServerAccountList(),
-        const SettingCheckbox(
+        SettingCheckbox(
           setting: AppSetting.multiUser,
-          label: 'Enable multi-user usage',
+          label: S.of(context).multiUserSetting,
         ),
         if (ref.watch(settingProvider(AppSetting.multiUser))) ...[
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.loginToLastProfile,
-            label: 'Login to last profile',
+            label: S.of(context).loginToLastProfile,
           ),
           TextButton.icon(
             onPressed: () => context.go(Routes.profiles.path),
             style: settingsButtonStyle(),
             icon: const Icon(Icons.people_outline),
-            label: const Text("Who's listening?"),
+            label: Text(S.of(context).whosListening),
           ),
         ],
-        const SettingsGroupHeader('Addresses'),
+        SettingsGroupHeader(S.of(context).addresses),
         const ServerAddressSettings(),
-        const SettingsGroupHeader('Libraries'),
-        const SettingCheckbox(
+        SettingsGroupHeader(S.of(context).libraries),
+        SettingCheckbox(
           setting: AppSetting.allLibrariesChoice,
-          label: 'Show "All libraries" in library selector',
+          label: S.of(context).allLibrariesChoiceSetting,
         ),
         if (ref.watch(
           serverCapabilitiesProvider.select((c) => c.multiLibrarySelection),
         ))
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.multiLibrarySelection,
-            label: 'Allow multi-library selection',
+            label: S.of(context).multiLibrarySelectionSetting,
           ),
         if (!device.isDesktop) ...[
           const SizedBox(height: 16),
@@ -60,8 +61,8 @@ class ServersSettings extends ConsumerWidget {
             icon: const Icon(JPlayer.log_out),
             label: Text(
               ref.watch(accountsProvider).length > 1
-                  ? 'Log out of all servers'
-                  : 'Log out',
+                  ? S.of(context).logOutOfAllServers
+                  : S.of(context).logOut,
             ),
           ),
         ],

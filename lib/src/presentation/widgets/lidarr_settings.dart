@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
 import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
@@ -41,8 +42,11 @@ class LidarrSettings extends ConsumerWidget {
                 padding: const EdgeInsets.only(left: 12),
                 child: Text(
                   account.version == null
-                      ? 'Connected to ${account.url}'
-                      : 'Connected to ${account.url} (v${account.version})',
+                      ? S.of(context).connectedTo(account.url)
+                      : S.of(context).connectedToVersion(
+                          account.url,
+                          '${account.version}',
+                        ),
                   style: TextStyle(color: muted),
                 ),
               ),
@@ -52,7 +56,7 @@ class LidarrSettings extends ConsumerWidget {
                   ref.read(lidarrAccountProvider.notifier).disconnect(),
                 ),
                 style: _buttonStyle,
-                child: const Text('Disconnect'),
+                child: Text(S.of(context).disconnect),
               ),
             ],
           ),
@@ -60,7 +64,7 @@ class LidarrSettings extends ConsumerWidget {
           AppCheckbox(
             padding: const EdgeInsets.fromLTRB(9, 8, 12, 8),
             value: ref.watch(settingProvider(AppSetting.lidarrSearchOnAdd)),
-            label: const Text('Let Lidarr search for new additions'),
+            label: Text(S.of(context).lidarrSearchOnAddSetting),
             onChanged: (value) => ref
                 .read(appSettingsProvider.notifier)
                 .setEnabled(AppSetting.lidarrSearchOnAdd, value: value),
@@ -91,7 +95,7 @@ class LidarrSettings extends ConsumerWidget {
                 : () => _openConnectForm(context),
             style: _buttonStyle,
             icon: const Icon(Icons.link),
-            label: const Text('Connect Lidarr'),
+            label: Text(S.of(context).connectService('Lidarr')),
           ),
         ],
       ),
@@ -112,13 +116,16 @@ class _PlacementSettings extends ConsumerWidget {
       AsyncError(:final error) => Padding(
         padding: const EdgeInsets.only(left: 12, top: 4),
         child: Text(
-          'Could not read Lidarr settings: $error',
+          S.of(context).couldNotReadLidarrSettings('$error'),
           style: TextStyle(fontSize: 13, color: theme.colorScheme.error),
         ),
       ),
       _ => Padding(
         padding: const EdgeInsets.only(left: 12, top: 4),
-        child: Text('Reading Lidarr settings…', style: TextStyle(color: muted)),
+        child: Text(
+          S.of(context).readingLidarrSettings,
+          style: TextStyle(color: muted),
+        ),
       ),
     };
   }
@@ -130,7 +137,7 @@ class _PlacementSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SettingRow<String>(
-          label: 'Root folder',
+          label: S.current.rootFolder,
           value: placement?.rootFolder.path ?? '',
           options: {
             for (final folder in options.rootFolders) folder.path: folder.label,
@@ -139,7 +146,7 @@ class _PlacementSettings extends ConsumerWidget {
               settings.setValue(AppSetting.lidarrRootFolder, value),
         ),
         _SettingRow<int>(
-          label: 'Quality profile',
+          label: S.current.qualityProfile,
           value: placement?.qualityProfile?.id ?? 0,
           options: {
             for (final profile in options.qualityProfiles)
@@ -149,7 +156,7 @@ class _PlacementSettings extends ConsumerWidget {
               settings.setValue(AppSetting.lidarrQualityProfile, '$value'),
         ),
         _SettingRow<int>(
-          label: 'Metadata profile',
+          label: S.current.metadataProfile,
           value: placement?.metadataProfile?.id ?? 0,
           options: {
             for (final profile in options.metadataProfiles)

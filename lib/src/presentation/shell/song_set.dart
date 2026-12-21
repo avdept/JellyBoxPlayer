@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
@@ -46,7 +47,7 @@ typedef SongSet = ({
   void Function(LibraryItem song) onItemUpdated,
 });
 
-const noSongsMatchMessage = 'No songs match.';
+String get noSongsMatchMessage => S.current.noSongsMatch;
 
 void refreshInstantMix(WidgetRef ref, String mixId) =>
     ref.read(instantMixesProvider.notifier).refresh(mixId).ignore();
@@ -75,7 +76,7 @@ SongSet instantMixSet(WidgetRef ref, LibraryItem item) {
             isGenreRadioSeed(mix.seed) ||
             isGenreShuffleSeed(mix.seed)
         ? null
-        : 'Based on ${mix.seed.name}',
+        : S.current.basedOn(mix.seed.name),
     item: item,
     canResume: true,
     songs: songs,
@@ -84,7 +85,7 @@ SongSet instantMixSet(WidgetRef ref, LibraryItem item) {
     queue: null,
     listSet: item,
     body: missing ? SongSetBody.empty : SongSetBody.list,
-    message: missing ? 'This mix is no longer available' : null,
+    message: missing ? S.current.mixNoLongerAvailable : null,
     customCover: ref.watch(customPlaylistCoverProvider(mixId)),
     coverItems: songs.take(4).toList(),
     isPlayLoading: ref.watch(setPlaybackProvider) == mixId,
@@ -141,11 +142,11 @@ SongSet generatedPlaylistSet(WidgetRef ref, LibraryItem playlist) {
     _ when isLoading => (SongSetBody.loading, null),
     _ when isOffline => (
       SongSetBody.offline,
-      "You're offline, so playlists need a connection.",
+      S.current.offlinePlaylistsNotice,
     ),
     _ => (
       SongSetBody.error,
-      today.error?.toString() ?? 'This playlist has no songs yet.',
+      today.error?.toString() ?? S.current.playlistNoSongsYet,
     ),
   };
 
@@ -209,7 +210,7 @@ SongSet onRepeatSet(WidgetRef ref) {
     data: (list) => switch (null) {
       _ when list.isEmpty => (
         SongSetBody.empty,
-        'Nothing played in the last 30 days.',
+        S.current.nothingPlayedLast30Days,
       ),
       _ when shown.isEmpty => (SongSetBody.empty, noSongsMatchMessage),
       _ => (SongSetBody.list, null),
@@ -220,7 +221,7 @@ SongSet onRepeatSet(WidgetRef ref) {
 
   return (
     name: UserPlaylist.onRepeat.name,
-    subtitle: 'Most played in the last 30 days',
+    subtitle: S.current.mostPlayedLast30Days,
     item: onRepeat,
     canResume: onRepeat != null,
     songs: items,
@@ -259,12 +260,12 @@ SongSet onRepeatSet(WidgetRef ref) {
   );
 }
 
-const likedSongsSortLabels = <EntityFilter, String>{
-  EntityFilter.dateLiked: 'Date Liked',
-  EntityFilter.sortName: 'Name',
-  EntityFilter.dateCreated: 'Date Added',
-  EntityFilter.albumArtist: 'Album Artist',
-  EntityFilter.random: 'Random',
+Map<EntityFilter, String> get likedSongsSortLabels => {
+  EntityFilter.dateLiked: S.current.dateLiked,
+  EntityFilter.sortName: S.current.name,
+  EntityFilter.dateCreated: S.current.dateAdded,
+  EntityFilter.albumArtist: S.current.albumArtist,
+  EntityFilter.random: S.current.random,
 };
 
 Map<EntityFilter, String> likedSongsSortOptions(
@@ -313,8 +314,8 @@ SongSet favouriteSongsSet(WidgetRef ref, Filter filter) {
         ? (
             SongSetBody.empty,
             isOffline
-                ? 'Liked songs are not downloaded.'
-                : "There's no songs yet.",
+                ? S.current.likedSongsNotDownloaded
+                : S.current.noSongsYet,
             list,
           )
         : (SongSetBody.list, null, list),

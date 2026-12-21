@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
@@ -18,10 +19,10 @@ ImageProvider pinnedItemCover(
 }
 
 String pinnedItemKindLabel(ItemKind kind) => switch (kind) {
-  ItemKind.song => 'Song',
-  ItemKind.album => 'Album',
-  ItemKind.artist => 'Artist',
-  ItemKind.playlist => 'Playlist',
+  ItemKind.song => S.current.song,
+  ItemKind.album => S.current.album,
+  ItemKind.artist => S.current.artist,
+  ItemKind.playlist => S.current.playlist,
   _ => '',
 };
 
@@ -32,7 +33,7 @@ Future<LibraryItem?> resolvePinnedItem(
 }) async {
   notify ??= (_) {};
   if (ref.read(isOfflineProvider)) {
-    notify('Not available offline');
+    notify(S.current.notAvailableOffline);
     return null;
   }
   try {
@@ -40,7 +41,7 @@ Future<LibraryItem?> resolvePinnedItem(
         .read(libraryActionsProvider)
         .lookup(pin.itemId, kind: pin.kind);
   } on Object {
-    notify('Could not open "${pin.name}"');
+    notify(S.current.couldNotOpenQuoted(pin.name));
     return null;
   }
 }
@@ -60,9 +61,9 @@ Future<void> playResolvedPinnedItem(
       _ => Future.value(SetPlaybackResult.busy),
     };
     if (result == SetPlaybackResult.empty) {
-      notify?.call('Nothing to play in "${item.name}"');
+      notify?.call(S.current.nothingToPlayIn(item.name));
     }
   } on Object {
-    notify?.call('Could not start playing "${item.name}"');
+    notify?.call(S.current.couldNotStartPlaying(item.name));
   }
 }

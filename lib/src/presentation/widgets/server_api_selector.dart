@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/data/backend/server_identity.dart';
 import 'package:jplayer/src/presentation/utils/server_logo.dart';
@@ -13,8 +14,8 @@ class ServerApiSelector extends StatelessWidget {
     super.key,
   });
 
-  static const label = 'This server speaks more than one API';
-  static const experimentalLabel = 'experimental';
+  static String get label => S.current.serverSpeaksMultipleApis;
+  static String get experimentalLabel => S.current.experimental;
 
   final List<ServerIdentity> choices;
   final String? selectedUrl;
@@ -83,7 +84,7 @@ class ServerApiSelector extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '${choice.serverType.label} API',
+                  S.of(context).apiWithName(choice.serverType.label),
                   style: TextStyle(
                     fontFamily: FontFamily.inter,
                     fontSize: 13,

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
@@ -139,6 +140,7 @@ enum AppSetting {
     defaultValue: <String, double>{},
     syncs: true,
   ),
+  appLanguage('app_language', defaultValue: 'system'),
   lidarrUrl('lidarr_url', defaultValue: ''),
   lidarrRootFolder('lidarr_root_folder', defaultValue: ''),
   lidarrQualityProfile(
@@ -497,6 +499,16 @@ final defaultStartPageProvider = Provider<StartPage>(
       )] ??
       StartPage.home,
 );
+
+final appLocaleProvider = Provider<Locale?>((ref) {
+  final value = _asString(
+    ref.watch(appSettingsProvider)[AppSetting.appLanguage],
+    AppSetting.appLanguage,
+  );
+  if (value.isEmpty || value == 'system') return null;
+  final parts = value.split('_');
+  return parts.length > 1 ? Locale(parts[0], parts[1]) : Locale(parts[0]);
+});
 
 bool _asBool(Object? value, AppSetting setting) {
   final resolved = value ?? setting.defaultValue;

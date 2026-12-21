@@ -1,9 +1,10 @@
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/shaders/shader_config.dart';
 
 abstract final class FluidShader {
   static const clockFps = ShaderKnob(
     key: 'fps',
-    label: 'Clock fps',
+    label: _clockFpsLabel,
     min: 5,
     max: 60,
     defaultValue: 60,
@@ -13,19 +14,19 @@ abstract final class FluidShader {
 
   static const waterColors = ShaderToggle(
     key: 'waterColors',
-    label: 'Water colours',
+    label: _waterColorsLabel,
     defaultValue: false,
   );
 
   static const reactToPointer = ShaderToggle(
     key: 'reactToPointer',
-    label: 'React to mouse movement',
+    label: _reactToPointerLabel,
     defaultValue: true,
   );
 
   static const coverColors = ShaderKnob(
     key: 'coverColors',
-    label: 'Cover colours in water',
+    label: _coverColorsLabel,
     min: 0,
     max: 2,
     defaultValue: 2,
@@ -36,7 +37,7 @@ abstract final class FluidShader {
 
   static const flowSize = ShaderKnob(
     key: 'flowSize',
-    label: 'Flow map size',
+    label: _flowSizeLabel,
     min: 64,
     max: 1024,
     defaultValue: 256,
@@ -48,7 +49,7 @@ abstract final class FluidShader {
 
   static const strength = ShaderKnob(
     key: 'strength',
-    label: 'Strength',
+    label: _strengthLabel,
     min: 0,
     max: 2,
     defaultValue: 0.7,
@@ -56,7 +57,7 @@ abstract final class FluidShader {
 
   static const falloff = ShaderKnob(
     key: 'falloff',
-    label: 'Stroke width',
+    label: _falloffLabel,
     min: 0.02,
     max: 0.4,
     defaultValue: 0.12,
@@ -65,7 +66,7 @@ abstract final class FluidShader {
 
   static const dissipation = ShaderKnob(
     key: 'dissipation',
-    label: 'Dissipation',
+    label: _dissipationLabel,
     min: 0.8,
     max: 0.995,
     defaultValue: 0.95,
@@ -74,7 +75,7 @@ abstract final class FluidShader {
 
   static const advection = ShaderKnob(
     key: 'advection',
-    label: 'Advection',
+    label: _advectionLabel,
     min: 0,
     max: 0.1,
     defaultValue: 0.03,
@@ -83,7 +84,7 @@ abstract final class FluidShader {
 
   static const velocityGain = ShaderKnob(
     key: 'velocityGain',
-    label: 'Velocity gain',
+    label: _velocityGainLabel,
     min: 0.1,
     max: 2,
     defaultValue: 0.6,
@@ -91,7 +92,7 @@ abstract final class FluidShader {
 
   static const velocitySmoothing = ShaderKnob(
     key: 'velocitySmoothing',
-    label: 'Velocity smoothing',
+    label: _velocitySmoothingLabel,
     min: 0.1,
     max: 1,
     defaultValue: 0.5,
@@ -99,7 +100,7 @@ abstract final class FluidShader {
 
   static const config = ShaderConfig(
     id: 'fluid',
-    title: 'Flow tuning',
+    title: _titleLabel,
     toggles: [waterColors, reactToPointer],
     knobs: [
       clockFps,
@@ -113,6 +114,30 @@ abstract final class FluidShader {
       velocitySmoothing,
     ],
   );
+
+  static String _clockFpsLabel() => S.current.shaderClockFps;
+
+  static String _waterColorsLabel() => S.current.shaderWaterColors;
+
+  static String _reactToPointerLabel() => S.current.shaderReactToMouse;
+
+  static String _coverColorsLabel() => S.current.shaderCoverColors;
+
+  static String _flowSizeLabel() => S.current.shaderFlowMapSize;
+
+  static String _strengthLabel() => S.current.shaderStrength;
+
+  static String _falloffLabel() => S.current.shaderStrokeWidth;
+
+  static String _dissipationLabel() => S.current.shaderDissipation;
+
+  static String _advectionLabel() => S.current.shaderAdvection;
+
+  static String _velocityGainLabel() => S.current.shaderVelocityGain;
+
+  static String _velocitySmoothingLabel() => S.current.shaderVelocitySmoothing;
+
+  static String _titleLabel() => S.current.flowTuning;
 }
 
 class FluidSettings {

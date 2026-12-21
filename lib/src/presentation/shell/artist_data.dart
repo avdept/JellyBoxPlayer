@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
@@ -157,10 +158,10 @@ mixin ArtistData<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     try {
       final result = await play();
       if (result == SetPlaybackResult.empty) {
-        notify('Nothing to play in "${setItem.name}"');
+        notify(S.current.nothingToPlayIn(setItem.name));
       }
     } on Object catch (_) {
-      notify('Could not start playing "${setItem.name}"');
+      notify(S.current.couldNotStartPlaying(setItem.name));
     }
   }
 }

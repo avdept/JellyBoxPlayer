@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
@@ -8,46 +9,57 @@ import 'package:jplayer/src/presentation/utils/utils.dart';
 class PlayerSettings extends ConsumerWidget {
   const PlayerSettings({super.key});
 
-  static const Map<KeepScreenOn, String> _keepScreenOnLabels = {
-    KeepScreenOn.never: 'Never',
-    KeepScreenOn.charging: 'While charging',
-    KeepScreenOn.always: 'Always',
+  static Map<KeepScreenOn, String> _keepScreenOnLabels(BuildContext context) =>
+      {
+        KeepScreenOn.never: S.of(context).never,
+        KeepScreenOn.charging: S.of(context).whileCharging,
+        KeepScreenOn.always: S.of(context).always,
+      };
+
+  static Map<VolumeNormalization, String> _normalizationLabels(
+    BuildContext context,
+  ) => {
+    VolumeNormalization.off: S.of(context).off,
+    VolumeNormalization.track: S.of(context).perSong,
+    VolumeNormalization.album: S.of(context).perAlbum,
   };
 
-  static const Map<VolumeNormalization, String> _normalizationLabels = {
-    VolumeNormalization.off: 'Off',
-    VolumeNormalization.track: 'Per song',
-    VolumeNormalization.album: 'Per album',
+  static Map<AnimationSpeed, String> _animationSpeedLabels(
+    BuildContext context,
+  ) => {
+    AnimationSpeed.none: S.of(context).none,
+    AnimationSpeed.slow: S.of(context).slow,
+    AnimationSpeed.medium: S.of(context).medium,
+    AnimationSpeed.fast: S.of(context).fast,
   };
 
-  static const Map<AnimationSpeed, String> _animationSpeedLabels = {
-    AnimationSpeed.none: 'None',
-    AnimationSpeed.slow: 'Slow',
-    AnimationSpeed.medium: 'Medium',
-    AnimationSpeed.fast: 'Fast',
+  static Map<StudioBackground, String> _studioBackgroundLabels(
+    BuildContext context,
+  ) => {
+    StudioBackground.aurora: S.of(context).aurora,
+    StudioBackground.fluid: S.of(context).fluid,
   };
 
-  static const Map<StudioBackground, String> _studioBackgroundLabels = {
-    StudioBackground.aurora: 'Aurora',
-    StudioBackground.fluid: 'Fluid',
+  static Map<StudioLyricsPlacement, String> _studioLyricsLabels(
+    BuildContext context,
+  ) => {
+    StudioLyricsPlacement.right: S.of(context).rightSide,
+    StudioLyricsPlacement.left: S.of(context).leftSide,
+    StudioLyricsPlacement.separate: S.of(context).separatePage,
   };
 
-  static const Map<StudioLyricsPlacement, String> _studioLyricsLabels = {
-    StudioLyricsPlacement.right: 'Right side',
-    StudioLyricsPlacement.left: 'Left side',
-    StudioLyricsPlacement.separate: 'Separate page',
+  static Map<LyricsAlignment, String> _lyricsAlignmentLabels(
+    BuildContext context,
+  ) => {
+    LyricsAlignment.left: S.of(context).left,
+    LyricsAlignment.center: S.of(context).middle,
+    LyricsAlignment.right: S.of(context).right,
   };
 
-  static const Map<LyricsAlignment, String> _lyricsAlignmentLabels = {
-    LyricsAlignment.left: 'Left',
-    LyricsAlignment.center: 'Middle',
-    LyricsAlignment.right: 'Right',
-  };
-
-  static const Map<LyricsBlur, String> _lyricsBlurLabels = {
-    LyricsBlur.off: 'Disabled',
-    LyricsBlur.medium: 'Medium',
-    LyricsBlur.hard: 'Hard',
+  static Map<LyricsBlur, String> _lyricsBlurLabels(BuildContext context) => {
+    LyricsBlur.off: S.of(context).disabled,
+    LyricsBlur.medium: S.of(context).medium,
+    LyricsBlur.hard: S.of(context).hard,
   };
 
   @override
@@ -57,111 +69,99 @@ class PlayerSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
-        const SettingsGroupHeader('Playback'),
-        const SettingCheckbox(
+        SettingsGroupHeader(S.of(context).playback),
+        SettingCheckbox(
           setting: AppSetting.infinitePlayback,
-          label: 'Infinite playback',
+          label: S.of(context).infinitePlayback,
         ),
-        const SettingNote(
-          'When the queue is about to end, adds songs similar to what '
-          'you have been playing. Paused while repeat is on.',
-        ),
+        SettingNote(S.of(context).infinitePlaybackNote),
         SettingsEnumDropdown<VolumeNormalization>(
-          label: 'Volume normalization',
+          label: S.of(context).volumeNormalization,
           setting: AppSetting.volumeNormalization,
           value: volumeNormalizationProvider,
-          options: _normalizationLabels,
+          options: _normalizationLabels(context),
         ),
-        const SettingNote(
-          'Turns loud songs down so everything plays at a similar volume. '
-          'Uses the loudness your server measured: Jellyfin 10.9 or newer, '
-          'or ReplayGain tags on Navidrome. Per album keeps the volume '
-          'differences inside an album. This device only, not when casting.',
-        ),
+        SettingNote(S.of(context).volumeNormalizationNote),
         if (device.isMobile) ...[
-          const SettingsGroupHeader('Player bar'),
-          const SettingCheckbox(
+          SettingsGroupHeader(S.of(context).playerBar),
+          SettingCheckbox(
             setting: AppSetting.miniPlayerSeekLocked,
-            label: 'Lock the progress bar',
+            label: S.of(context).lockTheProgressBar,
           ),
-          const SettingNote(
-            'Touching the progress bar on the collapsed player opens '
-            'Now Playing instead of changing the position. You can still '
-            'seek in Now Playing.',
-          ),
-          const SettingsGroupHeader('Landscape player'),
+          SettingNote(S.of(context).lockTheProgressBarNote),
+          SettingsGroupHeader(S.of(context).landscapePlayer),
           SettingsEnumDropdown<KeepScreenOn>(
-            label: 'Keep the screen on',
+            label: S.of(context).keepTheScreenOn,
             setting: AppSetting.keepScreenOn,
             value: keepScreenOnProvider,
-            options: _keepScreenOnLabels,
+            options: _keepScreenOnLabels(context),
           ),
           SettingsEnumDropdown<AnimationSpeed>(
-            label: 'Animation speed',
+            label: S.of(context).animationSpeed,
             setting: AppSetting.animationSpeed,
             value: animationSpeedProvider,
-            options: _animationSpeedLabels,
+            options: _animationSpeedLabels(context),
           ),
         ] else ...[
-          const SettingsGroupHeader('Studio Mode'),
+          SettingsGroupHeader(S.of(context).studioMode),
           if (supportsWindowFullscreen)
-            const SettingCheckbox(
+            SettingCheckbox(
               setting: AppSetting.studioModeFullscreen,
-              label: 'Make player full screen when Studio Mode enabled',
+              label: S.of(context).studioModeFullscreenSetting,
             ),
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.studioModeVideoCovers,
-            label: 'Use video covers when available',
+            label: S.of(context).useVideoCoversSetting,
           ),
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.studioModePinnedControls,
-            label: 'Always show controls',
+            label: S.of(context).alwaysShowControls,
           ),
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.studioModeCoverOverVideo,
-            label: 'Show cover art over video background',
+            label: S.of(context).coverOverVideoSetting,
           ),
-          const SettingCheckbox(
+          SettingCheckbox(
             setting: AppSetting.studioModeRememberLyrics,
-            label: 'Remember lyrics mode',
+            label: S.of(context).rememberLyricsMode,
           ),
           SettingsEnumDropdown<StudioBackground>(
-            label: 'Background',
+            label: S.of(context).background,
             setting: AppSetting.studioModeBackground,
             value: studioBackgroundProvider,
-            options: _studioBackgroundLabels,
+            options: _studioBackgroundLabels(context),
           ),
           SettingsEnumDropdown<StudioLyricsPlacement>(
-            label: 'Show lyrics',
+            label: S.of(context).showLyrics,
             setting: AppSetting.studioModeLyricsPlacement,
             value: studioLyricsPlacementProvider,
-            options: _studioLyricsLabels,
+            options: _studioLyricsLabels(context),
           ),
           SettingsEnumDropdown<AnimationSpeed>(
-            label: 'Animation speed',
+            label: S.of(context).animationSpeed,
             setting: AppSetting.animationSpeed,
             value: animationSpeedProvider,
-            options: _animationSpeedLabels,
+            options: _animationSpeedLabels(context),
           ),
           if (supportsKeepScreenOn) ...[
             SettingsEnumDropdown<KeepScreenOn>(
-              label: 'Keep the screen on',
+              label: S.of(context).keepTheScreenOn,
               setting: AppSetting.keepScreenOn,
               value: keepScreenOnProvider,
-              options: _keepScreenOnLabels,
+              options: _keepScreenOnLabels(context),
             ),
-            const SettingNote('Applies while Studio Mode is open.'),
+            SettingNote(S.of(context).studioModeKeepScreenOnNote),
           ],
         ],
-        const SettingsGroupHeader('Lyrics'),
+        SettingsGroupHeader(S.of(context).lyrics),
         SettingsEnumDropdown<LyricsAlignment>(
-          label: 'Lyrics text alignment',
+          label: S.of(context).lyricsTextAlignment,
           setting: AppSetting.lyricsAlignment,
           value: lyricsAlignmentProvider,
-          options: _lyricsAlignmentLabels,
+          options: _lyricsAlignmentLabels(context),
         ),
         SettingSlider(
-          label: 'Lyrics text size',
+          label: S.of(context).lyricsTextSize,
           setting: AppSetting.lyricsTextSize,
           value: lyricsTextSizeProvider,
           min: lyricsTextSizeMin,
@@ -170,19 +170,16 @@ class PlayerSettings extends ConsumerWidget {
           suffix: '%',
         ),
         SettingsEnumDropdown<LyricsBlur>(
-          label: 'Blur of other lines',
+          label: S.of(context).lyricsBlur,
           setting: AppSetting.lyricsBlur,
           value: lyricsBlurProvider,
-          options: _lyricsBlurLabels,
+          options: _lyricsBlurLabels(context),
         ),
-        const SettingCheckbox(
+        SettingCheckbox(
           setting: AppSetting.lrclibLyrics,
-          label: 'Find missing lyrics on LRCLIB',
+          label: S.of(context).lrclibLyricsSetting,
         ),
-        const SettingNote(
-          'When your server has no lyrics for a song, looks '
-          'them up on lrclib.net, a free public lyrics library.',
-        ),
+        SettingNote(S.of(context).lrclibLyricsNote),
       ],
     );
   }

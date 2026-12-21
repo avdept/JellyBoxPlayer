@@ -1,3 +1,4 @@
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/ephemeral_playlist/ephemeral_playlist_id.dart';
 import 'package:jplayer/src/domain/models/library_item/item_kind.dart';
 import 'package:jplayer/src/domain/models/library_item/library_item.dart';
@@ -41,10 +42,10 @@ LibraryItem instantMixItem(LibraryItem seed, {required DateTime createdAt}) =>
     LibraryItem(
       id: EphemeralPlaylistId.instantMix(seed.id, createdAt),
       name: isGenreRadioSeed(seed)
-          ? '${seed.name} Radio'
+          ? S.current.nameRadio(seed.name)
           : isSoundMixSeed(seed) || isGenreShuffleSeed(seed)
-          ? '${seed.name} Mix'
-          : "${seed.name}'s mix",
+          ? S.current.nameMix(seed.name)
+          : S.current.namesMix(seed.name),
       kind: ItemKind.playlist,
       images: seed.images,
     );

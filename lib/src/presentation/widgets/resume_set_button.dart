@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
@@ -21,7 +22,9 @@ Future<void> resumeSet(
 ) async {
   if (await resumeSetPlayback(ref, point) || !context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text('Nothing to resume in "${point.item.name}"')),
+    SnackBar(
+      content: Text(S.of(context).nothingToResumeIn(point.item.name)),
+    ),
   );
 }
 
@@ -43,7 +46,7 @@ class ResumeSetButton extends ConsumerWidget {
         child: OutlinedButton.icon(
           onPressed: busy ? null : () => resumeSet(context, ref, point),
           icon: const Icon(Icons.play_circle_outline, size: 18),
-          label: const Text('Resume'),
+          label: Text(S.of(context).resume),
           style: OutlinedButton.styleFrom(
             foregroundColor: color,
             side: BorderSide(color: color.withValues(alpha: 0.4)),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -38,7 +39,7 @@ class _SearchResultsPageState extends ConsumerState<SearchResultsPage> {
   Widget _error(WidgetRef ref, Object error) => SliverToBoxAdapter(
     child: ref.watch(isOfflineProvider)
         ? OfflineNotice(
-            message: "You're offline, so search needs a connection.",
+            message: S.of(context).offlineSearchNotice,
             showDownloadsLink: true,
           )
         : Text(error.toString()),

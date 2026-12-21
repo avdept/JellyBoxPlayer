@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
@@ -81,7 +82,7 @@ List<HomeSection> homeSections(
   Future<void> play(LibraryItem item) async {
     final result = await ref.read(setPlaybackProvider.notifier).playItem(item);
     if (result == SetPlaybackResult.empty) {
-      notify('Nothing to play in "${item.name}"');
+      notify(S.current.nothingToPlayIn(item.name));
     }
   }
 
@@ -89,7 +90,7 @@ List<HomeSection> homeSections(
     final point = ref.read(resumePointProvider(item.id));
     if (point == null) return;
     if (!await resumeSetPlayback(ref, point)) {
-      notify('Nothing to resume in "${point.item.name}"');
+      notify(S.current.nothingToResumeIn(point.item.name));
     }
   }
 
@@ -131,7 +132,7 @@ List<HomeSection> homeSections(
   return [
     section(
       HomeSectionId.recentlyAdded,
-      'Recently added',
+      S.current.recentlyAdded,
       ref.watch(recentlyAddedAlbumsProvider),
       likes: recentlyAddedAlbumsProvider,
       onRetry: () => ref.invalidate(recentlyAddedAlbumsProvider),
@@ -140,7 +141,7 @@ List<HomeSection> homeSections(
     if (shown(AppSetting.recentReleasesHidden))
       section(
         HomeSectionId.recentReleases,
-        'Recent releases',
+        S.current.recentReleases,
         ref.watch(recentReleasesProvider),
         likes: recentReleasesProvider,
         onRetry: () => ref.invalidate(recentReleasesProvider),
@@ -148,7 +149,7 @@ List<HomeSection> homeSections(
     if (shown(AppSetting.generatedPlaylistsDisabled))
       section(
         HomeSectionId.madeForYou,
-        'Made for you',
+        S.current.madeForYou,
         ref.watch(todaysPlaylistItemsProvider),
         onRetry: () => ref.invalidate(todaysPlaylistsProvider),
         usesMixCover: true,
@@ -156,7 +157,7 @@ List<HomeSection> homeSections(
     if (resumePoints.isNotEmpty)
       section(
         HomeSectionId.jumpBackIn,
-        'Jump back in',
+        S.current.jumpBackIn,
         AsyncValue.data([for (final point in resumePoints) point.item]),
         onPlay: resume,
         usesMixCover: true,
@@ -165,7 +166,7 @@ List<HomeSection> homeSections(
     if (shown(AppSetting.recentlyPlayedHidden))
       section(
         HomeSectionId.recentlyPlayed,
-        'Recently played',
+        S.current.recentlyPlayed,
         ref.watch(recentlyPlayedItemsProvider),
         likes: recentlyPlayedAlbumsProvider,
         onRetry: () => ref.invalidate(recentlyPlayedAlbumsProvider),
@@ -175,7 +176,7 @@ List<HomeSection> homeSections(
     if (shown(AppSetting.favouritesHidden))
       section(
         HomeSectionId.favourites,
-        'Favourites',
+        S.current.favourites,
         ref.watch(homeFavouritesProvider),
         likes: homeFavouritesProvider,
         onTitleTap: (context) => context.open(const FavouritesDestination()),
@@ -184,7 +185,7 @@ List<HomeSection> homeSections(
       ),
     section(
       HomeSectionId.playlists,
-      'Playlists',
+      S.current.playlists,
       ref.watch(homePlaylistCardsProvider),
       likes: homePlaylistsProvider,
       onTitleTap: (context) {
@@ -196,7 +197,7 @@ List<HomeSection> homeSections(
     ),
     section(
       HomeSectionId.frequentlyPlayed,
-      'Frequently played',
+      S.current.frequentlyPlayed,
       ref.watch(frequentlyPlayedAlbumsProvider),
       likes: frequentlyPlayedAlbumsProvider,
       onRetry: () => ref.invalidate(frequentlyPlayedAlbumsProvider),

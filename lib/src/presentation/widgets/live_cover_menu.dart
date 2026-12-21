@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/animated_cover_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
@@ -14,7 +15,9 @@ List<ContextMenuAction> liveCoverActions(WidgetRef ref, Uri url) {
             ? Icons.motion_photos_on_outlined
             : Icons.motion_photos_off_outlined,
       ),
-      label: Text(hidden ? 'Show live cover' : 'Hide live cover'),
+      label: Text(
+        hidden ? S.current.showLiveCover : S.current.hideLiveCover,
+      ),
       run: () => ref.read(hiddenAnimatedCoversProvider.notifier).toggle(url),
     ),
   ];

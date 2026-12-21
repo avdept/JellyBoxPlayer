@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
@@ -79,10 +80,10 @@ class _TvNowPlayingPageState extends ConsumerState<TvNowPlayingPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Nothing is playing', style: TvTokens.title),
+              Text(S.of(context).nothingIsPlaying, style: TvTokens.title),
               const SizedBox(height: 20),
               TvButton(
-                label: 'Back',
+                label: S.of(context).back,
                 icon: Icons.arrow_back_rounded,
                 autofocus: true,
                 onSelect: () => Navigator.of(context).pop(),
@@ -288,7 +289,7 @@ class _Player extends ConsumerWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'Playing on ${elsewhere.name}',
+                  S.of(context).playingOn(elsewhere.name),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -679,16 +680,16 @@ class _QueueState extends ConsumerState<_Queue> {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      const Text(
-                        'Queue',
-                        style: TextStyle(
+                      Text(
+                        S.of(context).queue,
+                        style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(width: 10),
                       Text(
-                        '${queue.length} ${queue.length == 1 ? 'song' : 'songs'}',
+                        S.of(context).songsCount(queue.length),
                         style: TextStyle(
                           fontSize: 14,
                           color: theme.colorScheme.onPrimary.withValues(
@@ -714,7 +715,7 @@ class _QueueState extends ConsumerState<_Queue> {
           ),
           Expanded(
             child: queue.isEmpty
-                ? const Center(child: Text('Nothing in queue'))
+                ? Center(child: Text(S.of(context).nothingInQueue))
                 : ListView.builder(
                     controller: _scroll,
                     itemExtent: _rowHeight,

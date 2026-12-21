@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/library_actions_provider.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
@@ -49,9 +50,9 @@ class _SaveAsPlaylistFormState extends ConsumerState<SaveAsPlaylistForm> {
       case SaveAsPlaylistResult.saved:
         if (mounted) Navigator.of(context).pop(true);
       case SaveAsPlaylistResult.empty:
-        _fail('This playlist has no songs yet.');
+        _fail(S.current.playlistNoSongsYet);
       case SaveAsPlaylistResult.failed:
-        _fail("Couldn't save the playlist to your server.");
+        _fail(S.current.couldNotSavePlaylistToServer);
     }
   }
 
@@ -77,11 +78,10 @@ class _SaveAsPlaylistFormState extends ConsumerState<SaveAsPlaylistForm> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const ModalFormHeader('Save as playlist'),
+            ModalFormHeader(S.of(context).saveAsPlaylist),
             const SizedBox(height: 8),
             Text(
-              'Saves the current songs as a normal playlist on your server. '
-              'It does not change when this smart playlist updates.',
+              S.of(context).saveAsPlaylistNote,
               style: secondary,
             ),
             const SizedBox(height: 12),
@@ -89,7 +89,7 @@ class _SaveAsPlaylistFormState extends ConsumerState<SaveAsPlaylistForm> {
               controller: _name,
               fontSize: 16,
               autofocus: true,
-              hint: 'Playlist name',
+              hint: S.of(context).playlistName,
               onChanged: (_) => setState(() {}),
             ),
             if (_error case final error?)
@@ -108,13 +108,13 @@ class _SaveAsPlaylistFormState extends ConsumerState<SaveAsPlaylistForm> {
               alignment: AlignmentDirectional.centerStart,
               child: AppCheckbox(
                 value: _isPublic,
-                label: const Text('Is public'),
+                label: Text(S.of(context).isPublic),
                 onChanged: (value) => setState(() => _isPublic = value),
               ),
             ),
             const SizedBox(height: 16),
             ModalFormActions(
-              submitLabel: 'Save',
+              submitLabel: S.of(context).save,
               onSubmit: _name.text.trim().isEmpty
                   ? null
                   : () => unawaited(_submit()),

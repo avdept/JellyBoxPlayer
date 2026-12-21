@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_evaluator.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_presets.dart';
@@ -275,11 +276,11 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       }
       if (mounted) Navigator.of(context).pop(saved);
     } on SmartPlaylistCycle {
-      _fail('A playlist in these rules already uses this one.');
+      _fail(S.current.smartPlaylistCycle);
     } on InvalidSmartRules {
-      _fail('Some rules are incomplete.');
+      _fail(S.current.smartRulesIncomplete);
     } on Object catch (error) {
-      _fail("Couldn't save: $error");
+      _fail(S.current.couldNotSaveError('$error'));
     }
   }
 
@@ -319,7 +320,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   Widget build(BuildContext context) {
     final sections = [
       if (_creating) ..._presets(),
-      _label('Name'),
+      _label(S.of(context).name),
       AppTextInput(
         controller: _name,
         fontSize: 16,
@@ -331,7 +332,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       const SizedBox(height: 12),
       ..._shapeSection(),
       const SizedBox(height: 12),
-      _label('Refresh'),
+      _label(S.of(context).smartRefreshSection),
       ChoiceChips<SmartRefresh>(
         values: SmartRefresh.values,
         selected: _refresh,
@@ -345,7 +346,9 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       const SizedBox(height: 16),
       _previewSection(),
     ];
-    final title = _creating ? 'New smart playlist' : 'Edit smart playlist';
+    final title = _creating
+        ? S.of(context).newSmartPlaylist
+        : S.of(context).editSmartPlaylist;
     if (!widget.inSheet) {
       return SmartModalTheme(
         child: Padding(
@@ -411,7 +414,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   List<Widget> _presets() {
     final ratings = _ratings;
     return [
-      _label('Start from'),
+      _label(S.of(context).smartStartFrom),
       Wrap(
         spacing: 6,
         runSpacing: 6,
@@ -448,14 +451,14 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
         spacing: 8,
         children: [
           SmartAddButton(
-            label: 'Rule',
+            label: S.of(context).smartAddRule,
             onPressed: () => _setRoot(
               [...children, SmartRule.initial(SmartField.genre)],
               [..._nodeKeys, _nextKey++],
             ),
           ),
           SmartAddButton(
-            label: 'Group',
+            label: S.of(context).smartAddGroup,
             onPressed: () => _setRoot(
               [
                 ...children,
@@ -514,7 +517,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     final limit = _limit;
     final linked = ref.watch(linkSignedInProvider);
     return [
-      _label('Order'),
+      _label(S.of(context).smartOrder),
       Wrap(
         spacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -546,7 +549,9 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
               value: sort.descending,
               values: const [true, false],
               label: (descending) =>
-                  descending ? 'Highest first' : 'Lowest first',
+                  descending
+                  ? S.of(context).highestFirst
+                  : S.of(context).lowestFirst,
               onChanged: (descending) => _setRules(
                 _rules.copyWith(
                   sort: SmartSort(
@@ -560,7 +565,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
         ],
       ),
       const SizedBox(height: 8),
-      _label('Limit'),
+      _label(S.of(context).smartLimit),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
@@ -569,9 +574,9 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
             for (final option in _Limit.values)
               SmartChoiceChip(
                 label: switch (option) {
-                  _Limit.none => 'No limit',
-                  _Limit.songs => 'Songs',
-                  _Limit.minutes => 'Minutes',
+                  _Limit.none => S.of(context).noLimit,
+                  _Limit.songs => S.of(context).songs,
+                  _Limit.minutes => S.of(context).minutes,
                 },
                 selected: option == limit,
                 onSelected: () {
@@ -612,7 +617,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
         children: [
           AppCheckbox(
             value: _perArtist,
-            label: const Text('At most'),
+            label: Text(S.of(context).smartAtMost),
             onChanged: (on) {
               _perArtist = on;
               _setRules(
@@ -630,7 +635,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
                 _rules.copyWith(maxPerArtist: () => int.tryParse(text)),
               ),
             ),
-          const Text('songs per artist'),
+          Text(S.of(context).smartSongsPerArtist),
         ],
       ),
     ];
@@ -640,11 +645,11 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     final colors = AppColors.from(context);
     final secondary = TextStyle(fontSize: 13, color: colors.secondaryText);
     if (!_hasRules) {
-      return Text('Add a rule to see which songs match.', style: secondary);
+      return Text(S.of(context).smartAddRuleToPreview, style: secondary);
     }
     if (!_rules.isValid) {
       return Text(
-        'Finish the highlighted rules to see a preview.',
+        S.of(context).smartFinishRulesToPreview,
         style: secondary,
       );
     }
@@ -653,26 +658,30 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     final children = <Widget>[];
     if (!_previewRunning && _previewError != null) {
       children.add(
-        Text("Couldn't check the library. Try again later.", style: secondary),
+        Text(S.of(context).smartPreviewFailed, style: secondary),
       );
     }
     if (preview != null) {
-      final count = preview.truncated
-          ? 'At least ${preview.matched} songs match'
-          : '${preview.matched} songs match';
-      final kept = preview.songs.length == preview.matched
-          ? ''
-          : ', ${preview.songs.length} kept';
+      final allKept = preview.songs.length == preview.matched;
+      final summary = switch ((preview.truncated, allKept)) {
+        (true, true) => S.of(context).smartAtLeastMatch(preview.matched),
+        (false, true) => S.of(context).smartMatch(preview.matched),
+        (true, false) => S.of(
+          context,
+        ).smartAtLeastMatchKept(preview.matched, preview.songs.length),
+        (false, false) => S.of(
+          context,
+        ).smartMatchKept(preview.matched, preview.songs.length),
+      };
       children.addAll([
         const SizedBox(height: 4),
         Text(
-          '$count$kept',
+          summary,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         if (preview.truncated)
           Text(
-            'These rules cover a large part of the library, so only part '
-            'of it was checked. Add a genre, artist or date rule to narrow it.',
+            S.of(context).smartPreviewTruncatedNote,
             style: secondary,
           ),
         for (final song in preview.songs.take(_previewRows))
@@ -691,7 +700,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _label(
-          'Preview',
+          S.of(context).preview,
           trailing: [
             if (_previewRunning) ...[
               const SizedBox(width: 10),
@@ -703,8 +712,8 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
               Flexible(
                 child: Text(
                   scanned == null
-                      ? 'Checking your library…'
-                      : 'Checked $scanned songs…',
+                      ? S.of(context).checkingYourLibrary
+                      : S.of(context).checkedSongs(scanned),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -738,7 +747,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
             style: ModalFormActions.buttonStyle(context),
-            child: const Text('Cancel'),
+            child: Text(S.of(context).cancel),
           ),
           const SizedBox(width: 8),
           TextButton(
@@ -749,7 +758,9 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
                     dimension: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Text(_creating ? 'Create' : 'Save'),
+                : Text(
+                    _creating ? S.of(context).create : S.of(context).save,
+                  ),
           ),
         ],
       ),

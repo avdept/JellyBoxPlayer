@@ -1,3 +1,4 @@
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -6,7 +7,7 @@ const shuffleAllLimit = 300;
 
 LibraryItem shuffleAllSet(String? libraryId) => LibraryItem(
   id: EphemeralPlaylistId.shuffleAll(libraryId),
-  name: 'All songs',
+  name: S.current.allSongs,
   kind: ItemKind.playlist,
 );
 

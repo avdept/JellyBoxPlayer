@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
@@ -27,7 +28,7 @@ abstract final class TvHomeChannel {
     _published = signature;
     try {
       await _channel.invokeMethod<void>('publishHomeChannel', {
-        'title': 'Recently added',
+        'title': S.current.recentlyAdded,
         'albums': [
           for (final album in latest)
             {
