@@ -68,6 +68,7 @@ class SubsonicClient implements MediaServerClient {
     playlistFavourites: false,
     ratings: true,
     albumRatingSort: true,
+    albumPlayedSort: true,
     artistRatingSort: true,
     likedTimestamp: true,
     playSubmissions: true,

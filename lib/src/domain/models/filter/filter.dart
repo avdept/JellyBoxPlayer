@@ -13,7 +13,9 @@ abstract class Filter with _$Filter {
 
 extension FilterSelect on Filter {
   Filter select(EntityFilter next) =>
-      next == orderBy && next != EntityFilter.rating
+      next == orderBy &&
+          next != EntityFilter.rating &&
+          next != EntityFilter.datePlayed
       ? copyWith(desc: !desc)
       : Filter(orderBy: next, desc: next.defaultDescending);
 }

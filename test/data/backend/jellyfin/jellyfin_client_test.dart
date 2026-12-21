@@ -1347,6 +1347,10 @@ void main() {
     expect(client.capabilities.ratings, isTrue);
   });
 
+  test('- does not offer a recently played album sort', () {
+    expect(client.capabilities.albumPlayedSort, isFalse);
+  });
+
   group('getItemsByIds', () {
     late MockHttpClientAdapter adapter;
     late JellyfinClient idsClient;

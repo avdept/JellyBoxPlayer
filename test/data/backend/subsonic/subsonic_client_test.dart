@@ -321,6 +321,31 @@ void main() {
       expect(uri.queryParameters['musicFolderId'], '1');
     });
 
+    test('- recently played browses the recent album list', () async {
+      server.ok('getAlbumList2', {
+        'albumList2': {
+          'album': [albumJson('a2', name: 'Two'), albumJson('a1', name: 'One')],
+        },
+      });
+
+      expect(client.capabilities.albumPlayedSort, isTrue);
+      final page = await client.getAlbums(
+        LibraryQuery(
+          libraryId: '1',
+          sort: ItemSort.datePlayed,
+          direction: SortDirection.descending,
+          startIndex: 40,
+          limit: 2,
+        ),
+      );
+
+      expect(page.items.map((a) => a.id), ['a2', 'a1']);
+      final uri = server.calls('getAlbumList2').single;
+      expect(uri.queryParameters['type'], 'recent');
+      expect(uri.queryParameters['size'], '2');
+      expect(uri.queryParameters['offset'], '40');
+    });
+
     test('- a combined library id asks for every folder in it', () async {
       server.ok('getAlbumList2', {
         'albumList2': {

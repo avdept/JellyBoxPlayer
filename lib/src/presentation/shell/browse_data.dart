@@ -77,6 +77,7 @@ mixin BrowseData<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final capabilities = ref.read(serverCapabilitiesProvider);
     final offered = view.sortOptions(
       albumRatingSort: capabilities.albumRatingSort,
+      albumPlayedSort: capabilities.albumPlayedSort,
       artistRatingSort: capabilities.artistRatingSort,
     );
     if (offered.contains(saved.orderBy)) return saved;
