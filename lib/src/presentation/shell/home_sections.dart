@@ -15,6 +15,7 @@ enum HomeSectionId {
   jumpBackIn,
   recentlyPlayed,
   favourites,
+  moods,
   playlists,
   frequentlyPlayed,
 }
@@ -49,7 +50,7 @@ Destination homeDestination(HomeSectionId section, LibraryItem item) {
     HomeSectionId.recentReleases ||
     HomeSectionId.frequentlyPlayed => AlbumDestination(item),
     HomeSectionId.madeForYou => GeneratedPlaylistDestination(item),
-    HomeSectionId.playlists => playlist(),
+    HomeSectionId.playlists || HomeSectionId.moods => playlist(),
     HomeSectionId.favourites =>
       item.kind == ItemKind.playlist ? playlist() : AlbumDestination(item),
     HomeSectionId.recentlyPlayed => albumOrMix(),
@@ -128,6 +129,7 @@ List<HomeSection> homeSections(
   bool shown(AppSetting hidden) => !ref.watch(settingProvider(hidden));
 
   final resumePoints = ref.watch(jumpBackInProvider);
+  final moods = ref.watch(moodPlaylistsProvider).valueOrNull ?? const [];
 
   return [
     section(
@@ -182,6 +184,14 @@ List<HomeSection> homeSections(
         onTitleTap: (context) => context.open(const FavouritesDestination()),
         onRetry: ref.read(homeActionsProvider).refreshFavourites,
         onRefresh: ref.read(homeActionsProvider).reloadFavourites,
+      ),
+    if (moods.isNotEmpty)
+      section(
+        HomeSectionId.moods,
+        S.current.moods,
+        AsyncValue.data(moods),
+        onRetry: () => ref.invalidate(moodPlaylistsProvider),
+        onRefresh: () => ref.refresh(moodPlaylistsProvider.future),
       ),
     section(
       HomeSectionId.playlists,

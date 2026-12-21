@@ -14,6 +14,7 @@ import 'package:jplayer/src/domain/providers/artist_scope_provider.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/has_session_provider.dart';
 import 'package:jplayer/src/domain/providers/items_filter_provider.dart';
+import 'package:jplayer/src/domain/providers/mood_playlists_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 class ItemListNotifier
@@ -32,6 +33,8 @@ class ItemListNotifier
   final _requested = <int>{};
   Timer? _requestTimer;
   final _letterOffsets = <String, Future<LetterOffset?>>{};
+  bool _hidesMoods = false;
+  Future<List<LibraryItem>>? _withoutMoods;
 
   SortDirection get _direction =>
       sortDirectionOf(descending: _filterState.desc);
@@ -56,12 +59,16 @@ class ItemListNotifier
     _requestTimer?.cancel();
     _requestTimer = null;
     _letterOffsets.clear();
+    _withoutMoods = null;
     ref.onDispose(() => _requestTimer?.cancel());
     if (ref.watch(isOfflineProvider)) throw const OfflineException();
     _api = ref.watch(mediaServerClientProvider);
     _filterState = watchFilter();
     _artistScope = ref.watch(effectiveArtistScopeProvider);
     _libraryId = ref.watch(currentLibraryProvider).valueOrNull.queryId;
+    _hidesMoods =
+        arg == ItemList.playlists &&
+        ref.watch(moodsHiddenFromPlaylistsProvider);
     if (!ref.watch(hasSessionProvider)) {
       return const PagedItems(pageSize: pageSize, totalCount: 0);
     }
@@ -101,9 +108,37 @@ class ItemListNotifier
     ItemList.albums => _api.getAlbums(query),
     ItemList.artists => _api.getArtists(query),
     ItemList.genres => _api.getGenres(query),
+    ItemList.playlists when _hidesMoods => _playlistsWithoutMoods(query),
     ItemList.playlists => _api.getPlaylists(query),
     ItemList.songs => _api.getAllSongs(query),
   };
+
+  Future<List<LibraryItem>> _loadWithoutMoods() async {
+    final all = await fetchAllPlaylists(
+      _api,
+      sort: _filterState.orderBy.itemSort,
+      direction: _direction,
+    );
+    return [
+      for (final playlist in all)
+        if (!playlist.isMood) playlist,
+    ];
+  }
+
+  Future<LibraryPage> _playlistsWithoutMoods(LibraryQuery query) async {
+    final loading = _withoutMoods ??= _loadWithoutMoods();
+    final List<LibraryItem> all;
+    try {
+      all = await loading;
+    } on Object {
+      if (identical(_withoutMoods, loading)) _withoutMoods = null;
+      rethrow;
+    }
+    return LibraryPage(
+      items: all.skip(query.startIndex).take(query.limit).toList(),
+      totalRecordCount: all.length,
+    );
+  }
 
   PagedItems _applyPage(
     PagedItems current, {
@@ -167,6 +202,16 @@ class ItemListNotifier
 
   Future<LetterOffset?> _letterOffset(String letter) {
     if (_filterState.orderBy != EntityFilter.sortName) return Future.value();
+    if (_hidesMoods) {
+      return _letterOffsets[letter] ??= (_withoutMoods ??= _loadWithoutMoods())
+          .then(
+            (all) => letterOffsetInKeys(
+              [for (final playlist in all) letterSortKey(playlist.name)],
+              letter: letter,
+              direction: _direction,
+            ),
+          );
+    }
     return _letterOffsets[letter] ??= _api.letterOffset(
       _kind,
       _queryAt(0),

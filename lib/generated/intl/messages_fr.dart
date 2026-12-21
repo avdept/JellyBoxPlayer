@@ -937,6 +937,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "generalSettingsSummaryWithWindow": MessageLookupByLibrary.simpleMessage(
       "Langue, fermeture de la fenêtre, appareils DLNA",
     ),
+    "generateMoodCovers": MessageLookupByLibrary.simpleMessage(
+      "Générer les pochettes des ambiances",
+    ),
     "genre": MessageLookupByLibrary.simpleMessage("Genre"),
     "genres": MessageLookupByLibrary.simpleMessage("Genres"),
     "getACode": MessageLookupByLibrary.simpleMessage("Obtenir un code"),
@@ -1288,6 +1291,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "monitorThisArtistNote": MessageLookupByLibrary.simpleMessage(
       "Surveiller l\'artiste indique à Lidarr de surveiller tous les albums de cet artiste, pas seulement celui-ci. Lidarr continuera aussi d\'ajouter les nouvelles sorties dès leur parution.",
+    ),
+    "moods": MessageLookupByLibrary.simpleMessage("Ambiances"),
+    "moodsNote": MessageLookupByLibrary.simpleMessage(
+      "Les ambiances sont les playlists AudioMuse-AI dont le nom se termine par _automatic. Elles apparaissent dès que votre serveur en contient au moins une.",
     ),
     "more": MessageLookupByLibrary.simpleMessage("Plus"),
     "moreFrom": m82,
@@ -1910,6 +1917,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "showLyrics": MessageLookupByLibrary.simpleMessage("Afficher les paroles"),
     "showMiniPlayer": MessageLookupByLibrary.simpleMessage(
       "Afficher le mini-lecteur",
+    ),
+    "showMoodsUnderPlaylists": MessageLookupByLibrary.simpleMessage(
+      "Afficher les ambiances dans la section Playlists",
     ),
     "showOnAlbumPage": MessageLookupByLibrary.simpleMessage(
       "Afficher sur la page de l\'album",

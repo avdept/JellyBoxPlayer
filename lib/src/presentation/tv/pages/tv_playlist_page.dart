@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
+import 'package:jplayer/src/domain/providers/mood_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/shell/item_actions.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
@@ -153,7 +153,7 @@ class _TvPlaylistPageState extends ConsumerState<TvPlaylistPage> {
     final hasCover =
         playlist.images.hasCover ||
         UserPlaylist.of(playlist.id) != null ||
-        ref.watch(customPlaylistCoverProvider(playlist.id)) != null;
+        ref.watch(playlistCoverFileProvider(playlist)) != null;
     final coverSongs = _songs.take(4).toList();
     final busy = ref.watch(setPlaybackProvider) == playlist.id;
 

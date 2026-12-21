@@ -332,7 +332,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
           builder: (context, query, child) {
             if (query.isEmpty) {
               return SliverMainAxisGroup(
-                slivers: [_smartPlaylists(), _libraryList()],
+                slivers: [_smartPlaylists(), _moods(), _libraryList()],
               );
             }
 
@@ -344,6 +344,37 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
           },
         ),
       ],
+    ),
+  );
+
+  Widget _moods() => ValueListenableBuilder(
+    valueListenable: currentView,
+    builder: (context, view, child) => Consumer(
+      builder: (context, ref, child) {
+        final moods = ref.watch(moodPlaylistsProvider).valueOrNull ?? const [];
+        if (view != ItemList.playlists || moods.isEmpty) {
+          return const SliverToBoxAdapter(child: SizedBox.shrink());
+        }
+        return SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: ItemCarousel(
+              title: S.of(context).moods,
+              items: AsyncValue.data(moods),
+              device: _device,
+              onItemTap: _onPlaylistTap,
+              onPlayPressed: (item) =>
+                  onPlaySetPressed(item, ItemList.playlists),
+              optionsBuilder: (context, item) => contextMenuActions(
+                context,
+                ref,
+                item,
+                scope: ContextMenuScope.browse,
+              ),
+            ),
+          ),
+        );
+      },
     ),
   );
 

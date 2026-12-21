@@ -77,6 +77,7 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
       HomeSectionId.recentReleases ||
       HomeSectionId.madeForYou ||
       HomeSectionId.favourites ||
+      HomeSectionId.moods ||
       HomeSectionId.frequentlyPlayed => false,
     };
     Future<void> likeResumed(LibraryItem item) async {
@@ -126,7 +127,8 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
     }
     final hasArtist =
         section.id != HomeSectionId.madeForYou &&
-        section.id != HomeSectionId.playlists;
+        section.id != HomeSectionId.playlists &&
+        section.id != HomeSectionId.moods;
     return TvShelf(
       title: section.title,
       items: _items(section),

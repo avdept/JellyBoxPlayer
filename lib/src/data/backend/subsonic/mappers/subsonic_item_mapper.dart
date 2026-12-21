@@ -252,7 +252,7 @@ extension SubsonicPlaylistMapping on SubsonicPlaylistDTO {
           subsonicArtIdFor(id, prefix: subsonicPlaylistArtPrefix),
     ),
     readOnly: readonly,
-  );
+  ).withMoodName();
 }
 
 extension SubsonicGenreMapping on SubsonicGenreDTO {

@@ -1513,6 +1513,10 @@
   "@generalSettingsSummaryWithWindow": {
     "description": "Short summary line under the General entry in the Settings list on desktop: window close behaviour and DLNA devices."
   },
+  "generateMoodCovers": "Generate mood covers",
+  "@generateMoodCovers": {
+    "description": "Checkbox label in Settings > Home: draw a cover with the mood's name for every mood playlist that has no custom cover."
+  },
   "genre": "Genre",
   "@genre": {
     "description": "Field name in the smart playlist rule editor and sort menu."
@@ -2398,6 +2402,14 @@
   "monitorThisArtistNote": "Monitoring the artist tells Lidarr to monitor every album by this artist, not only this one. Lidarr will also keep adding new releases as they come out.",
   "@monitorThisArtistNote": {
     "description": "Same warning as monitorArtistNote, used when the artist name is unknown."
+  },
+  "moods": "Moods",
+  "@moods": {
+    "description": "Home page row title and Playlists tab carousel for AudioMuse-AI mood playlists (server playlists whose names end in _automatic), and group header in Settings > Home. Keep short."
+  },
+  "moodsNote": "Moods are AudioMuse-AI playlists whose names end in _automatic. They appear here when your server has at least one.",
+  "@moodsNote": {
+    "description": "Help note in Settings > Home under the Moods header. Keep _automatic as is."
   },
   "more": "More",
   "@more": {
@@ -3902,6 +3914,10 @@
   "showMiniPlayer": "Show mini player",
   "@showMiniPlayer": {
     "description": "TV setting (switch): show the small now-playing bar while browsing."
+  },
+  "showMoodsUnderPlaylists": "Show moods under playlists section",
+  "@showMoodsUnderPlaylists": {
+    "description": "Checkbox label in Settings > Home: list mood playlists in the regular Playlists section instead of in their own Moods row."
   },
   "showOnAlbumPage": "Show on album page",
   "@showOnAlbumPage": {
