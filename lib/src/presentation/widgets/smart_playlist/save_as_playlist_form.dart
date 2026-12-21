@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/library_actions_provider.dart';
+import 'package:jplayer/src/presentation/shell/smart_playlist_actions.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
 import 'package:jplayer/src/presentation/widgets/app_text_input.dart';
@@ -39,21 +39,15 @@ class _SaveAsPlaylistFormState extends ConsumerState<SaveAsPlaylistForm> {
       _busy = true;
       _error = null;
     });
-    final result = await ref
-        .read(libraryActionsProvider)
-        .saveAsPlaylist(
-          (id: widget.playlist.id, name: widget.playlist.name),
-          name,
-          isPublic: _isPublic,
-        );
-    switch (result) {
-      case SaveAsPlaylistResult.saved:
-        if (mounted) Navigator.of(context).pop(true);
-      case SaveAsPlaylistResult.empty:
-        _fail(S.current.playlistNoSongsYet);
-      case SaveAsPlaylistResult.failed:
-        _fail(S.current.couldNotSavePlaylistToServer);
-    }
+    final result = await saveSmartAsServerPlaylist(
+      ref,
+      widget.playlist,
+      name,
+      isPublic: _isPublic,
+    );
+    final failure = saveAsPlaylistFailure(result);
+    if (failure != null) return _fail(failure);
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   void _fail(String message) {
@@ -80,10 +74,7 @@ class _SaveAsPlaylistFormState extends ConsumerState<SaveAsPlaylistForm> {
           children: [
             ModalFormHeader(S.of(context).saveAsPlaylist),
             const SizedBox(height: 8),
-            Text(
-              S.of(context).saveAsPlaylistNote,
-              style: secondary,
-            ),
+            Text(saveSmartAsPlaylistNote, style: secondary),
             const SizedBox(height: 12),
             AppTextInput(
               controller: _name,

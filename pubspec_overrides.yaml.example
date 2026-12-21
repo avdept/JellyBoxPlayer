@@ -3,6 +3,10 @@ dependency_overrides:
     git:
       url: git@github.com:avdept/optional_features.git
       ref: main
+  private_skins:
+    git:
+      url: git@github.com:JellyBoxPlayer/private_skins.git
+      ref: main
   # This file replaces the dependency_overrides section of pubspec.yaml, so
   # the vendored audio_session and audio_service forks have to be repeated here.
   audio_session:

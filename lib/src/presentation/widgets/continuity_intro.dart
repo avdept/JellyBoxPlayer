@@ -2,30 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/shell/settings/link_info.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ContinuityIntro extends StatelessWidget {
   const ContinuityIntro({super.key});
 
-  static final Uri discordUri = Uri.parse('https://discord.gg/vttezPMvKh');
-  static final Uri issuesUri = Uri.parse(
-    'https://github.com/avdept/JellyBoxPlayer/issues',
-  );
-
   static Future<void> show(BuildContext context) => showFormModal<void>(
     context,
     builder: (context) => const ContinuityIntro(),
   );
-
-  static List<String> _paragraphs(BuildContext context) => [
-    S.of(context).continuityWhatItDoes,
-    S.of(context).continuityRemoteControl,
-    S.of(context).continuityPrivacy,
-    S.of(context).continuityExperimental,
-    S.of(context).continuityNotYet,
-    S.of(context).continuityReport,
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +29,7 @@ class ContinuityIntro extends StatelessWidget {
         children: [
           const ModalFormHeader('Jellybox Cloud'),
           const SizedBox(height: 8),
-          for (final paragraph in _paragraphs(context))
+          for (final paragraph in continuityIntroParagraphs)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
@@ -52,9 +39,9 @@ class ContinuityIntro extends StatelessWidget {
             ),
           Row(
             children: [
-              _link(context, 'Discord', discordUri),
+              _link(context, 'Discord', continuityDiscordUri),
               const SizedBox(width: 8),
-              _link(context, 'GitHub', issuesUri),
+              _link(context, 'GitHub', continuityIssuesUri),
               const Spacer(),
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),

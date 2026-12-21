@@ -5,22 +5,17 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
-import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/core/enums/app_font.dart';
 import 'package:jplayer/src/core/playlist_cover/cover_icons.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_painter.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/mood_covers_provider.dart';
-import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
+import 'package:jplayer/src/presentation/shell/playlist_cover_editing.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/choice_chips.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
-import 'package:jplayer/src/providers/diagnostics_provider.dart';
-import 'package:jplayer/src/providers/image_service_provider.dart';
-import 'package:palette_generator/palette_generator.dart';
 
 Future<void> showPlaylistCoverEditor(
   BuildContext context,
@@ -77,133 +72,13 @@ class PlaylistCoverEditor extends ConsumerStatefulWidget {
 const _wideLayoutWidth = 640.0;
 const _widePreviewSize = 300.0;
 
-class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
-  late PlaylistCoverDesign _design;
-  late final TextEditingController _title;
-  late final bool _hasCustom;
-  CoverPalette? _artworkPalette;
-  bool _touched = false;
-  bool _busy = false;
-  String? _error;
+class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor>
+    with PlaylistCoverEditing<PlaylistCoverEditor> {
+  @override
+  LibraryItem get coverPlaylist => widget.playlist;
 
   @override
-  void initState() {
-    super.initState();
-    final existing = ref
-        .read(playlistCoversProvider.notifier)
-        .designOf(widget.playlist.coverKey);
-    _hasCustom = existing != null;
-    _design =
-        existing ??
-        (widget.playlist.isMood
-            ? moodCoverDesign(widget.playlist.name)
-            : PlaylistCoverDesign.initial(
-                widget.playlist.name,
-                seed: widget.playlist.id.hashCode,
-              ));
-    _title = TextEditingController(text: _design.title);
-    unawaited(_loadArtworkPalette());
-  }
-
-  @override
-  void dispose() {
-    _title.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadArtworkPalette() async {
-    if (!widget.playlist.images.hasCover) return;
-    try {
-      final images = ref.read(imageServiceProvider);
-      final uri = images.serverImageUri(widget.playlist, size: 256);
-      final generator = await PaletteGenerator.fromImageProvider(
-        images.artworkImage(uri, size: 256),
-        size: const Size(128, 128),
-        maximumColorCount: 12,
-      );
-      final palette = _paletteFrom(generator);
-      if (!mounted || palette == null) return;
-      setState(() {
-        _artworkPalette = palette;
-        if (!_hasCustom && !_touched && !widget.playlist.isMood) {
-          _design = _design.copyWith(palette: palette);
-        }
-      });
-    } on Object {
-      return;
-    }
-  }
-
-  static CoverPalette? _paletteFrom(PaletteGenerator generator) {
-    final background =
-        generator.darkMutedColor?.color ??
-        generator.darkVibrantColor?.color ??
-        generator.dominantColor?.color;
-    if (background == null) return null;
-    final shapes = <Color>[];
-    for (final color in [
-      generator.vibrantColor?.color,
-      generator.lightVibrantColor?.color,
-      generator.mutedColor?.color,
-      generator.lightMutedColor?.color,
-      generator.dominantColor?.color,
-      ...generator.colors,
-    ].nonNulls) {
-      if (color == background || shapes.contains(color)) continue;
-      shapes.add(color);
-      if (shapes.length == 3) break;
-    }
-    if (shapes.isEmpty) return null;
-    return CoverPalette(
-      background: background,
-      shapes: shapes,
-      text: background.computeLuminance() > 0.45
-          ? const Color(0xFF151515)
-          : Colors.white,
-    );
-  }
-
-  void _update(PlaylistCoverDesign design) => setState(() {
-    _touched = true;
-    _design = design;
-  });
-
-  Future<void> _save() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await ref
-          .read(playlistCoversProvider.notifier)
-          .save(widget.playlist.coverKey, _design);
-      if (mounted) Navigator.of(context).pop();
-    } on Object catch (error, stackTrace) {
-      unawaited(
-        ref
-            .read(diagnosticsProvider)
-            .capture(
-              error,
-              operation: 'playlist-cover.save',
-              stackTrace: stackTrace,
-            ),
-      );
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = S.of(context).couldNotSaveCover('$error');
-      });
-    }
-  }
-
-  Future<void> _reset() async {
-    setState(() => _busy = true);
-    await ref
-        .read(playlistCoversProvider.notifier)
-        .remove(widget.playlist.coverKey)
-        .catchError((Object _) {});
-    if (mounted) Navigator.of(context).pop();
-  }
+  void onCoverDone() => Navigator.of(context).pop();
 
   @override
   Widget build(BuildContext context) =>
@@ -297,7 +172,6 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
   );
 
   List<Widget> _shapeSections({bool grid = false}) {
-    final palettes = [?_artworkPalette, ...coverPalettes];
     Widget group(List<Widget> children, {int? perRow}) => grid
         ? _SwatchGrid(perRow: perRow, children: children)
         : _Strip(children: children);
@@ -307,9 +181,9 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
         [
           for (final shape in CoverShape.values)
             _Swatch(
-              selected: _design.shape == shape,
-              onTap: () => _update(_design.copyWith(shape: shape)),
-              design: _design.copyWith(shape: shape),
+              selected: design.shape == shape,
+              onTap: () => updateDesign(design.copyWith(shape: shape)),
+              design: design.copyWith(shape: shape),
             ),
         ],
       ),
@@ -318,9 +192,9 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
         [
           for (final palette in palettes)
             _Swatch(
-              selected: _design.palette == palette,
-              onTap: () => _update(_design.copyWith(palette: palette)),
-              design: _design.copyWith(palette: palette),
+              selected: design.palette == palette,
+              onTap: () => updateDesign(design.copyWith(palette: palette)),
+              design: design.copyWith(palette: palette),
             ),
         ],
         perRow: 6,
@@ -335,23 +209,18 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
   List<Widget> _textSections({bool first = false}) => [
     _Label(S.of(context).title, first: first),
     LabeledTextField(
-      controller: _title,
+      controller: titleController,
       maxLength: 60,
-      onChanged: (value) => _update(_design.copyWith(title: value)),
+      onChanged: (value) => updateDesign(design.copyWith(title: value)),
     ),
     _Label(S.of(context).coverTitlePosition),
     ChoiceChips<CoverTitlePlacement>(
       layout: _chipLayout,
       values: CoverTitlePlacement.values,
-      selected: _design.placement,
-      label: (placement) => Text(switch (placement) {
-        CoverTitlePlacement.none => S.of(context).coverTitleHidden,
-        CoverTitlePlacement.top => S.of(context).coverTitleTop,
-        CoverTitlePlacement.center => S.of(context).coverTitleCentre,
-        CoverTitlePlacement.bottom => S.of(context).coverTitleBottom,
-      }),
+      selected: design.placement,
+      label: (placement) => Text(coverPlacementLabel(placement)),
       onSelected: (placement) =>
-          _update(_design.copyWith(placement: placement)),
+          updateDesign(design.copyWith(placement: placement)),
     ),
     _Label(S.of(context).coverFontSize),
     _sizeSlider(),
@@ -359,21 +228,18 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
     ChoiceChips<AppFont>(
       layout: _chipLayout,
       values: AppFont.values,
-      selected: _design.font,
+      selected: design.font,
       label: (font) => Text(
-        _fontName(font),
-        style: TextStyle(fontFamily: _fontFamily(font)),
+        coverFontName(font),
+        style: TextStyle(fontFamily: coverFontFamily(font)),
       ),
-      onSelected: (font) => _update(_design.copyWith(font: font)),
+      onSelected: (font) => updateDesign(design.copyWith(font: font)),
     ),
   ];
 
   Widget _sizeSlider() {
     final theme = Theme.of(context);
-    final scale = _design.titleScale.clamp(
-      coverTitleScaleMin,
-      coverTitleScaleMax,
-    );
+    final scale = titleScale;
     return Row(
       children: [
         Expanded(
@@ -389,16 +255,7 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
               max: coverTitleScaleMax,
               divisions: ((coverTitleScaleMax - coverTitleScaleMin) * 10)
                   .round(),
-              onChanged: _design.showsTitle
-                  ? (value) => _update(
-                      _design.copyWith(
-                        titleScale: ((value * 10).round() / 10).clamp(
-                          coverTitleScaleMin,
-                          coverTitleScaleMax,
-                        ),
-                      ),
-                    )
-                  : null,
+              onChanged: design.showsTitle ? setTitleScale : null,
             ),
           ),
         ),
@@ -429,7 +286,7 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: RepaintBoundary(
-              child: CustomPaint(painter: PlaylistCoverPainter(_design)),
+              child: CustomPaint(painter: PlaylistCoverPainter(design)),
             ),
           ),
           Positioned(
@@ -442,9 +299,7 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
                 foregroundColor: AppColors.from(context).onScrim,
               ),
               icon: const Icon(Icons.shuffle),
-              onPressed: () => _update(
-                _design.copyWith(seed: Random().nextInt(1 << 31)),
-              ),
+              onPressed: shuffleCover,
             ),
           ),
         ],
@@ -456,11 +311,11 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
     final colors = AppColors.from(context);
     final primary = Theme.of(context).colorScheme.primary;
     Widget option(String? key, IconData icon) {
-      final selected = _design.icon == key;
+      final selected = design.icon == key;
       return InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
         borderRadius: BorderRadius.circular(8),
-        onTap: () => _update(_design.copyWith(icon: () => key)),
+        onTap: () => updateDesign(design.copyWith(icon: () => key)),
         child: Container(
           width: 40,
           height: 40,
@@ -491,11 +346,11 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (_error case final error?)
+      if (error case final message?)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(
-            error,
+            message,
             style: TextStyle(
               fontSize: 13,
               color: Theme.of(context).colorScheme.error,
@@ -508,9 +363,9 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
 
   Widget _actionButtons() => Row(
     children: [
-      if (_hasCustom)
+      if (hasCustom)
         TextButton(
-          onPressed: _busy ? null : _reset,
+          onPressed: busy ? null : resetCover,
           style: ModalFormActions.buttonStyle(context),
           child: Text(S.of(context).useOriginalCover),
         ),
@@ -522,9 +377,9 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
       ),
       const SizedBox(width: 8),
       TextButton(
-        onPressed: _busy ? null : _save,
+        onPressed: busy ? null : saveCover,
         style: ModalFormActions.buttonStyle(context, primary: true),
-        child: _busy
+        child: busy
             ? const SizedBox.square(
                 dimension: 16,
                 child: CircularProgressIndicator(strokeWidth: 2),
@@ -533,22 +388,6 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
       ),
     ],
   );
-
-  static String _fontName(AppFont font) => switch (font) {
-    AppFont.gilroy => 'Gilroy',
-    AppFont.inter => 'Inter',
-    AppFont.onest => 'Onest',
-    AppFont.montserrat => 'Montserrat',
-    AppFont.archivo => 'Archivo',
-  };
-
-  static String _fontFamily(AppFont font) => switch (font) {
-    AppFont.gilroy => FontFamily.gilroy,
-    AppFont.inter => FontFamily.inter,
-    AppFont.onest => FontFamily.onest,
-    AppFont.montserrat => FontFamily.montserrat,
-    AppFont.archivo => FontFamily.archivo,
-  };
 }
 
 class _GrabHandle extends StatelessWidget {

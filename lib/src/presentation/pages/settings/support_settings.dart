@@ -1,72 +1,27 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:jplayer/generated/l10n.dart';
-import 'package:jplayer/main.dart';
-import 'package:jplayer/src/config/constants.dart';
-import 'package:jplayer/src/core/diagnostics/device_log.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:jplayer/src/presentation/shell/settings/support_links.dart';
 
 class SupportSettings extends StatelessWidget {
   const SupportSettings({super.key});
 
-  static const _email = 'jellybox@prodigytech.dev';
-  static final Uri _discordUri = Uri.parse('https://discord.gg/vttezPMvKh');
-  static final Uri _issuesUri = Uri.parse(
-    'https://github.com/avdept/JellyBoxPlayer/issues',
-  );
-  static final Uri _donateUri = Uri.parse(
-    'https://www.buymeacoffee.com/avdept',
-  );
+  static IconData _icon(SupportLinkId id) => switch (id) {
+    SupportLinkId.email => Icons.mail_outline,
+    SupportLinkId.log => Icons.description_outlined,
+    SupportLinkId.discord => Icons.discord,
+    SupportLinkId.github => Icons.bug_report_outlined,
+    SupportLinkId.donate => Icons.coffee_outlined,
+  };
 
-  static Uri _emailUri() {
-    final build = appInfo.buildNumber;
-    final version = build.isEmpty
-        ? appInfo.version
-        : '${appInfo.version} ($build)';
-    final subject = Uri.encodeComponent(S.current.supportEmailSubject);
-    final body = Uri.encodeComponent(
-      '\n\n${S.current.appVersionLabel(version)}',
-    );
-    return Uri.parse('mailto:$_email?subject=$subject&body=$body');
-  }
-
-  void _open(Uri uri) =>
-      unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
-
-  static bool get _canShareFiles => Platform.isAndroid || Platform.isIOS;
-
-  static bool get _showDonate => !Platform.isAndroid || kSideloadBuild;
-
-  Future<void> _sendLog(BuildContext context) async {
-    final log = DeviceLog.current;
-    if (log == null) return;
+  void _open(BuildContext context, SupportLink link) {
     final messenger = ScaffoldMessenger.of(context);
-    final noLogMessage = S.of(context).noLogYet;
-    final box = context.findRenderObject() as RenderBox?;
-    final origin = box == null
-        ? null
-        : box.localToGlobal(Offset.zero) & box.size;
-    final files = await log.files();
-    if (files.isEmpty) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(noLogMessage)));
-      return;
-    }
-    if (!_canShareFiles) {
-      await launchUrl(Uri.directory((await log.directory).path));
-      return;
-    }
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [
-          for (final file in files) XFile(file.path, mimeType: 'text/plain'),
-        ],
-        subject: S.current.jellyboxLogSubject,
-        sharePositionOrigin: origin,
+    unawaited(
+      link.open(
+        context,
+        (message) => messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message))),
       ),
     );
   }
@@ -81,7 +36,7 @@ class SupportSettings extends StatelessWidget {
         children: [
           const SizedBox(height: 8),
           Text(
-            S.of(context).supportIntro,
+            supportIntro,
             style: TextStyle(
               fontSize: 14,
               height: 1.3,
@@ -91,43 +46,15 @@ class SupportSettings extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          _tile(
-            theme: theme,
-            icon: Icons.mail_outline,
-            title: S.of(context).emailMe,
-            subtitle: _email,
-            onTap: () => _open(_emailUri()),
-          ),
-          _tile(
-            theme: theme,
-            icon: Icons.description_outlined,
-            title: _canShareFiles
-                ? S.of(context).sendAppLog
-                : S.of(context).showAppLog,
-            subtitle: S.of(context).appLogSubtitle,
-            onTap: () => unawaited(_sendLog(context)),
-          ),
-          _tile(
-            theme: theme,
-            icon: Icons.discord,
-            title: S.of(context).joinDiscord,
-            subtitle: S.of(context).joinDiscordSubtitle,
-            onTap: () => _open(_discordUri),
-          ),
-          _tile(
-            theme: theme,
-            icon: Icons.bug_report_outlined,
-            title: S.of(context).createGithubIssue,
-            subtitle: S.of(context).createGithubIssueSubtitle,
-            onTap: () => _open(_issuesUri),
-          ),
-          if (_showDonate)
-            _tile(
-              theme: theme,
-              icon: Icons.coffee_outlined,
-              title: S.of(context).donate,
-              subtitle: S.of(context).donateSubtitle,
-              onTap: () => _open(_donateUri),
+          for (final link in supportLinks())
+            Builder(
+              builder: (context) => _tile(
+                theme: theme,
+                icon: _icon(link.id),
+                title: link.title,
+                subtitle: link.subtitle,
+                onTap: () => _open(context, link),
+              ),
             ),
         ],
       ),

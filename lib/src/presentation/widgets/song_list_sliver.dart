@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/shell/search_overview.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/song_row_view.dart';
@@ -49,15 +50,7 @@ class _SongListSliverState extends ConsumerState<SongListSliver> {
       );
       return;
     }
-    final syntheticAlbum = LibraryItem(
-      id: song.albumId ?? song.id,
-      name: song.albumName ?? '',
-      kind: ItemKind.album,
-      albumArtist: song.albumArtist,
-      albumArtists: song.albumArtists,
-      images: song.images,
-    );
-    ref.read(playbackProvider.notifier).play(song, songs, syntheticAlbum);
+    unawaited(playSongFromList(ref, song, songs));
   }
 
   Future<void> _onLikePressed(LibraryItem song) async {

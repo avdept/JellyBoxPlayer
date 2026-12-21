@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/companion_import_provider.dart';
 import 'package:jplayer/src/domain/providers/companion_provider.dart';
+import 'package:jplayer/src/presentation/shell/settings/companion_address.dart';
 import 'package:jplayer/src/presentation/widgets/companion_import_panel.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
@@ -345,45 +346,24 @@ class _CompanionPairFormState extends ConsumerState<CompanionPairForm> {
   late final _address = TextEditingController(
     text: ref.read(companionProvider).url,
   );
-  Timer? _debounce;
-  var _checkRun = 0;
-  var _checking = false;
-  CompanionCheck? _check;
+  final _checker = CompanionAddressChecker();
   var _tried = false;
 
   @override
   void initState() {
     super.initState();
-    if (_address.text.trim().isNotEmpty) _scheduleCheck(_address.text);
+    _checker.addListener(_checked);
+    if (_address.text.trim().isNotEmpty) _checker.schedule(_address.text);
   }
 
   @override
   void dispose() {
-    _debounce?.cancel();
+    _checker.dispose();
     _address.dispose();
     super.dispose();
   }
 
-  void _scheduleCheck(String text) {
-    _debounce?.cancel();
-    final run = ++_checkRun;
-    if (text.trim().isEmpty) {
-      setState(() {
-        _checking = false;
-        _check = null;
-      });
-      return;
-    }
-    setState(() => _checking = true);
-    _debounce = Timer(const Duration(milliseconds: 400), () async {
-      final result = await checkCompanion(text);
-      if (!mounted || run != _checkRun) return;
-      setState(() {
-        _checking = false;
-        _check = result;
-      });
-    });
-  }
+  void _checked() => setState(() {});
 
   void _pair(String address, {String name = ''}) {
     setState(() => _tried = true);
@@ -457,8 +437,8 @@ class _CompanionPairFormState extends ConsumerState<CompanionPairForm> {
     final list = search?.found ?? const [];
     final searching = search == null || !search.done;
     final connecting = state.status == CompanionStatus.checking;
-    final check = _check;
-    final reachable = !_checking && check is CompanionReachable;
+    final check = _checker.result;
+    final reachableUrl = _checker.reachableUrl;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -522,11 +502,11 @@ class _CompanionPairFormState extends ConsumerState<CompanionPairForm> {
           placeholder: 'http://192.168.1.10:4550',
           keyboardType: TextInputType.url,
           textInputAction: TextInputAction.done,
-          onChanged: _scheduleCheck,
+          onChanged: _checker.schedule,
         ),
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: switch ((_checking, check)) {
+          child: switch ((_checker.checking, check)) {
             (true, _) => Row(
               spacing: 8,
               children: [
@@ -578,7 +558,7 @@ class _CompanionPairFormState extends ConsumerState<CompanionPairForm> {
         ModalFormActions(
           submitLabel: S.of(context).pair,
           busy: connecting,
-          onSubmit: reachable ? () => _pair(check.url) : null,
+          onSubmit: reachableUrl == null ? null : () => _pair(reachableUrl),
         ),
       ],
     );

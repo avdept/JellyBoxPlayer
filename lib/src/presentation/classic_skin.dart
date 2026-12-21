@@ -16,7 +16,10 @@ class ClassicSkin extends Skin {
   static const _screens = ScreenFactory();
 
   @override
-  String get id => 'classic';
+  String get id => defaultSkinId;
+
+  @override
+  String get label => 'Classic';
 
   @override
   ThemeData theme(WidgetRef ref) => _screens.theme(ref);

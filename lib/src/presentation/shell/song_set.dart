@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:collection/collection.dart';
@@ -12,12 +13,14 @@ import 'package:jplayer/src/domain/providers/favourites_provider.dart';
 import 'package:jplayer/src/domain/providers/instant_mix_provider.dart';
 import 'package:jplayer/src/domain/providers/library_actions_provider.dart';
 import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
+import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/todays_playlists_provider.dart';
+import 'package:jplayer/src/presentation/shell/now_playing_actions.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 enum SongSetBody { list, loading, empty, error, offline }
@@ -48,6 +51,17 @@ typedef SongSet = ({
 });
 
 String get noSongsMatchMessage => S.current.noSongsMatch;
+
+void playFromSongSet(WidgetRef ref, SongSet set, LibraryItem song) {
+  final songs = set.queue ?? set.shown;
+  final source = set.listSet;
+  if (source == null) return playFromSongList(ref, song, songs);
+  unawaited(
+    ref
+        .read(playbackProvider.notifier)
+        .play(song, songs, source, sourceId: source.id),
+  );
+}
 
 void refreshInstantMix(WidgetRef ref, String mixId) =>
     ref.read(instantMixesProvider.notifier).refresh(mixId).ignore();

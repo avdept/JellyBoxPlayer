@@ -83,6 +83,8 @@ dependencies:
   updatify_flutter: ^1.8.0
   optional_features:
     path: ./packages/optional_features
+  private_skins:
+    path: ./packages/private_skins
   plausible: ^1.0.1
   connectivity_plus: ^7.3.1
   xml: ^6.6.1

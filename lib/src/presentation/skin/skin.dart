@@ -9,10 +9,14 @@ import 'package:jplayer/src/presentation/skin/destination.dart';
 
 export 'package:jplayer/src/presentation/skin/destination.dart';
 
+const defaultSkinId = 'classic';
+
 abstract class Skin {
   const Skin();
 
   String get id;
+
+  String get label;
 
   ThemeData theme(WidgetRef ref);
 
@@ -94,6 +98,8 @@ abstract class SkinNavigator {
 final activeSkinProvider = Provider<Skin>(
   (ref) => throw StateError('activeSkinProvider must be overridden'),
 );
+
+final skinChoicesProvider = Provider<Map<String, String>>((ref) => const {});
 
 extension SkinNavigation on BuildContext {
   SkinNavigator get skinNavigator => ProviderScope.containerOf(

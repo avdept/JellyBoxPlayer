@@ -1,0 +1,20 @@
+name: private_skins
+description: >
+  Extra JellyBox skins the app builds without. This is the open stub and has
+  no skins; the working package is private and swapped in through
+  pubspec_overrides.yaml.
+version: 0.1.0
+homepage: https://jellybox.app
+publish_to: "none"
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+  flutter: ">=3.3.0"
+
+# A skin builds on the app's skin contract, so this package depends back on
+# the app.
+dependencies:
+  flutter:
+    sdk: flutter
+  jplayer:
+    path: ../..

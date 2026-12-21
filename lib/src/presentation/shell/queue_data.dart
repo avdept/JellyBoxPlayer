@@ -1,9 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-
-String get queueNeedsConnectionMessage => S.current.thisActionNeedsAConnection;
+import 'package:jplayer/src/presentation/shell/now_playing_actions.dart';
 
 List<String> queueEntryIds(List<LibraryItem> songs) {
   final seen = <String, int>{};
@@ -35,19 +33,16 @@ mixin QueueData<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   Future<void> removeQueued(int index) =>
       ref.read(playbackProvider.notifier).removeFromQueue(index);
 
+  Future<void> reorderQueued(int from, int to) =>
+      ref.read(playbackProvider.notifier).moveInQueue(from, to);
+
   void moveQueued(int from, int to) => ref
       .read(playbackProvider.notifier)
       .moveInQueue(from, to > from ? to - 1 : to);
 
-  Future<void> toggleQueuedFavourite(LibraryItem song) async {
-    final saved = await ref.read(barControlsProvider).toggleFavourite(song);
-    if (!saved) notify(queueNeedsConnectionMessage);
-  }
+  Future<void> toggleQueuedFavourite(LibraryItem song) =>
+      likePlayingSong(ref, song, notify: notify);
 
-  Future<void> rateQueued(LibraryItem song, int rating) async {
-    final saved = await ref.read(barControlsProvider).rate(song, rating);
-    if (saved) return;
-    notify(queueNeedsConnectionMessage);
-    throw StateError('Rating not saved');
-  }
+  Future<void> rateQueued(LibraryItem song, int rating) =>
+      ratePlayingSong(ref, song, rating, notify: notify);
 }

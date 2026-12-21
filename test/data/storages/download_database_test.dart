@@ -386,6 +386,73 @@ void main() {
       expect(await db.isPlaylistDownloaded(playlist.id), isTrue);
     });
 
+    test(
+      '- counts a song once when an album and a playlist share it',
+      () async {
+        final db = DownloadDatabase();
+        final album = buildAlbum();
+        final shared = buildSong(albumId: album.id);
+        final other = buildSong();
+        final sharedFile = newSongFile();
+        final otherFile = newSongFile();
+
+        await db.insertDownloadedSong(shared, file: sharedFile);
+        await db.insertDownloadedSong(other, file: otherFile);
+        await db.insertDownloadedAlbum(album, files: [sharedFile]);
+        await db.insertDownloadedPlaylist(
+          buildPlaylist(),
+          songs: [shared, other],
+          files: [sharedFile, otherFile],
+        );
+
+        expect(
+          await db.downloadedBytes(),
+          sharedFile.lengthSync() + otherFile.lengthSync(),
+        );
+      },
+    );
+
+    test(
+      '- sizes a group of playlists by their songs, each counted once',
+      () async {
+        final db = DownloadDatabase();
+        final shared = buildSong();
+        final onlyFirst = buildSong();
+        final elsewhere = buildSong();
+        final sharedFile = newSongFile();
+        final firstFile = newSongFile();
+        final elsewhereFile = newSongFile();
+        final first = buildPlaylist();
+        final second = buildPlaylist();
+        final third = buildPlaylist();
+
+        await db.insertDownloadedSong(shared, file: sharedFile);
+        await db.insertDownloadedSong(onlyFirst, file: firstFile);
+        await db.insertDownloadedSong(elsewhere, file: elsewhereFile);
+        await db.insertDownloadedPlaylist(
+          first,
+          songs: [shared, onlyFirst],
+          files: [sharedFile, firstFile],
+        );
+        await db.insertDownloadedPlaylist(
+          second,
+          songs: [shared],
+          files: [sharedFile],
+        );
+        await db.insertDownloadedPlaylist(
+          third,
+          songs: [elsewhere],
+          files: [elsewhereFile],
+        );
+
+        expect(
+          await db.playlistBytes([first.id, second.id]),
+          sharedFile.lengthSync() + firstFile.lengthSync(),
+        );
+        expect(await db.playlistBytes(const []), 0);
+      },
+    );
+
     test('- returns playlist songs in playlist order', () async {
       final db = DownloadDatabase();
       final playlist = buildPlaylist();

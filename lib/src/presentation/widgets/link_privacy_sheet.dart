@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/shell/settings/link_info.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 
 class LinkPrivacySheet extends StatelessWidget {
@@ -10,31 +11,6 @@ class LinkPrivacySheet extends StatelessWidget {
     width: 640,
     builder: (context) => const LinkPrivacySheet(),
   );
-
-  static List<(String, List<String>)> get _sections => [
-    (
-      S.current.linkPrivacyContinuityTitle,
-      [
-        S.current.linkPrivacyContinuitySession,
-        S.current.linkPrivacyContinuityIds,
-        S.current.linkPrivacyContinuityLatest,
-      ],
-    ),
-    (
-      S.current.linkPrivacyRelayTitle,
-      [
-        S.current.linkPrivacyRelayEncrypted,
-        S.current.linkPrivacyRelaySameNetwork,
-        S.current.linkPrivacyRelayDiagnostics,
-      ],
-    ),
-    (
-      S.current.linkPrivacyArtworkTitle,
-      [
-        S.current.linkPrivacyArtworkFanart,
-      ],
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +26,7 @@ class LinkPrivacySheet extends StatelessWidget {
         children: [
           ModalFormHeader(S.of(context).whatLinkSees),
           const SizedBox(height: 8),
-          for (final (title, lines) in _sections) ...[
+          for (final (title, lines) in linkPrivacySections) ...[
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(

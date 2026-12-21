@@ -107,3 +107,22 @@ SoundMixCard _soundMix(WidgetRef ref, List<LibraryItem> songs) {
     },
   );
 }
+
+Future<void> playSongFromList(
+  WidgetRef ref,
+  LibraryItem song,
+  List<LibraryItem> songs,
+) => ref
+    .read(playbackProvider.notifier)
+    .play(
+      song,
+      songs,
+      LibraryItem(
+        id: song.albumId ?? song.id,
+        name: song.albumName ?? '',
+        kind: ItemKind.album,
+        albumArtist: song.albumArtist,
+        albumArtists: song.albumArtists,
+        images: song.images,
+      ),
+    );

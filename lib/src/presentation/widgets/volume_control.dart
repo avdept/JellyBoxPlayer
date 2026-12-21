@@ -11,6 +11,13 @@ import 'package:jplayer/src/presentation/shell/device_volume.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 
+IconData volumeIcon(VolumeLoudness loudness) => switch (loudness) {
+  VolumeLoudness.silent => Icons.volume_off_rounded,
+  VolumeLoudness.low => Icons.volume_mute_rounded,
+  VolumeLoudness.medium => Icons.volume_down_rounded,
+  VolumeLoudness.high => Icons.volume_up_rounded,
+};
+
 const _buttonSize = 44.0;
 const _sliderLength = 150.0;
 const _sliderPadding = 14.0;
@@ -178,7 +185,8 @@ mixin _VolumeLevel<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   void _toggleMute() => unawaited(_volume.toggleMute());
 
-  IconData _iconFor(VolumeState volume) => volumeIcon(volume);
+  IconData _iconFor(VolumeState volume) =>
+      volumeIcon(volumeLoudness(volume.effectiveLevel));
 }
 
 class DeviceVolumeSlider extends StatelessWidget {
@@ -202,7 +210,7 @@ class DeviceVolumeSlider extends StatelessWidget {
                   : S.of(context).mute,
               iconSize: 20,
               color: theme.colorScheme.onSurface,
-              icon: Icon(volume.icon),
+              icon: Icon(volumeIcon(volume.loudness)),
             ),
             Expanded(
               child: SliderTheme(
