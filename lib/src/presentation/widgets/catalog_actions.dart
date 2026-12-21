@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
+import 'package:jplayer/src/presentation/shell/lidarr_adding.dart';
 import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/lidarr_add_sheet.dart';
-import 'package:optional_features/lidarr.dart';
 import 'package:responsive_builder/responsive_builder.dart';
 
 export 'package:jplayer/src/domain/providers/lidarr_provider.dart'
@@ -79,47 +79,18 @@ class AddToLidarrButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(lidarrAddVisibleProvider)) return const SizedBox.shrink();
-    final status = switch (target) {
-      LidarrAlbumTarget(:final album) =>
-        ref
-            .watch(
-              lidarrAlbumStatusProvider((
-                upc: album.upc,
-                artistName: album.artistName,
-              )),
-            )
-            .valueOrNull,
-      LidarrArtistTarget(:final artist) =>
-        ref.watch(lidarrArtistStatusProvider(artist.name)).valueOrNull,
-    };
-    final (label, icon) = switch (status?.state) {
-      null || LidarrEntityState.notAdded => (
-        S.of(context).addToLidarr,
-        Icons.library_add_outlined,
-      ),
-      LidarrEntityState.added => (
-        switch (target) {
-          LidarrArtistTarget() => S.of(context).alreadyInLidarr,
-          LidarrAlbumTarget() => S.of(context).inLidarrNotMonitored,
-        },
-        Icons.library_add_check,
-      ),
-      LidarrEntityState.monitored => (
-        S.of(context).lidarrMonitored,
-        Icons.schedule,
-      ),
-      LidarrEntityState.downloading => (
-        S.of(context).lidarrAddingPercent(
-          ((status?.progress ?? 0) * 100).round(),
-        ),
-        Icons.hourglass_top,
-      ),
-      LidarrEntityState.downloaded => (S.of(context).added, Icons.check),
+    final status = watchLidarrStatus(ref, target);
+    final label = lidarrButtonLabel(target, status);
+    final icon = switch (status?.state) {
+      null || LidarrEntityState.notAdded => Icons.library_add_outlined,
+      LidarrEntityState.added => Icons.library_add_check,
+      LidarrEntityState.monitored => Icons.schedule,
+      LidarrEntityState.downloading => Icons.hourglass_top,
+      LidarrEntityState.downloaded => Icons.check,
     };
     final color = Theme.of(context).colorScheme.onPrimary;
-    final albumId = status?.albumId;
-    final canSearch =
-        status?.state == LidarrEntityState.monitored && albumId != null;
+    final albumId = lidarrSearchableAlbumId(status);
+    final canSearch = albumId != null;
     ButtonStyle style({BorderRadius? radius}) => OutlinedButton.styleFrom(
       visualDensity: VisualDensity.compact,
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -212,22 +183,7 @@ class AddToLidarrButton extends ConsumerWidget {
     );
     if (confirmed != true || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    final l10n = S.of(context);
-    try {
-      await ref.read(lidarrAdderProvider).searchAlbum(albumId);
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.lidarrIsSearchingFor(title))),
-      );
-    } on Object catch (error) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            error is LidarrException
-                ? error.message
-                : l10n.lidarrRequestFailed('$error'),
-          ),
-        ),
-      );
-    }
+    final message = await searchLidarrAgain(ref, albumId, title);
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart' show LibraryItem;
+import 'package:jplayer/src/presentation/shell/companion_import.dart';
 import 'package:jplayer/src/presentation/skin/destination.dart';
 
 export 'package:jplayer/src/presentation/skin/destination.dart';
@@ -27,6 +28,8 @@ abstract class Skin {
   Widget wrapApp(Widget child) => child;
 
   Widget? get volumeHud => null;
+
+  CompanionUi? get companionUi => null;
 }
 
 typedef SkinRedirect =

@@ -22,7 +22,6 @@ export 'certificate_trust_dialog.dart';
 export 'circle_play_button.dart';
 export 'clickable_widget.dart';
 export 'collection_download_button.dart';
-export 'companion_drop_target.dart';
 export 'companion_import_panel.dart';
 export 'companion_settings.dart';
 export 'confetti_burst.dart';

@@ -2,23 +2,23 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/companion_import_provider.dart';
 import 'package:jplayer/src/domain/providers/companion_provider.dart';
-import 'package:jplayer/src/presentation/widgets/companion_import_panel.dart';
-import 'package:jplayer/src/presentation/widgets/companion_settings.dart';
+import 'package:jplayer/src/presentation/shell/companion_import.dart';
 
 class CompanionDropTarget extends ConsumerStatefulWidget {
   const CompanionDropTarget({
     required this.child,
     required this.dialogContext,
+    required this.ui,
     super.key,
   });
 
   final Widget child;
   final BuildContext? Function() dialogContext;
+  final CompanionUi ui;
 
   @override
   ConsumerState<CompanionDropTarget> createState() =>
@@ -49,7 +49,7 @@ class _CompanionDropTargetState extends ConsumerState<CompanionDropTarget> {
       if (_askingToSetUp || context == null || !context.mounted) return;
       _askingToSetUp = true;
       try {
-        if (!await showCompanionNotSetUp(context)) _pending.state = null;
+        if (!await widget.ui.askToSetUp(context)) _pending.state = null;
       } finally {
         _askingToSetUp = false;
       }
@@ -58,7 +58,8 @@ class _CompanionDropTargetState extends ConsumerState<CompanionDropTarget> {
     await _startAccess(bookmarks);
     final context = widget.dialogContext();
     if (context == null || !context.mounted) return;
-    await sendPathsToCompanion(context, ref, paths);
+    if (!await queuePathsForCompanion(ref, paths)) return;
+    if (context.mounted) await widget.ui.showImport(context);
   }
 
   Future<void> _startAccess(List<Uint8List> bookmarks) async {
@@ -86,7 +87,7 @@ class _CompanionDropTargetState extends ConsumerState<CompanionDropTarget> {
     _openImportWhenFree = false;
     final context = widget.dialogContext();
     if (context != null && context.mounted) {
-      unawaited(showCompanionImport(context));
+      unawaited(widget.ui.showImport(context));
     }
   }
 
@@ -130,49 +131,10 @@ class _CompanionDropTargetState extends ConsumerState<CompanionDropTarget> {
         children: [
           widget.child,
           if (overlay)
-            const Positioned.fill(
-              child: IgnorePointer(child: _DropOverlay()),
+            Positioned.fill(
+              child: IgnorePointer(child: widget.ui.dropOverlay),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _DropOverlay extends StatelessWidget {
-  const _DropOverlay();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ColoredBox(
-      color: Colors.black.withValues(alpha: 0.55),
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: theme.colorScheme.primary, width: 2),
-            color: theme.colorScheme.surface.withValues(alpha: 0.9),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 12,
-            children: [
-              Icon(
-                Icons.library_add_outlined,
-                size: 48,
-                color: theme.colorScheme.primary,
-              ),
-              Text(
-                S.of(context).dropToAddToLibrary,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.onPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

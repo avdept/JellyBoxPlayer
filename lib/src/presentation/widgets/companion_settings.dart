@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/companion_import_provider.dart';
 import 'package:jplayer/src/domain/providers/companion_provider.dart';
+import 'package:jplayer/src/presentation/shell/companion_import.dart';
 import 'package:jplayer/src/presentation/shell/settings/companion_address.dart';
 import 'package:jplayer/src/presentation/widgets/companion_import_panel.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
@@ -162,20 +163,15 @@ class CompanionIntro extends StatelessWidget {
   }
 }
 
-Future<void> showCompanionPairForm(BuildContext context) async {
-  final container = ProviderScope.containerOf(context, listen: false);
-  final open = container.read(companionPairDialogOpenProvider.notifier)
-    ..state = true;
-  try {
-    await showFormModal<void>(
+Future<void> showCompanionPairForm(BuildContext context) =>
+    openCompanionPairing(
       context,
-      width: 420,
-      builder: (context) => const CompanionPairForm(),
+      () => showFormModal<void>(
+        context,
+        width: 420,
+        builder: (context) => const CompanionPairForm(),
+      ),
     );
-  } finally {
-    open.state = false;
-  }
-}
 
 Future<bool> showCompanionNotSetUp(BuildContext context) async {
   final setUp = await showFormModal<bool>(
