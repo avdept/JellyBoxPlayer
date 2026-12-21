@@ -75,6 +75,8 @@ enum AppSetting {
     'home_playlist_sort_descending',
     defaultValue: true,
   ),
+  moodsWithPlaylists('moods_with_playlists', syncs: true),
+  moodCoversAuto('mood_covers_auto', defaultValue: true, syncs: true),
   letterRuler('letter_ruler', defaultValue: true, syncs: true),
   allLibrariesChoice('all_libraries_choice', defaultValue: true),
   multiLibrarySelection('multi_library_selection', defaultValue: true),

@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:jplayer/src/core/audiomuse/mood_playlists.dart';
 import 'package:jplayer/src/domain/models/library_item/artist_ref.dart';
 import 'package:jplayer/src/domain/models/library_item/audio_source_info.dart';
 import 'package:jplayer/src/domain/models/library_item/image_refs.dart';
@@ -41,11 +42,24 @@ abstract class LibraryItem with _$LibraryItem {
     double? gain,
     double? albumGain,
     @Default(false) bool readOnly,
+    @Default(false) bool isMood,
   }) = _LibraryItem;
 
   const LibraryItem._();
 
   String get primaryImageId => images.primaryItemId ?? id;
+
+  String get coverKey => isMood ? moodCoverKey(name) : id;
+
+  LibraryItem withMoodName() {
+    if (kind != ItemKind.playlist) return this;
+    if (isMood) {
+      final tidy = tidyMoodName(name);
+      return tidy == name || tidy.isEmpty ? this : copyWith(name: tidy);
+    }
+    final mood = moodNameOf(name);
+    return mood == null ? this : copyWith(name: mood, isMood: true);
+  }
 
   String? get radioStreamUrl {
     for (final source in audioSources) {
@@ -121,7 +135,8 @@ abstract class LibraryItem with _$LibraryItem {
     gain: (json['gain'] as num?)?.toDouble(),
     albumGain: (json['albumGain'] as num?)?.toDouble(),
     readOnly: json['readOnly'] as bool? ?? false,
-  );
+    isMood: json['isMood'] as bool? ?? false,
+  ).withMoodName();
 }
 
 extension LibraryItemJson on LibraryItem {
@@ -157,5 +172,6 @@ extension LibraryItemJson on LibraryItem {
     'gain': gain,
     'albumGain': albumGain,
     'readOnly': readOnly,
+    'isMood': isMood,
   };
 }

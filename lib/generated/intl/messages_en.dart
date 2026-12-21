@@ -896,6 +896,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "generalSettingsSummaryWithWindow": MessageLookupByLibrary.simpleMessage(
       "Language, closing the window, DLNA devices",
     ),
+    "generateMoodCovers": MessageLookupByLibrary.simpleMessage(
+      "Generate mood covers",
+    ),
     "genre": MessageLookupByLibrary.simpleMessage("Genre"),
     "genres": MessageLookupByLibrary.simpleMessage("Genres"),
     "getACode": MessageLookupByLibrary.simpleMessage("Get a code"),
@@ -1223,6 +1226,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "monitorThisArtistNote": MessageLookupByLibrary.simpleMessage(
       "Monitoring the artist tells Lidarr to monitor every album by this artist, not only this one. Lidarr will also keep adding new releases as they come out.",
+    ),
+    "moods": MessageLookupByLibrary.simpleMessage("Moods"),
+    "moodsNote": MessageLookupByLibrary.simpleMessage(
+      "Moods are AudioMuse-AI playlists whose names end in _automatic. They appear here when your server has at least one.",
     ),
     "more": MessageLookupByLibrary.simpleMessage("More"),
     "moreFrom": m82,
@@ -1786,6 +1793,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "showLiveCover": MessageLookupByLibrary.simpleMessage("Show live cover"),
     "showLyrics": MessageLookupByLibrary.simpleMessage("Show lyrics"),
     "showMiniPlayer": MessageLookupByLibrary.simpleMessage("Show mini player"),
+    "showMoodsUnderPlaylists": MessageLookupByLibrary.simpleMessage(
+      "Show moods under playlists section",
+    ),
     "showOnAlbumPage": MessageLookupByLibrary.simpleMessage(
       "Show on album page",
     ),

@@ -3458,6 +3458,17 @@ class S {
     );
   }
 
+  /// `Generate mood covers`
+  String get generateMoodCovers {
+    return Intl.message(
+      'Generate mood covers',
+      name: 'generateMoodCovers',
+      desc:
+          'Checkbox label in Settings > Home: draw a cover with the mood\'s name for every mood playlist that has no custom cover.',
+      args: [],
+    );
+  }
+
   /// `Genre`
   String get genre {
     return Intl.message(
@@ -5417,6 +5428,28 @@ class S {
       name: 'monitorThisArtistNote',
       desc:
           'Same warning as monitorArtistNote, used when the artist name is unknown.',
+      args: [],
+    );
+  }
+
+  /// `Moods`
+  String get moods {
+    return Intl.message(
+      'Moods',
+      name: 'moods',
+      desc:
+          'Home page row title and Playlists tab carousel for AudioMuse-AI mood playlists (server playlists whose names end in _automatic), and group header in Settings > Home. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Moods are AudioMuse-AI playlists whose names end in _automatic. They appear here when your server has at least one.`
+  String get moodsNote {
+    return Intl.message(
+      'Moods are AudioMuse-AI playlists whose names end in _automatic. They appear here when your server has at least one.',
+      name: 'moodsNote',
+      desc:
+          'Help note in Settings > Home under the Moods header. Keep _automatic as is.',
       args: [],
     );
   }
@@ -8970,6 +9003,17 @@ class S {
       name: 'showMiniPlayer',
       desc:
           'TV setting (switch): show the small now-playing bar while browsing.',
+      args: [],
+    );
+  }
+
+  /// `Show moods under playlists section`
+  String get showMoodsUnderPlaylists {
+    return Intl.message(
+      'Show moods under playlists section',
+      name: 'showMoodsUnderPlaylists',
+      desc:
+          'Checkbox label in Settings > Home: list mood playlists in the regular Playlists section instead of in their own Moods row.',
       args: [],
     );
   }

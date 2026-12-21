@@ -51,7 +51,7 @@ extension ItemDTOMapping on ItemDTO {
           if (entry.value case final String value when value.trim().isNotEmpty)
             entry.key: value.trim(),
       },
-    );
+    ).withMoodName();
   }
 }
 

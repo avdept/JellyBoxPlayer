@@ -15,14 +15,14 @@ class ImageService {
   ImageService({
     required MediaServerClient Function() client,
     BaseCacheManager Function()? cacheManager,
-    File? Function(String itemId)? customCover,
+    File? Function(LibraryItem item)? customCover,
   }) : _client = client,
        _cacheManager = cacheManager,
        _customCover = customCover;
 
   final MediaServerClient Function() _client;
   final BaseCacheManager Function()? _cacheManager;
-  final File? Function(String itemId)? _customCover;
+  final File? Function(LibraryItem item)? _customCover;
 
   Uri? itemUri(
     LibraryItem item, {
@@ -35,7 +35,7 @@ class ImageService {
     }
 
     if (item.kind == ItemKind.playlist) {
-      final custom = _customCover?.call(item.id);
+      final custom = _customCover?.call(item);
       if (custom != null) return custom.uri;
     }
     final cover = UserPlaylist.of(item.id)?.cover;

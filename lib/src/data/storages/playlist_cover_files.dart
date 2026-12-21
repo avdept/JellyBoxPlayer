@@ -28,6 +28,13 @@ class PlaylistCoverFiles {
     return File(p.join(directory.path, name));
   }
 
+  Future<File> generatedFileFor(String coverKey, {required int version}) async {
+    final directory = await _directory();
+    return File(
+      p.join(directory.path, 'generated', 'v${version}_${_hash(coverKey)}.png'),
+    );
+  }
+
   Future<void> write(File file, List<int> bytes) async {
     await file.parent.create(recursive: true);
     final temp = File('${file.path}.tmp');

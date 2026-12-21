@@ -1,13 +1,16 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/data/storages/playlist_cover_database.dart';
 import 'package:jplayer/src/data/storages/playlist_cover_files.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
+import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:path/path.dart' hide equals;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -85,6 +88,39 @@ void main() {
     await restored.restored;
     expect(restored.designOf('playlist-1'), design('Road trip'));
     expect(restored.state['playlist-1']!.file.path, file.path);
+  });
+
+  test('a mood cover follows the mood to a regenerated playlist', () async {
+    final notifier = notifierFor(databaseFor());
+    await notifier.restored;
+    const original = LibraryItem(
+      id: 'old-id',
+      name: 'Joyful_Rock_automatic',
+      kind: ItemKind.playlist,
+    );
+    await notifier.save(original.withMoodName().coverKey, design('Joyful'));
+
+    final restored = notifierFor(databaseFor());
+    await restored.restored;
+    final settings = AppSettingsNotifier(null)
+      ..setEnabled(AppSetting.moodCoversAuto, value: false);
+    final container = ProviderContainer(
+      overrides: [
+        playlistCoversProvider.overrideWith((_) => restored),
+        appSettingsProvider.overrideWith((_) => settings),
+      ],
+    );
+    addTearDown(container.dispose);
+    const regenerated = LibraryItem(
+      id: 'new-id',
+      name: 'Joyful_Rock_automatic',
+      kind: ItemKind.playlist,
+    );
+
+    expect(
+      container.read(imageServiceProvider).itemUri(regenerated.withMoodName()),
+      restored.state['mood:joyful rock']!.file.uri,
+    );
   });
 
   test('saving again replaces the old file with a new path', () async {

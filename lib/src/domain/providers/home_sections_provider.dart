@@ -8,6 +8,7 @@ import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/has_session_provider.dart';
 import 'package:jplayer/src/domain/providers/instant_mix_provider.dart';
+import 'package:jplayer/src/domain/providers/mood_playlists_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 const homeSectionLimit = 20;
@@ -80,6 +81,17 @@ final AutoDisposeFutureProvider<List<LibraryItem>> homePlaylistsProvider =
       if (userId == null || !ref.watch(hasSessionProvider)) return const [];
 
       final sort = ref.watch(homePlaylistSortProvider);
+      if (ref.watch(moodsHiddenFromPlaylistsProvider)) {
+        final all = await fetchAllPlaylists(
+          api,
+          sort: sort.orderBy.itemSort,
+          direction: sortDirectionOf(descending: sort.desc),
+        );
+        return all
+            .where((playlist) => !playlist.isMood)
+            .take(homeSectionLimit)
+            .toList();
+      }
       final page = await api.getPlaylists(
         LibraryQuery(
           sort: sort.orderBy.itemSort,

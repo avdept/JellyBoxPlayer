@@ -921,6 +921,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "generalSettingsSummaryWithWindow": MessageLookupByLibrary.simpleMessage(
       "Sprache, Fenster schließen, DLNA-Geräte",
     ),
+    "generateMoodCovers": MessageLookupByLibrary.simpleMessage(
+      "Cover für Stimmungen erzeugen",
+    ),
     "genre": MessageLookupByLibrary.simpleMessage("Genre"),
     "genres": MessageLookupByLibrary.simpleMessage("Genres"),
     "getACode": MessageLookupByLibrary.simpleMessage("Code anfordern"),
@@ -1266,6 +1269,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "monitorThisArtistNote": MessageLookupByLibrary.simpleMessage(
       "Wenn du den Künstler überwachst, überwacht Lidarr jedes Album dieses Künstlers, nicht nur dieses. Lidarr fügt außerdem laufend neue Veröffentlichungen hinzu, sobald sie erscheinen.",
+    ),
+    "moods": MessageLookupByLibrary.simpleMessage("Stimmungen"),
+    "moodsNote": MessageLookupByLibrary.simpleMessage(
+      "Stimmungen sind AudioMuse-AI-Playlists, deren Name auf _automatic endet. Sie erscheinen, sobald dein Server mindestens eine davon hat.",
     ),
     "more": MessageLookupByLibrary.simpleMessage("Mehr"),
     "moreFrom": m82,
@@ -1874,6 +1881,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "showLyrics": MessageLookupByLibrary.simpleMessage("Songtexte anzeigen"),
     "showMiniPlayer": MessageLookupByLibrary.simpleMessage(
       "Mini-Player anzeigen",
+    ),
+    "showMoodsUnderPlaylists": MessageLookupByLibrary.simpleMessage(
+      "Stimmungen im Bereich Playlists zeigen",
     ),
     "showOnAlbumPage": MessageLookupByLibrary.simpleMessage(
       "Auf Albumseite anzeigen",

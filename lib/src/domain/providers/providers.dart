@@ -36,6 +36,7 @@ export 'companion_provider.dart';
 export 'lidarr_provider.dart';
 export 'listenbrainz_account_provider.dart';
 export 'lyrics_provider.dart';
+export 'mood_playlists_provider.dart';
 export 'more_from_artist_provider.dart';
 export 'now_playing_provider.dart';
 export 'on_repeat_provider.dart';

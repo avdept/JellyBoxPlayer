@@ -11,6 +11,7 @@ import 'package:jplayer/src/core/playlist_cover/cover_icons.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_painter.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/mood_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -90,14 +91,16 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
     super.initState();
     final existing = ref
         .read(playlistCoversProvider.notifier)
-        .designOf(widget.playlist.id);
+        .designOf(widget.playlist.coverKey);
     _hasCustom = existing != null;
     _design =
         existing ??
-        PlaylistCoverDesign.initial(
-          widget.playlist.name,
-          seed: widget.playlist.id.hashCode,
-        );
+        (widget.playlist.isMood
+            ? moodCoverDesign(widget.playlist.name)
+            : PlaylistCoverDesign.initial(
+                widget.playlist.name,
+                seed: widget.playlist.id.hashCode,
+              ));
     _title = TextEditingController(text: _design.title);
     unawaited(_loadArtworkPalette());
   }
@@ -122,7 +125,7 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
       if (!mounted || palette == null) return;
       setState(() {
         _artworkPalette = palette;
-        if (!_hasCustom && !_touched) {
+        if (!_hasCustom && !_touched && !widget.playlist.isMood) {
           _design = _design.copyWith(palette: palette);
         }
       });
@@ -173,7 +176,7 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
     try {
       await ref
           .read(playlistCoversProvider.notifier)
-          .save(widget.playlist.id, _design);
+          .save(widget.playlist.coverKey, _design);
       if (mounted) Navigator.of(context).pop();
     } on Object catch (error, stackTrace) {
       unawaited(
@@ -197,7 +200,7 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
     setState(() => _busy = true);
     await ref
         .read(playlistCoversProvider.notifier)
-        .remove(widget.playlist.id)
+        .remove(widget.playlist.coverKey)
         .catchError((Object _) {});
     if (mounted) Navigator.of(context).pop();
   }

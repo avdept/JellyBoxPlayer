@@ -44,6 +44,16 @@ class HomeSettings extends ConsumerWidget {
         setting: AppSetting.recentReleasesTinted,
         label: S.of(context).recentReleasesTintedSetting,
       ),
+      SettingsGroupHeader(S.of(context).moods),
+      SettingNote(S.of(context).moodsNote),
+      SettingCheckbox(
+        setting: AppSetting.moodsWithPlaylists,
+        label: S.of(context).showMoodsUnderPlaylists,
+      ),
+      SettingCheckbox(
+        setting: AppSetting.moodCoversAuto,
+        label: S.of(context).generateMoodCovers,
+      ),
       SettingsGroupHeader(S.of(context).pins),
       SettingCheckbox(
         setting: AppSetting.pinsEnabled,
