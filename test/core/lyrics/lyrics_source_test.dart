@@ -67,4 +67,29 @@ void main() {
   test('returns null without sources', () async {
     expect(await resolveLyrics(const [], request), isNull);
   });
+
+  test('puts synced lines grouped out of order back in time order', () async {
+    const grouped = Lyrics(
+      isSynced: true,
+      lines: [
+        LyricLine(start: Duration(seconds: 89)),
+        LyricLine(start: Duration(seconds: 156)),
+        LyricLine(text: 'first', start: Duration(seconds: 29)),
+        LyricLine(text: 'second', start: Duration(seconds: 33)),
+        LyricLine(text: 'after break', start: Duration(seconds: 90)),
+      ],
+    );
+
+    final resolved = await resolveLyrics([
+      _FakeSource(() async => grouped),
+    ], request);
+
+    expect(resolved!.lines.map((line) => line.start!.inSeconds), [
+      29,
+      33,
+      89,
+      90,
+      156,
+    ]);
+  });
 }
