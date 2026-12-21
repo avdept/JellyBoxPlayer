@@ -468,6 +468,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoDiscovering": MessageLookupByLibrary.simpleMessage(
       "Suche automatisch...",
     ),
+    "automatic": MessageLookupByLibrary.simpleMessage("Automatisch"),
     "availableToConnect": MessageLookupByLibrary.simpleMessage(
       "Verbindung möglich",
     ),
@@ -638,6 +639,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "continuityWhatItDoes": MessageLookupByLibrary.simpleMessage(
       "Danke, dass du die Übergabe-Funktion ausprobierst. Damit kannst du die Wiedergabe zwischen deinen verbundenen Geräten übertragen – Handys, Computer usw.",
+    ),
+    "conversionFormat": MessageLookupByLibrary.simpleMessage(
+      "Umwandlungsformat",
+    ),
+    "conversionFormatNote": MessageLookupByLibrary.simpleMessage(
+      "Format, in das dein Server Songs zum Streamen und Herunterladen umwandelt. Opus klingt bei gleicher Bitrate besser als AAC oder MP3. Songs, die verlustfrei bleiben müssen, sind nicht betroffen.",
+    ),
+    "conversionFormatNoteApple": MessageLookupByLibrary.simpleMessage(
+      "Format, in das dein Server heruntergeladene und zwischengespeicherte Songs umwandelt. Opus klingt bei gleicher Bitrate besser als AAC oder MP3. Gestreamt wird auf diesem Gerät weiterhin AAC, zum Ausgleich mit 1,5-facher Bitrate.",
     ),
     "converting": MessageLookupByLibrary.simpleMessage("Wird umgewandelt…"),
     "copied": MessageLookupByLibrary.simpleMessage("Kopiert"),
@@ -1165,6 +1175,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "liveCoverArt": MessageLookupByLibrary.simpleMessage("Live-Cover"),
     "loadMore": MessageLookupByLibrary.simpleMessage("Mehr laden…"),
     "loading": MessageLookupByLibrary.simpleMessage("Wird geladen…"),
+    "lockTheProgressBar": MessageLookupByLibrary.simpleMessage(
+      "Fortschrittsleiste sperren",
+    ),
+    "lockTheProgressBarNote": MessageLookupByLibrary.simpleMessage(
+      "Ein Tippen auf die Fortschrittsleiste im eingeklappten Player öffnet „Läuft gerade“, statt die Position zu ändern. In „Läuft gerade“ kannst du weiterhin spulen.",
+    ),
     "logOut": MessageLookupByLibrary.simpleMessage("Abmelden"),
     "logOutOfAllServers": MessageLookupByLibrary.simpleMessage(
       "Von allen Servern abmelden",
@@ -1528,6 +1544,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "playShuffle": MessageLookupByLibrary.simpleMessage("Zufällig abspielen"),
     "playback": MessageLookupByLibrary.simpleMessage("Wiedergabe"),
     "player": MessageLookupByLibrary.simpleMessage("Player"),
+    "playerBar": MessageLookupByLibrary.simpleMessage("Player-Leiste"),
     "playerSettingsSummaryDesktop": MessageLookupByLibrary.simpleMessage(
       "Studio-Modus und Songtexte",
     ),
@@ -1863,6 +1880,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "showOnPlayingNow": MessageLookupByLibrary.simpleMessage(
       "Bei „Läuft gerade“ anzeigen",
+    ),
+    "showQualityBadges": MessageLookupByLibrary.simpleMessage(
+      "Qualitätsabzeichen anzeigen",
+    ),
+    "showQualityBadgesNote": MessageLookupByLibrary.simpleMessage(
+      "Zeigt Qualitätsabzeichen in Songzeilen an. Ist eine lokale Datei vorhanden, wird deren Qualität angezeigt, sonst die der Datei auf dem Server.",
     ),
     "showRecentlyPlayedRow": MessageLookupByLibrary.simpleMessage(
       "Zeile „Kürzlich gespielt“ anzeigen",

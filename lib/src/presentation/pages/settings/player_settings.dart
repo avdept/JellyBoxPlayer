@@ -83,16 +83,12 @@ class PlayerSettings extends ConsumerWidget {
         ),
         SettingNote(S.of(context).volumeNormalizationNote),
         if (device.isMobile) ...[
-          const SettingsGroupHeader('Player bar'),
-          const SettingCheckbox(
+          SettingsGroupHeader(S.of(context).playerBar),
+          SettingCheckbox(
             setting: AppSetting.miniPlayerSeekLocked,
-            label: 'Lock the progress bar',
+            label: S.of(context).lockTheProgressBar,
           ),
-          const SettingNote(
-            'Touching the progress bar on the collapsed player opens '
-            'Now Playing instead of changing the position. You can still '
-            'seek in Now Playing.',
-          ),
+          SettingNote(S.of(context).lockTheProgressBarNote),
           SettingsGroupHeader(S.of(context).landscapePlayer),
           SettingsEnumDropdown<KeepScreenOn>(
             label: S.of(context).keepTheScreenOn,

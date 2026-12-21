@@ -161,15 +161,11 @@ class InterfaceSettings extends ConsumerWidget {
           setting: AppSetting.ratingsHidden,
           label: S.of(context).hideSongRatings,
         ),
-        const SettingCheckbox(
+        SettingCheckbox(
           setting: AppSetting.qualityBadgesShown,
-          label: 'Show quality badges',
+          label: S.of(context).showQualityBadges,
         ),
-        const SettingNote(
-          'This will show quality badges on song rows. Keep in mind that '
-          'local file quality will be shown if a local file is present. '
-          'Otherwise server file quality is used.',
-        ),
+        SettingNote(S.of(context).showQualityBadgesNote),
         if (ref.watch(holidaySeasonProvider))
           SettingCheckbox(
             setting: AppSetting.seasonalEffects,

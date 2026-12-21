@@ -852,6 +852,17 @@ class S {
     );
   }
 
+  /// `Automatic`
+  String get automatic {
+    return Intl.message(
+      'Automatic',
+      name: 'automatic',
+      desc:
+          'Option in the Conversion format dropdown: the app picks the format the server converts songs to.',
+      args: [],
+    );
+  }
+
   /// `Available to connect`
   String get availableToConnect {
     return Intl.message(
@@ -1797,6 +1808,39 @@ class S {
       name: 'continuityWhatItDoes',
       desc:
           'First paragraph in the continuity intro: thanks for trying it; it moves playback between your connected devices.',
+      args: [],
+    );
+  }
+
+  /// `Conversion format`
+  String get conversionFormat {
+    return Intl.message(
+      'Conversion format',
+      name: 'conversionFormat',
+      desc:
+          'Label of the setting choosing which audio format the server converts (transcodes) songs to.',
+      args: [],
+    );
+  }
+
+  /// `Format your server converts songs to, for streaming and downloads. Opus sounds better than AAC or MP3 at the same bitrate. Songs that need to stay lossless are not affected.`
+  String get conversionFormatNote {
+    return Intl.message(
+      'Format your server converts songs to, for streaming and downloads. Opus sounds better than AAC or MP3 at the same bitrate. Songs that need to stay lossless are not affected.',
+      name: 'conversionFormatNote',
+      desc:
+          'Help note under Conversion format on Android, Windows and Linux. Opus, AAC and MP3 are audio format names; do not translate them.',
+      args: [],
+    );
+  }
+
+  /// `Format your server converts downloaded and cached songs to. Opus sounds better than AAC or MP3 at the same bitrate. Streaming stays AAC on this device, at 1.5x the bitrate to make up for it.`
+  String get conversionFormatNoteApple {
+    return Intl.message(
+      'Format your server converts downloaded and cached songs to. Opus sounds better than AAC or MP3 at the same bitrate. Streaming stays AAC on this device, at 1.5x the bitrate to make up for it.',
+      name: 'conversionFormatNoteApple',
+      desc:
+          'Help note under Conversion format on iPhone, iPad and Mac, where streams stay AAC. Opus, AAC and MP3 are audio format names; do not translate them.',
       args: [],
     );
   }
@@ -4852,6 +4896,28 @@ class S {
     );
   }
 
+  /// `Lock the progress bar`
+  String get lockTheProgressBar {
+    return Intl.message(
+      'Lock the progress bar',
+      name: 'lockTheProgressBar',
+      desc:
+          'Checkbox in Settings > Player (phones): stops taps on the collapsed player\'s progress bar from seeking.',
+      args: [],
+    );
+  }
+
+  /// `Touching the progress bar on the collapsed player opens Now Playing instead of changing the position. You can still seek in Now Playing.`
+  String get lockTheProgressBarNote {
+    return Intl.message(
+      'Touching the progress bar on the collapsed player opens Now Playing instead of changing the position. You can still seek in Now Playing.',
+      name: 'lockTheProgressBarNote',
+      desc:
+          'Help note under Lock the progress bar. \'Now Playing\' is the full-screen player page.',
+      args: [],
+    );
+  }
+
   /// `Log out`
   String get logOut {
     return Intl.message(
@@ -6892,6 +6958,17 @@ class S {
     );
   }
 
+  /// `Player bar`
+  String get playerBar {
+    return Intl.message(
+      'Player bar',
+      name: 'playerBar',
+      desc:
+          'Group header in Settings > Player (phones) for options of the collapsed player bar at the bottom of the screen. Keep short.',
+      args: [],
+    );
+  }
+
   /// `Studio Mode and lyrics`
   String get playerSettingsSummaryDesktop {
     return Intl.message(
@@ -8915,6 +8992,28 @@ class S {
       name: 'showOnPlayingNow',
       desc:
           'Checkbox label in Settings > Interface > Live cover art: play animated covers on the Playing now (full player) screen. "Playing now" is the name of that screen.',
+      args: [],
+    );
+  }
+
+  /// `Show quality badges`
+  String get showQualityBadges {
+    return Intl.message(
+      'Show quality badges',
+      name: 'showQualityBadges',
+      desc:
+          'Checkbox in Settings > Interface: shows audio quality badges (e.g. FLAC, 320 kbps) on song rows.',
+      args: [],
+    );
+  }
+
+  /// `This will show quality badges on song rows. Keep in mind that local file quality will be shown if a local file is present. Otherwise server file quality is used.`
+  String get showQualityBadgesNote {
+    return Intl.message(
+      'This will show quality badges on song rows. Keep in mind that local file quality will be shown if a local file is present. Otherwise server file quality is used.',
+      name: 'showQualityBadgesNote',
+      desc:
+          'Help note under Show quality badges: a downloaded copy\'s quality is shown when there is one, otherwise the server file\'s quality.',
       args: [],
     );
   }

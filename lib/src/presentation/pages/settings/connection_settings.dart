@@ -29,8 +29,10 @@ class ConnectionSettings extends ConsumerWidget {
     StreamQuality.kbps64: S.of(context).kbpsLabel(64),
   };
 
-  static const Map<TranscodeCodec, String> _transcodeCodecLabels = {
-    TranscodeCodec.automatic: 'Automatic',
+  static Map<TranscodeCodec, String> _transcodeCodecLabels(
+    BuildContext context,
+  ) => {
+    TranscodeCodec.automatic: S.of(context).automatic,
     TranscodeCodec.opus: 'Opus',
   };
 
@@ -110,21 +112,15 @@ class ConnectionSettings extends ConsumerWidget {
           ),
         SettingNote(S.of(context).streamingQualityLimitNote),
         SettingsEnumDropdown<TranscodeCodec>(
-          label: 'Conversion format',
+          label: S.of(context).conversionFormat,
           setting: AppSetting.transcodeCodec,
           value: transcodeCodecProvider,
-          options: _transcodeCodecLabels,
+          options: _transcodeCodecLabels(context),
         ),
         SettingNote(
           Platform.isIOS || Platform.isMacOS
-              ? 'Format your server converts downloaded and cached songs '
-                    'to. Opus sounds better than AAC or MP3 at the same '
-                    'bitrate. Streaming stays AAC on this device, at 1.5x the '
-                    'bitrate to make up for it.'
-              : 'Format your server converts songs to, for streaming and '
-                    'downloads. Opus sounds better than AAC or MP3 at the '
-                    'same bitrate. Songs that need to stay lossless are not '
-                    'affected.',
+              ? S.of(context).conversionFormatNoteApple
+              : S.of(context).conversionFormatNote,
         ),
         SettingsGroupHeader(S.of(context).cache),
         SettingsEnumDropdown<ForwardCacheLimit>(

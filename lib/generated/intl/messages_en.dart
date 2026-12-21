@@ -451,6 +451,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoDiscovering": MessageLookupByLibrary.simpleMessage(
       "Auto discovering...",
     ),
+    "automatic": MessageLookupByLibrary.simpleMessage("Automatic"),
     "availableToConnect": MessageLookupByLibrary.simpleMessage(
       "Available to connect",
     ),
@@ -615,6 +616,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "continuityWhatItDoes": MessageLookupByLibrary.simpleMessage(
       "Thanks for trying the continuity feature. This feature allows you to transfer playback between your connected devices - phones, desktops, etc.",
+    ),
+    "conversionFormat": MessageLookupByLibrary.simpleMessage(
+      "Conversion format",
+    ),
+    "conversionFormatNote": MessageLookupByLibrary.simpleMessage(
+      "Format your server converts songs to, for streaming and downloads. Opus sounds better than AAC or MP3 at the same bitrate. Songs that need to stay lossless are not affected.",
+    ),
+    "conversionFormatNoteApple": MessageLookupByLibrary.simpleMessage(
+      "Format your server converts downloaded and cached songs to. Opus sounds better than AAC or MP3 at the same bitrate. Streaming stays AAC on this device, at 1.5x the bitrate to make up for it.",
     ),
     "converting": MessageLookupByLibrary.simpleMessage("Converting…"),
     "copied": MessageLookupByLibrary.simpleMessage("Copied"),
@@ -1126,6 +1136,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "liveCoverArt": MessageLookupByLibrary.simpleMessage("Live cover art"),
     "loadMore": MessageLookupByLibrary.simpleMessage("Load more…"),
     "loading": MessageLookupByLibrary.simpleMessage("Loading…"),
+    "lockTheProgressBar": MessageLookupByLibrary.simpleMessage(
+      "Lock the progress bar",
+    ),
+    "lockTheProgressBarNote": MessageLookupByLibrary.simpleMessage(
+      "Touching the progress bar on the collapsed player opens Now Playing instead of changing the position. You can still seek in Now Playing.",
+    ),
     "logOut": MessageLookupByLibrary.simpleMessage("Log out"),
     "logOutOfAllServers": MessageLookupByLibrary.simpleMessage(
       "Log out of all servers",
@@ -1465,6 +1481,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "playShuffle": MessageLookupByLibrary.simpleMessage("Play shuffle"),
     "playback": MessageLookupByLibrary.simpleMessage("Playback"),
     "player": MessageLookupByLibrary.simpleMessage("Player"),
+    "playerBar": MessageLookupByLibrary.simpleMessage("Player bar"),
     "playerSettingsSummaryDesktop": MessageLookupByLibrary.simpleMessage(
       "Studio Mode and lyrics",
     ),
@@ -1774,6 +1791,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "showOnPlayingNow": MessageLookupByLibrary.simpleMessage(
       "Show on Playing now",
+    ),
+    "showQualityBadges": MessageLookupByLibrary.simpleMessage(
+      "Show quality badges",
+    ),
+    "showQualityBadgesNote": MessageLookupByLibrary.simpleMessage(
+      "This will show quality badges on song rows. Keep in mind that local file quality will be shown if a local file is present. Otherwise server file quality is used.",
     ),
     "showRecentlyPlayedRow": MessageLookupByLibrary.simpleMessage(
       "Show recently played row",
