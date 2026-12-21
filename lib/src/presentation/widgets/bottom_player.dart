@@ -421,6 +421,9 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
         final hasStrip = floating && ref.watch(remoteRendererProvider) != null;
         final radius = FloatingPanels.radiusOf(context);
         final sliderInset = radius.topLeft.x - 25;
+        final seekLocked =
+            _isMobile &&
+            ref.watch(settingProvider(AppSetting.miniPlayerSeekLocked));
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -625,7 +628,15 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                     left: floating ? sliderInset : -25,
                     top: -22,
                     right: floating ? sliderInset : -25,
-                    child: const PositionSlider.bar(),
+                    child: seekLocked
+                        ? GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _onExpand,
+                            child: const IgnorePointer(
+                              child: PositionSlider.bar(),
+                            ),
+                          )
+                        : const PositionSlider.bar(),
                   ),
                 ),
               ),

@@ -53,6 +53,7 @@ enum AppSetting {
   recentReleasesHidden('hide_recent_releases'),
   recentReleasesTinted('recent_releases_tinted', defaultValue: true),
   ratingsHidden('hide_ratings', syncs: true),
+  qualityBadgesShown('show_quality_badges', syncs: true),
   defaultBrowseTab('default_browse_tab', defaultValue: 'albums', syncs: true),
   hiddenBrowseTabs(
     'hidden_browse_tabs',
@@ -96,6 +97,7 @@ enum AppSetting {
   infinitePlayback('infinite_playback', defaultValue: true),
   volumeNormalization('volume_normalization', defaultValue: 'off'),
   playerTimeDisplay('player_time_display', defaultValue: 'remaining'),
+  miniPlayerSeekLocked('mini_player_seek_locked'),
   sleepTimerLast('sleep_timer_last', defaultValue: '', syncs: true),
   forwardCacheLimit('forward_cache_limit', defaultValue: 'off'),
   forwardCacheWindow('forward_cache_window', defaultValue: 'min30'),

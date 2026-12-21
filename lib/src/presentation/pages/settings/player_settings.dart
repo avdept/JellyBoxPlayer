@@ -79,6 +79,16 @@ class PlayerSettings extends ConsumerWidget {
           'differences inside an album. This device only, not when casting.',
         ),
         if (device.isMobile) ...[
+          const SettingsGroupHeader('Player bar'),
+          const SettingCheckbox(
+            setting: AppSetting.miniPlayerSeekLocked,
+            label: 'Lock the progress bar',
+          ),
+          const SettingNote(
+            'Touching the progress bar on the collapsed player opens '
+            'Now Playing instead of changing the position. You can still '
+            'seek in Now Playing.',
+          ),
           const SettingsGroupHeader('Landscape player'),
           SettingsEnumDropdown<KeepScreenOn>(
             label: 'Keep the screen on',
