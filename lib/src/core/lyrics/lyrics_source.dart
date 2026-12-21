@@ -43,7 +43,9 @@ Future<Lyrics?> resolveLyrics(
     try {
       final lyrics = await source.fetch(request);
       resolved = true;
-      if (lyrics != null && lyrics.lines.isNotEmpty) return lyrics;
+      if (lyrics != null && lyrics.lines.isNotEmpty) {
+        return lyrics.inTimeOrder();
+      }
     } catch (e, s) {
       error ??= e;
       stackTrace ??= s;

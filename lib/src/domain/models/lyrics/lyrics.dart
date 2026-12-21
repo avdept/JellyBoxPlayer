@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart';
+
 class Lyrics {
   const Lyrics({
     this.lines = const [],
@@ -12,6 +14,19 @@ class Lyrics {
   bool get isEmpty => lines.isEmpty;
 
   bool get hasWordCues => lines.any((line) => line.cues.isNotEmpty);
+
+  Lyrics inTimeOrder() {
+    if (!isSynced || lines.any((line) => line.start == null)) return this;
+    final inOrder = lines.indexed
+        .skip(1)
+        .every(
+          (entry) => lines[entry.$1 - 1].start! <= entry.$2.start!,
+        );
+    if (inOrder) return this;
+    final sorted = [...lines];
+    mergeSort(sorted, compare: (a, b) => a.start!.compareTo(b.start!));
+    return Lyrics(lines: sorted, isSynced: isSynced, offset: offset);
+  }
 }
 
 class LyricLine {
