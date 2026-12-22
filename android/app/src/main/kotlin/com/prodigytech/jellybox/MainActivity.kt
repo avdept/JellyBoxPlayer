@@ -17,6 +17,7 @@ class MainActivity : AudioServiceActivity() {
     companion object {
         private const val PLATFORM_CHANNEL = "jellybox/platform"
         private const val VOLUME_KEYS_CHANNEL = "jellybox/volume_keys"
+        private const val OUTPUT_ROUTE_CHANNEL = "jellybox/output_route"
     }
 
     private val channelWorker = Executors.newSingleThreadExecutor()
@@ -63,6 +64,28 @@ class MainActivity : AudioServiceActivity() {
                         "removableVolumes" -> channelWorker.execute {
                             val volumes = StorageVolumes.removable(applicationContext)
                             runOnUiThread { result.success(volumes) }
+                        }
+                        else -> result.notImplemented()
+                    }
+                }
+            }
+        OutputRoutes.channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, OUTPUT_ROUTE_CHANNEL)
+            .apply {
+                setMethodCallHandler { call, result ->
+                    when (call.method) {
+                        "publish" -> {
+                            val routes = (call.argument<List<Map<*, *>>>("routes") ?: emptyList()).mapNotNull {
+                                val id = it["id"] as? String
+                                val name = it["name"] as? String
+                                if (id == null || name == null) null else OutputRouteSpec(id, name)
+                            }
+                            OutputRoutes.publish(
+                                applicationContext,
+                                routes,
+                                call.argument<String>("current"),
+                                call.argument<Int>("volume") ?: 0,
+                            )
+                            result.success(null)
                         }
                         else -> result.notImplemented()
                     }

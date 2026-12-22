@@ -28,6 +28,7 @@ import 'package:jplayer/src/core/listenbrainz/listenbrainz_scrobbler.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_service.dart';
 import 'package:jplayer/src/core/network/certificate_trust.dart';
 import 'package:jplayer/src/core/platform/tv_mode.dart';
+import 'package:jplayer/src/core/remote_output/android_output_route.dart';
 import 'package:jplayer/src/core/remote_output/remote_output_session.dart';
 import 'package:jplayer/src/core/scrobbling/play_history_scrobbler.dart';
 import 'package:jplayer/src/core/scrobbling/server_scrobbler.dart';
@@ -167,6 +168,7 @@ Future<void> main() async {
   SiriHandler.initialize(container, carContent);
   if (Platform.isAndroid) AndroidAutoHandler.initialize(container, carContent);
   RemoteOutputSession.initialize(container);
+  AndroidOutputRoute.initialize(container);
   NowPlayingWidgetSync.initialize(container);
   WidgetCommands.initialize(container, carContent);
 
