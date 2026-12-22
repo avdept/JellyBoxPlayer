@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:jplayer/src/data/dto/subsonic/subsonic_dto.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
@@ -10,7 +12,31 @@ final _typedId = RegExp(r'^[a-z_]+-\d+$');
 String subsonicArtIdFor(String id, {required String prefix}) =>
     _typedId.hasMatch(id) ? id : '$prefix$id';
 
-String? subsonicCodecForSuffix(String? suffix, {int? bitDepth}) {
+const _maxAacKbpsPerChannel = 160;
+
+String _mp4Codec({
+  int? bitDepth,
+  int? bitRate,
+  int? sampleRate,
+  int? channels,
+}) {
+  if ((bitDepth ?? 0) <= 0) return 'aac';
+  if (bitRate == null || bitRate <= 0) return 'alac';
+  final channelCount = channels == null || channels <= 0 ? 2 : channels;
+  final rateScale = sampleRate == null || sampleRate <= 0
+      ? 1.0
+      : min(1.0, sampleRate / 44100);
+  final maxAacKbps = _maxAacKbpsPerChannel * channelCount * rateScale;
+  return bitRate <= maxAacKbps ? 'aac' : 'alac';
+}
+
+String? subsonicCodecForSuffix(
+  String? suffix, {
+  int? bitDepth,
+  int? bitRate,
+  int? sampleRate,
+  int? channels,
+}) {
   final normalized = suffix?.trim().toLowerCase();
   if (normalized == null || normalized.isEmpty) return null;
   return switch (normalized) {
@@ -20,7 +46,12 @@ String? subsonicCodecForSuffix(String? suffix, {int? bitDepth}) {
     'ogg' || 'oga' => 'vorbis',
     'opus' => 'opus',
     'aac' => 'aac',
-    'm4a' || 'm4b' || 'mp4' => (bitDepth ?? 0) > 0 ? 'alac' : 'aac',
+    'm4a' || 'm4b' || 'mp4' => _mp4Codec(
+      bitDepth: bitDepth,
+      bitRate: bitRate,
+      sampleRate: sampleRate,
+      channels: channels,
+    ),
     'wv' => 'wavpack',
     'dsf' || 'dff' => 'dsd',
     _ => normalized,
@@ -161,7 +192,13 @@ extension SubsonicChildMapping on SubsonicChildDTO {
       audioSources: [
         AudioSourceInfo(
           container: container,
-          codec: subsonicCodecForSuffix(container, bitDepth: bitDepth),
+          codec: subsonicCodecForSuffix(
+            container,
+            bitDepth: bitDepth,
+            bitRate: bitRate,
+            sampleRate: samplingRate,
+            channels: channelCount,
+          ),
           bitRate: bitRate == null ? null : bitRate! * 1000,
           sampleRate: samplingRate,
           bitDepth: (bitDepth ?? 0) > 0 ? bitDepth : null,

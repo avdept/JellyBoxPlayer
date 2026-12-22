@@ -49,10 +49,13 @@ void main() {
         ],
       });
 
-  LibraryItem song({String suffix = 'mp3', int bitDepth = 0}) =>
-      SubsonicChildDTO.fromJson(
-        childJson('song-1', suffix: suffix, bitDepth: bitDepth),
-      ).toLibraryItem();
+  LibraryItem song({
+    String suffix = 'mp3',
+    int bitDepth = 0,
+    int bitRate = 320,
+  }) => SubsonicChildDTO.fromJson(
+    childJson('song-1', suffix: suffix, bitDepth: bitDepth, bitRate: bitRate),
+  ).toLibraryItem();
 
   group('resolveStreamSource', () {
     StreamTargetProfile capped(int kbps) => StreamTargetProfile.localPlayer(
@@ -178,7 +181,7 @@ void main() {
 
     test('- asks for flac when a lossless source needs transcoding', () async {
       final source = await client.resolveStreamSource(
-        song(suffix: 'm4a', bitDepth: 16),
+        song(suffix: 'm4a', bitDepth: 16, bitRate: 900),
         playSessionId: 'session-1',
         target: StreamTargetProfile.localPlayer(isAndroid: true),
       );
@@ -189,6 +192,25 @@ void main() {
       expect(source.uri.queryParameters['format'], 'flac');
       expect(source.uri.queryParameters.containsKey('maxBitRate'), isFalse);
     });
+
+    for (final (name, target) in [
+      ('stream', StreamTargetProfile.localPlayer(isAndroid: true)),
+      ('download', StreamTargetProfile.download(isAndroid: true)),
+      ('cast', StreamTargetProfile.renderer(sinkMimeTypes: {'audio/mp4'})),
+    ]) {
+      test('- sends AAC with a reported bit depth as is to a $name', () async {
+        final source = await client.resolveStreamSource(
+          song(suffix: 'm4a', bitDepth: 16, bitRate: 128),
+          playSessionId: 'session-1',
+          target: target,
+        );
+
+        expect(source.requiresTranscode, isFalse);
+        expect(source.outputContainer, 'm4a');
+        expect(source.uri.queryParameters['format'], 'raw');
+        expect(source.delivered?.codec, 'aac');
+      });
+    }
 
     test('- asks for mp3 when the target has no lossless option', () async {
       final source = await client.resolveStreamSource(
@@ -205,7 +227,7 @@ void main() {
 
     test('- lets ALAC direct play where the platform decodes it', () async {
       final source = await client.resolveStreamSource(
-        song(suffix: 'm4a', bitDepth: 16),
+        song(suffix: 'm4a', bitDepth: 16, bitRate: 900),
         playSessionId: 'session-1',
         target: StreamTargetProfile.localPlayer(isAndroid: false),
       );

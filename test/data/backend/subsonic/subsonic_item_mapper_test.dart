@@ -156,6 +156,54 @@ void main() {
       expect(subsonicCodecForSuffix(null), isNull);
     });
 
+    test('- tells AAC from ALAC by bit rate when both have a bit depth', () {
+      String? codec(int? bitRate, {int? channels, int? sampleRate}) =>
+          subsonicCodecForSuffix(
+            'm4a',
+            bitDepth: 16,
+            bitRate: bitRate,
+            sampleRate: sampleRate,
+            channels: channels,
+          );
+
+      expect(codec(128, channels: 2), 'aac');
+      expect(codec(320, channels: 2), 'aac');
+      expect(codec(553, channels: 2), 'alac');
+      expect(codec(1411, channels: 2), 'alac');
+
+      expect(codec(128, channels: 1), 'aac');
+      expect(codec(300, channels: 1), 'alac');
+
+      expect(codec(320), 'aac');
+      expect(codec(321), 'alac');
+      expect(codec(null, channels: 2), 'alac');
+      expect(codec(0, channels: 2), 'alac');
+
+      expect(codec(198, channels: 2, sampleRate: 16000), 'alac');
+      expect(codec(275, channels: 2, sampleRate: 22050), 'alac');
+      expect(codec(128, channels: 2, sampleRate: 22050), 'aac');
+      expect(codec(320, channels: 2, sampleRate: 96000), 'aac');
+    });
+
+    test('- passes channels and sample rate on to the codec guess', () {
+      String? codec(Map<String, Object?> audio) => SubsonicChildDTO.fromJson({
+        'id': 's1',
+        'title': 'Song',
+        'suffix': 'm4a',
+        'bitDepth': 16,
+        ...audio,
+      }).toLibraryItem().audioSources.single.codec;
+
+      expect(
+        codec({'bitRate': 640, 'channelCount': 6, 'samplingRate': 48000}),
+        'aac',
+      );
+      expect(
+        codec({'bitRate': 198, 'channelCount': 2, 'samplingRate': 16000}),
+        'alac',
+      );
+    });
+
     test(
       '- describes the stored file even when a server profile would transcode',
       () {
