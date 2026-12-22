@@ -185,6 +185,9 @@ static NSMutableDictionary *nowPlayingInfo = nil;
             [AVAudioSession sharedInstance];
 #endif
             [self activateCommandCenter];
+#if TARGET_OS_OSX
+            [self updateNowPlayingInfo];
+#endif
         }
         [self updateControls];
         if (playing != oldPlaying ||
@@ -236,6 +239,12 @@ static NSMutableDictionary *nowPlayingInfo = nil;
         [commandCenter.togglePlayPauseCommand setEnabled:NO];
         [commandCenter.togglePlayPauseCommand removeTarget:nil];
         [MPNowPlayingInfoCenter defaultCenter].nowPlayingInfo = nil;
+#if TARGET_OS_OSX
+        [nowPlayingInfo removeAllObjects];
+        if (@available(macOS 10.12.2, *)) {
+            [MPNowPlayingInfoCenter defaultCenter].playbackState = MPNowPlayingPlaybackStateStopped;
+        }
+#endif
         processingState = ApsIdle;
         actionBits = 0;
         [self updateControls];
@@ -272,7 +281,21 @@ static NSMutableDictionary *nowPlayingInfo = nil;
     return NO;
 }
 
+- (double)elapsedSeconds {
+    double elapsed = [position doubleValue] / 1000;
+#if TARGET_OS_OSX
+    if (playing && processingState == ApsReady) {
+        double now = [[NSDate date] timeIntervalSince1970];
+        elapsed += MAX(0, now - [updateTime doubleValue] / 1000) * [speed doubleValue];
+    }
+#endif
+    return elapsed;
+}
+
 - (void) updateNowPlayingInfo {
+#if TARGET_OS_OSX
+    if (!commandCenter) return;
+#endif
     BOOL updated = NO;
     if (mediaItem) {
         updated |= [self updateNowPlayingField:MPMediaItemPropertyTitle value:mediaItem[@"title"]];
@@ -291,7 +314,7 @@ static NSMutableDictionary *nowPlayingInfo = nil;
     }
     updated |= [self updateNowPlayingField:MPNowPlayingInfoPropertyPlaybackRate value:(playing ? speed : [NSNumber numberWithDouble: 0.0])];
     updated |= [self updateNowPlayingField:MPNowPlayingInfoPropertyDefaultPlaybackRate value:(playing ? speed : [NSNumber numberWithDouble: 0.0])];
-    updated |= [self updateNowPlayingField:MPNowPlayingInfoPropertyElapsedPlaybackTime value:[NSNumber numberWithDouble:([position doubleValue] / 1000)]];
+    updated |= [self updateNowPlayingField:MPNowPlayingInfoPropertyElapsedPlaybackTime value:[NSNumber numberWithDouble:[self elapsedSeconds]]];
     MPNowPlayingInfoCenter *center = [MPNowPlayingInfoCenter defaultCenter];
 #if TARGET_OS_OSX
     if (@available(iOS 13.0, macOS 10.12.2, *)) {

@@ -5,6 +5,22 @@ import 'package:jplayer/src/core/audio/smart_previous.dart';
 import 'package:jplayer/src/core/audio/volume_fade.dart';
 import 'package:just_audio/just_audio.dart';
 
+class DesktopAudioHandler extends SwitchAudioHandler {
+  AudioHandler? _local;
+  AudioHandler? _remote;
+
+  set local(AudioHandler handler) {
+    _local = handler;
+    if (_remote == null) inner = handler;
+  }
+
+  set remote(AudioHandler? handler) {
+    if (identical(_remote, handler)) return;
+    _remote = handler;
+    inner = handler ?? _local ?? BaseAudioHandler();
+  }
+}
+
 class JellyBoxAudioHandler extends BaseAudioHandler with SeekHandler {
   JellyBoxAudioHandler(this._player) {
     _player.playbackEventStream.listen((_) => _onPlaybackEvent());

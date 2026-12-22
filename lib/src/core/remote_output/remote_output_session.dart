@@ -16,6 +16,7 @@ import 'package:jplayer/src/domain/providers/playback_provider.dart'
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/volume_keys_provider.dart';
 import 'package:jplayer/src/domain/providers/volume_provider.dart';
+import 'package:jplayer/src/providers/player_provider.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
 final remoteOutputActiveProvider = Provider<bool>(
@@ -30,15 +31,17 @@ class RemoteOutputSession extends BaseAudioHandler with SeekHandler {
     this._ref, {
     void Function(AudioHandler? handler)? install,
     DateTime Function()? now,
+    bool android = true,
   }) : _install =
            install ??
            ((handler) => JustAudioBackground.remoteHandler = handler),
-       _now = now ?? DateTime.now {
+       _now = now ?? DateTime.now,
+       _android = android {
     _ref
       ..listen(playbackProvider, (_, _) => _schedule())
       ..listen(playbackTargetProvider, (_, _) => _schedule())
-      ..listen(cloudProvider, (_, _) => _schedule())
-      ..listen(deviceVolumeProvider, (_, _) => _schedule());
+      ..listen(cloudProvider, (_, _) => _schedule());
+    if (_android) _ref.listen(deviceVolumeProvider, (_, _) => _schedule());
     _schedule();
   }
 
@@ -46,13 +49,22 @@ class RemoteOutputSession extends BaseAudioHandler with SeekHandler {
   static const driftTolerance = Duration(milliseconds: 1500);
 
   static void initialize(ProviderContainer ref) {
-    if (!Platform.isAndroid) return;
-    RemoteOutputSession(ref);
+    if (Platform.isAndroid) {
+      RemoteOutputSession(ref);
+    } else if (Platform.isMacOS || Platform.isLinux) {
+      final desktop = ref.read(desktopAudioHandlerProvider);
+      RemoteOutputSession(
+        ref,
+        install: (handler) => desktop.remote = handler,
+        android: false,
+      );
+    }
   }
 
   final ProviderContainer _ref;
   final void Function(AudioHandler? handler) _install;
   final DateTime Function() _now;
+  final bool _android;
   bool _scheduled = false;
   bool? _installed;
 
@@ -70,11 +82,13 @@ class RemoteOutputSession extends BaseAudioHandler with SeekHandler {
     final changed = item?.id != mediaItem.valueOrNull?.id;
     if (changed) {
       mediaItem.add(
-        item?.copyWith(artUri: AndroidAutoHandler.autoArtUri(item.artUri)),
+        _android
+            ? item?.copyWith(artUri: AndroidAutoHandler.autoArtUri(item.artUri))
+            : item,
       );
     }
     _broadcast(force: changed);
-    _setVolume(_ref.read(deviceVolumeProvider));
+    if (_android) _setVolume(_ref.read(deviceVolumeProvider));
     final active = _ref.read(remoteOutputActiveProvider);
     if (_installed != active) {
       _installed = active;
