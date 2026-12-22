@@ -101,6 +101,7 @@ enum AppSetting {
   volumeNormalization('volume_normalization', defaultValue: 'off'),
   playerTimeDisplay('player_time_display', defaultValue: 'remaining'),
   miniPlayerSeekLocked('mini_player_seek_locked'),
+  artistDisplay('artist_display', defaultValue: 'artist'),
   sleepTimerLast('sleep_timer_last', defaultValue: '', syncs: true),
   forwardCacheLimit('forward_cache_limit', defaultValue: 'off'),
   forwardCacheWindow('forward_cache_window', defaultValue: 'min30'),
@@ -491,6 +492,15 @@ final playerTimeDisplayProvider = Provider<PlayerTimeDisplay>(
         AppSetting.playerTimeDisplay,
       )] ??
       PlayerTimeDisplay.remaining,
+);
+
+final artistDisplayProvider = Provider<ArtistDisplay>(
+  (ref) =>
+      ArtistDisplay.values.asNameMap()[_asString(
+        ref.watch(appSettingsProvider)[AppSetting.artistDisplay],
+        AppSetting.artistDisplay,
+      )] ??
+      ArtistDisplay.artist,
 );
 
 final defaultStartPageProvider = Provider<StartPage>(

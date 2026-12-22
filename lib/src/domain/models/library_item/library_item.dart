@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:jplayer/src/core/audiomuse/mood_playlists.dart';
+import 'package:jplayer/src/core/enums/artist_display.dart';
 import 'package:jplayer/src/domain/models/library_item/artist_ref.dart';
 import 'package:jplayer/src/domain/models/library_item/audio_source_info.dart';
 import 'package:jplayer/src/domain/models/library_item/image_refs.dart';
@@ -81,6 +82,21 @@ abstract class LibraryItem with _$LibraryItem {
   String get artistLabel => effectiveArtists.isNotEmpty
       ? effectiveArtists.map((artist) => artist.name).join(', ')
       : (albumArtist ?? '');
+
+  String artistLine(ArtistDisplay display) => switch (display) {
+    ArtistDisplay.artist => artistLabel,
+    ArtistDisplay.albumArtist =>
+      albumArtist ??
+          (albumArtists.isNotEmpty
+              ? albumArtists.map((artist) => artist.name).join(', ')
+              : artistLabel),
+  };
+
+  List<ArtistRef> artistRefs(ArtistDisplay display) => switch (display) {
+    ArtistDisplay.artist => effectiveArtists,
+    ArtistDisplay.albumArtist =>
+      albumArtists.isNotEmpty ? albumArtists : artists,
+  };
 
   static int compareAlbumOrder(LibraryItem a, LibraryItem b) {
     final byDisc = (a.discNumber ?? 0).compareTo(b.discNumber ?? 0);

@@ -139,6 +139,7 @@ class _TvArtistPageState extends ConsumerState<TvArtistPage> {
   }
 
   Widget _body(ImageService images) {
+    final display = ref.watch(artistDisplayProvider);
     if (_loading) {
       return const TvCardGrid.loading(
         itemCount: 8,
@@ -206,7 +207,7 @@ class _TvArtistPageState extends ConsumerState<TvArtistPage> {
             items: AsyncData(_appearsOn),
             horizontalPadding: 16,
             imageFor: cover,
-            subtitleFor: (item) => item.albumArtist,
+            subtitleFor: (item) => item.artistLine(display),
             onSelect: _openAlbum,
             onLongSelect: _albumOptions,
           ),

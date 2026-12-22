@@ -1,0 +1,1 @@
+enum ArtistDisplay { artist, albumArtist }

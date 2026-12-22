@@ -546,7 +546,7 @@ class CarContent {
       title: item.name,
       subtitle: item.kind == ItemKind.song
           ? item.artistLabel
-          : item.albumArtist ?? '',
+          : item.artistLine(_ref.read(artistDisplayProvider)),
       artUri: artUri(item),
     );
   }

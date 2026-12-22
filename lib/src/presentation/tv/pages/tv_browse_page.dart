@@ -321,6 +321,7 @@ class _TvBrowsePageState extends ConsumerState<TvBrowsePage> {
   }
 
   Widget _grid(ItemList view) {
+    final display = ref.watch(artistDisplayProvider);
     final list = ref.watch(itemListProvider(view));
     return list.when(
       data: (items) {
@@ -336,7 +337,7 @@ class _TvBrowsePageState extends ConsumerState<TvBrowsePage> {
           },
           imageFor: _image,
           subtitleFor: view == ItemList.albums
-              ? (item) => item.albumArtist
+              ? (item) => item.artistLine(display)
               : null,
           circular: view == ItemList.artists,
           onSelect: (item) => _open(item, view),
@@ -386,6 +387,7 @@ class _TvBrowsePageState extends ConsumerState<TvBrowsePage> {
   }
 
   Widget _results(String query) {
+    final display = ref.watch(artistDisplayProvider);
     final images = ref.read(imageServiceProvider);
     final playingId = ref.watch(barSongProvider.select((song) => song?.id));
     final results = {
@@ -413,7 +415,7 @@ class _TvBrowsePageState extends ConsumerState<TvBrowsePage> {
                 items: results[category]!.whenData((page) => page.items),
                 imageFor: _image,
                 subtitleFor: category == ItemList.albums
-                    ? (item) => item.albumArtist
+                    ? (item) => item.artistLine(display)
                     : null,
                 circular: category == ItemList.artists,
                 onSelect: (item) => _open(item, category),

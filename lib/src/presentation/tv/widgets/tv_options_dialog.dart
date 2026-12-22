@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/presentation/shell/item_actions.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/tv_focusable.dart';
@@ -44,7 +45,9 @@ Future<void> showTvItemOptions(
     context: context,
     builder: (context) => TvOptionsDialog(
       title: item.name,
-      subtitle: item.artistLabel,
+      subtitle: item.kind == ItemKind.album
+          ? item.artistLine(ref.read(artistDisplayProvider))
+          : item.artistLabel,
       actions: actions.toList(),
     ),
   );

@@ -286,6 +286,10 @@
   "@artist": {
     "description": "The word \"Artist\" as a sort option (sort songs by artist) and as the subtitle marking artist results in Android Auto search. Noun. Keep short."
   },
+  "artistOnAlbums": "Artist shown on albums",
+  "@artistOnAlbums": {
+    "description": "Dropdown label in Settings > Player: which artist name appears under album titles. Options are trackArtists and albumArtistField. Keep short."
+  },
   "artistPage": "Artist page",
   "@artistPage": {
     "description": "Group header in Settings > Interface above options for the artist page. Keep short."
@@ -4403,6 +4407,10 @@
   "title": "Title",
   "@title": {
     "description": "Sort option: sort songs by title (song name). Noun. Keep short."
+  },
+  "trackArtists": "Track artists",
+  "@trackArtists": {
+    "description": "Option of artistOnAlbums: show the artists of the album's individual tracks instead of the album artist. Keep short."
   },
   "tracksCount": "{count, plural, one{1 track} other{{count} tracks}}",
   "@tracksCount": {

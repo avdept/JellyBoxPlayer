@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
@@ -57,7 +58,9 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
 
   String? get _subtitle =>
       widget.subtitle ??
-      (item.kind == ItemKind.album ? item.albumArtist : null);
+      (item.kind == ItemKind.album
+          ? item.artistLine(ref.watch(artistDisplayProvider))
+          : null);
 
   @override
   Widget build(BuildContext context) {

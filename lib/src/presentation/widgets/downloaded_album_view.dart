@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/presentation/utils/bold_name_span.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
@@ -160,8 +161,10 @@ class _DownloadedItemViewState extends ConsumerState<DownloadedItemView> {
 
   String get _subtitle {
     final size = _formatSize(widget.sizeInBytes);
-    final prefix = widget.subtitlePrefix ?? widget.item.albumArtist;
-    return (prefix == null || prefix.isEmpty) ? size : '$prefix • $size';
+    final prefix =
+        widget.subtitlePrefix ??
+        widget.item.artistLine(ref.watch(artistDisplayProvider));
+    return prefix.isEmpty ? size : '$prefix • $size';
   }
 
   @override

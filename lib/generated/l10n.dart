@@ -732,6 +732,17 @@ class S {
     );
   }
 
+  /// `Artist shown on albums`
+  String get artistOnAlbums {
+    return Intl.message(
+      'Artist shown on albums',
+      name: 'artistOnAlbums',
+      desc:
+          'Dropdown label in Settings > Player: which artist name appears under album titles. Options are trackArtists and albumArtistField. Keep short.',
+      args: [],
+    );
+  }
+
   /// `Artist page`
   String get artistPage {
     return Intl.message(
@@ -10204,6 +10215,17 @@ class S {
       'Title',
       name: 'title',
       desc: 'Sort option: sort songs by title (song name). Noun. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Track artists`
+  String get trackArtists {
+    return Intl.message(
+      'Track artists',
+      name: 'trackArtists',
+      desc:
+          'Option of artistOnAlbums: show the artists of the album\'s individual tracks instead of the album artist. Keep short.',
       args: [],
     );
   }

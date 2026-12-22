@@ -76,6 +76,7 @@ class _TvGenrePageState extends ConsumerState<TvGenrePage> {
 
   @override
   Widget build(BuildContext context) {
+    final display = ref.watch(artistDisplayProvider);
     final albums = ref.watch(genreAlbumsProvider(genre.id));
     final images = ref.read(imageServiceProvider);
 
@@ -132,7 +133,7 @@ class _TvGenrePageState extends ConsumerState<TvGenrePage> {
                   itemCount: page.items.length,
                   itemAt: (index) => page.items[index],
                   imageFor: (item) => images.itemImage(item, size: 400),
-                  subtitleFor: (item) => item.albumArtist,
+                  subtitleFor: (item) => item.artistLine(display),
                   onNearEnd: () => _loadMore(page),
                   onSelect: _openAlbum,
                   onLongSelect: _albumOptions,
