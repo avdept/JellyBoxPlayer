@@ -71,7 +71,7 @@ class _TvFocusableState extends State<TvFocusable> {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (!_interactive) return KeyEventResult.ignored;
+    if (!_interactive || !node.hasPrimaryFocus) return KeyEventResult.ignored;
     final key = event.logicalKey;
 
     if (TvFocusable.menuKeys.contains(key) && widget.onLongSelect != null) {
