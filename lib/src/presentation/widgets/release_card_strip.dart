@@ -337,8 +337,10 @@ class ReleaseCardFace extends ConsumerWidget {
   final double subtitleSize;
   final Widget? coverOverlay;
 
-  String _subtitle(BuildContext context) =>
-      [?item.albumArtist, ?_releaseLabel(context)].join(' · ');
+  String _subtitle(BuildContext context, WidgetRef ref) => [
+    item.artistLine(ref.watch(artistDisplayProvider)),
+    ?_releaseLabel(context),
+  ].where((part) => part.isNotEmpty).join(' · ');
 
   String? _releaseLabel(BuildContext context) {
     final date = item.originalReleaseDate;
@@ -363,7 +365,7 @@ class ReleaseCardFace extends ConsumerWidget {
     final scheme = tinted
         ? ref.watch(itemCoverSchemeProvider(item)).valueOrNull
         : null;
-    final subtitle = _subtitle(context);
+    final subtitle = _subtitle(context, ref);
 
     return DecoratedBox(
       decoration: BoxDecoration(

@@ -179,9 +179,10 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on AlbumData<T> {
   }
 
   Widget albumArtists(TextStyle style) {
-    final artists = album.albumArtists;
+    final display = ref.watch(artistDisplayProvider);
+    final artists = album.artistRefs(display);
     if (artists.isEmpty) {
-      return Text(album.albumArtist ?? '', style: style);
+      return Text(album.artistLine(display), style: style);
     }
     return Wrap(
       children: artists.indexed.map((entry) {

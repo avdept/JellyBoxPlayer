@@ -432,6 +432,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Approve on companion",
     ),
     "artist": MessageLookupByLibrary.simpleMessage("Artist"),
+    "artistOnAlbums": MessageLookupByLibrary.simpleMessage(
+      "Artist shown on albums",
+    ),
     "artistPage": MessageLookupByLibrary.simpleMessage("Artist page"),
     "artistPopularHiddenSetting": MessageLookupByLibrary.simpleMessage(
       "Hide popular songs and newest release",
@@ -1993,6 +1996,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "thisDevice": MessageLookupByLibrary.simpleMessage("This device"),
     "thisTv": MessageLookupByLibrary.simpleMessage("This TV"),
     "title": MessageLookupByLibrary.simpleMessage("Title"),
+    "trackArtists": MessageLookupByLibrary.simpleMessage("Track artists"),
     "tracksCount": m125,
     "trust": MessageLookupByLibrary.simpleMessage("Trust"),
     "trustFromNowOn": m126,

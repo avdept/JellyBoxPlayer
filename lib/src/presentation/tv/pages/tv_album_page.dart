@@ -92,7 +92,7 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumData {
     return TvCollectionScaffold(
       cover: Image(image: albumCover, fit: BoxFit.cover),
       title: album.name,
-      subtitle: album.artistLabel,
+      subtitle: album.artistLine(ref.watch(artistDisplayProvider)),
       details: AlbumDetailsRow(
         duration: album.duration,
         songCount: songs.length,
@@ -168,6 +168,7 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumData {
   }
 
   List<Widget> _relatedShelves(dynamic images) {
+    final display = ref.watch(artistDisplayProvider);
     final shelves = <Widget>[];
     final artist = album.albumArtists.firstOrNull;
     if (artist != null) {
@@ -199,7 +200,7 @@ class _TvAlbumPageState extends ConsumerState<TvAlbumPage> with AlbumData {
           horizontalPadding: 16,
           imageFor: (item) =>
               ref.read(imageServiceProvider).itemImage(item, size: 400),
-          subtitleFor: (item) => item.albumArtist,
+          subtitleFor: (item) => item.artistLine(display),
           onSelect: _openAlbum,
         ),
       );

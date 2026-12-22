@@ -119,10 +119,11 @@ class _LyricsPanel extends ConsumerWidget {
                       height: 1.2,
                     ),
                   ),
-                  if (song?.albumArtist != null) ...[
+                  if (song?.artistLabel case final artist?
+                      when artist.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
-                      song!.albumArtist!,
+                      artist,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

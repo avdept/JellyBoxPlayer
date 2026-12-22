@@ -40,6 +40,13 @@ class PlayerSettings extends ConsumerWidget {
     StudioBackground.fluid: S.of(context).fluid,
   };
 
+  static Map<ArtistDisplay, String> _artistDisplayLabels(
+    BuildContext context,
+  ) => {
+    ArtistDisplay.artist: S.of(context).trackArtists,
+    ArtistDisplay.albumArtist: S.of(context).albumArtistField,
+  };
+
   static Map<StudioLyricsPlacement, String> _studioLyricsLabels(
     BuildContext context,
   ) => {
@@ -82,6 +89,12 @@ class PlayerSettings extends ConsumerWidget {
           options: _normalizationLabels(context),
         ),
         SettingNote(S.of(context).volumeNormalizationNote),
+        SettingsEnumDropdown<ArtistDisplay>(
+          label: S.of(context).artistOnAlbums,
+          setting: AppSetting.artistDisplay,
+          value: artistDisplayProvider,
+          options: _artistDisplayLabels(context),
+        ),
         if (device.isMobile) ...[
           SettingsGroupHeader(S.of(context).playerBar),
           SettingCheckbox(

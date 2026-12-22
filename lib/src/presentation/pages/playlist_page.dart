@@ -7,6 +7,7 @@ import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/presentation/shell/playlist_data.dart';
 import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
@@ -286,13 +287,12 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> with PlaylistData {
             ),
           ],
         ),
-        Text(widget.playlist.albumArtist ?? ''),
+        Text(widget.playlist.artistLine(ref.watch(artistDisplayProvider))),
         Row(
           children: [
             _albumDetails(
               duration: duration,
               soundsCount: songCount,
-              albumArtist: songs.isNotEmpty ? songs.first.albumArtist : '',
               year: widget.playlist.productionYear,
               divider: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -333,15 +333,14 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> with PlaylistData {
                   ),
                 ],
               ),
-              Text(widget.playlist.albumArtist ?? ''),
+              Text(
+                widget.playlist.artistLine(ref.watch(artistDisplayProvider)),
+              ),
               Row(
                 children: [
                   _albumDetails(
                     duration: duration,
                     soundsCount: songCount,
-                    albumArtist: songs.isNotEmpty
-                        ? songs.first.albumArtist
-                        : '',
                     year: widget.playlist.productionYear,
                     divider: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -383,7 +382,6 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> with PlaylistData {
     required Duration duration,
     required int soundsCount,
     int? year,
-    String? albumArtist,
     Widget divider = const SizedBox.shrink(),
   }) {
     final durationInSeconds = duration.inSeconds;

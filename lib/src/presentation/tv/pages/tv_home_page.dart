@@ -29,19 +29,24 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
   @override
   void initState() {
     super.initState();
-    ref.listenManual<AsyncValue<List<LibraryItem>>>(
-      recentlyAddedAlbumsProvider,
-      (_, albums) {
-        final list = albums.valueOrNull;
-        if (list == null) return;
-        unawaited(
-          TvHomeChannel.publishRecentlyAdded(
-            list,
-            ref.read(imageServiceProvider),
-          ),
-        );
-      },
-      fireImmediately: true,
+    ref
+      ..listenManual(
+        recentlyAddedAlbumsProvider,
+        (_, _) => _publishHomeChannel(),
+        fireImmediately: true,
+      )
+      ..listenManual(artistDisplayProvider, (_, _) => _publishHomeChannel());
+  }
+
+  void _publishHomeChannel() {
+    final albums = ref.read(recentlyAddedAlbumsProvider).valueOrNull;
+    if (albums == null) return;
+    unawaited(
+      TvHomeChannel.publishRecentlyAdded(
+        albums,
+        ref.read(imageServiceProvider),
+        ref.read(artistDisplayProvider),
+      ),
     );
   }
 
@@ -116,6 +121,7 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
         );
 
   Widget _shelf(HomeSection section) {
+    final display = ref.watch(artistDisplayProvider);
     if (section.id == HomeSectionId.recentReleases) {
       return TvReleaseShelf(
         title: section.title,
@@ -133,7 +139,7 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
       title: section.title,
       items: _items(section),
       imageFor: _image,
-      subtitleFor: hasArtist ? (item) => item.albumArtist : null,
+      subtitleFor: hasArtist ? (item) => item.artistLine(display) : null,
       coverFor: !section.usesMixCover
           ? null
           : section.id == HomeSectionId.madeForYou
