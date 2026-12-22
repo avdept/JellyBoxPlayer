@@ -576,14 +576,30 @@ public class AudioService extends MediaBrowserServiceCompat {
         }
     }
 
+    private static String volumeControlId;
+    private String providerControlId;
+
+    public static void setVolumeControlId(String id) {
+        volumeControlId = id;
+        AudioService service = instance;
+        if (service == null || service.volumeProvider == null) return;
+        VolumeProviderCompat current = service.volumeProvider;
+        service.setPlaybackInfo(MediaControllerCompat.PlaybackInfo.PLAYBACK_TYPE_REMOTE,
+                current.getVolumeControl(), current.getMaxVolume(), current.getCurrentVolume());
+    }
+
     public void setPlaybackInfo(int playbackType, Integer volumeControlType, Integer maxVolume, Integer volume) {
         if (playbackType == MediaControllerCompat.PlaybackInfo.PLAYBACK_TYPE_LOCAL) {
             // We have to wait 'til media2 before we can use AudioAttributes.
             mediaSession.setPlaybackToLocal(AudioManager.STREAM_MUSIC);
             volumeProvider = null;
+            providerControlId = null;
         } else if (playbackType == MediaControllerCompat.PlaybackInfo.PLAYBACK_TYPE_REMOTE) {
-            if (volumeProvider == null || volumeControlType != volumeProvider.getVolumeControl() || maxVolume != volumeProvider.getMaxVolume()) {
-                volumeProvider = new VolumeProviderCompat(volumeControlType, maxVolume, volume) {
+            String controlId = volumeControlId;
+            if (volumeProvider == null || volumeControlType != volumeProvider.getVolumeControl() || maxVolume != volumeProvider.getMaxVolume()
+                    || !java.util.Objects.equals(controlId, providerControlId)) {
+                providerControlId = controlId;
+                volumeProvider = new VolumeProviderCompat(volumeControlType, maxVolume, volume, controlId) {
                     @Override
                     public void onSetVolumeTo(int volumeIndex) {
                         if (listener == null) return;
