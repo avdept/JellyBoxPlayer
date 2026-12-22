@@ -51,10 +51,10 @@ object OutputRoutes {
         if (current != null) router.transferWhenListed()
     }
 
-    fun pickedBySystem(routeId: String) {
+    fun pickedBySystem(routeId: String, sameSession: Boolean = false) {
         Log.i(TAG, "system picked $routeId")
         currentId = routeId
-        setControllerId(null)
+        if (!sameSession) setControllerId(null)
         channel?.invokeMethod("outputSelected", routeId)
     }
 
@@ -248,8 +248,18 @@ class OutputRouteService : MediaRoute2ProviderService() {
     override fun onDeselectRoute(requestId: Long, sessionId: String, routeId: String) =
         notifyRequestFailed(requestId, REASON_INVALID_COMMAND)
 
-    override fun onTransferToRoute(requestId: Long, sessionId: String, routeId: String) =
-        notifyRequestFailed(requestId, REASON_INVALID_COMMAND)
+    override fun onTransferToRoute(requestId: Long, sessionId: String, routeId: String) {
+        val open = session
+        val route = OutputRoutes.routes.firstOrNull { it.id == routeId }
+        if (open == null || open.id != sessionId || route == null) {
+            notifyRequestFailed(requestId, REASON_ROUTE_NOT_AVAILABLE)
+            return
+        }
+        if (OutputRoutes.currentId != routeId) OutputRoutes.pickedBySystem(routeId, sameSession = true)
+        val moved = sessionFor(route, open.id, open.clientPackageName)
+        session = moved
+        notifySessionUpdated(moved)
+    }
 
     override fun onSetRouteVolume(requestId: Long, routeId: String, volume: Int) {
         if (routeId == OutputRoutes.currentId) OutputRoutes.onVolumeFromSystem(volume)
@@ -271,12 +281,16 @@ class OutputRouteService : MediaRoute2ProviderService() {
             )
             .build()
 
-    private fun sessionFor(spec: OutputRouteSpec, id: String, packageName: String) =
-        RoutingSessionInfo.Builder(id, packageName)
+    private fun sessionFor(spec: OutputRouteSpec, id: String, packageName: String): RoutingSessionInfo {
+        val builder = RoutingSessionInfo.Builder(id, packageName)
             .addSelectedRoute(spec.id)
             .setName(spec.name)
             .setVolumeHandling(MediaRoute2Info.PLAYBACK_VOLUME_VARIABLE)
             .setVolumeMax(OutputRoutes.VOLUME_MAX)
             .setVolume(OutputRoutes.volume)
-            .build()
+        for (other in OutputRoutes.routes) {
+            if (other.id != spec.id) builder.addTransferableRoute(other.id)
+        }
+        return builder.build()
+    }
 }
