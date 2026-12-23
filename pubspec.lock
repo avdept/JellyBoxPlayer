@@ -1103,7 +1103,7 @@ packages:
   optional_features:
     dependency: "direct main"
     description:
-      path: "packages/optional_features"
+      path: "../optional_features"
       relative: true
     source: path
     version: "0.1.0"
@@ -1262,7 +1262,7 @@ packages:
   private_skins:
     dependency: "direct main"
     description:
-      path: "packages/private_skins"
+      path: "../private_skins"
       relative: true
     source: path
     version: "0.1.0"
