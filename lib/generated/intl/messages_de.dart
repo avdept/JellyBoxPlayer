@@ -21,7 +21,7 @@ class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'de';
 
   static String m0(names) =>
-      "${names} hinzugefügt. Wähle es im Übertragen-Menü aus.";
+      "${names} hinzugefügt. Wähle das gewünschte Gerät in der Geräteauswahl aus.";
 
   static String m1(count) =>
       "${Intl.plural(count, one: '1 Song zur Playlist hinzugefügt', other: '${count} Songs zur Playlist hinzugefügt')}";
@@ -97,7 +97,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m31(name) => "„${name}“ konnte nicht abgespielt werden";
 
-  static String m32(count) => "Geräte gerade online: ${count}";
+  static String m32(count) => "Geräte derzeit online: ${count}";
 
   static String m33(count) =>
       "${Intl.plural(count, one: 'vor 1 Tag', other: 'vor ${count} Tagen')}";
@@ -105,7 +105,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m34(count) =>
       "${Intl.plural(count, one: '${count} Tag', other: '${count} Tage')}";
 
-  static String m35(name) => "Heruntergeladenes „${name}“ löschen?";
+  static String m35(name) => "Download von „${name}“ löschen?";
 
   static String m36(name) => "„${name}“ löschen?";
 
@@ -116,14 +116,14 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m39(name) => "Musik auf ${name} entdecken";
 
   static String m40(count, size) =>
-      "${Intl.plural(count, one: 'Der heruntergeladene Song dieses Kontos (${size}) wird von diesem Gerät gelöscht.', other: 'Die ${count} heruntergeladenen Songs dieses Kontos (${size}) werden von diesem Gerät gelöscht.')}";
+      "${Intl.plural(count, one: 'Der heruntergeladene Song (${size}) wird von diesem Gerät gelöscht.', other: 'Die ${count} heruntergeladenen Songs (${size}) werden von diesem Gerät gelöscht.')}";
 
   static String m41(name) => "Tab „${name}“ aktivieren";
 
   static String m42(service) => "Gib die Adresse deines ${service}-Servers ein";
 
   static String m43(kind, service) =>
-      "Gib deinen ${service}-${Intl.select(kind, {'apiKey': 'API-Schlüssel', 'other': 'Benutzertoken'})} ein";
+      "Gib ${Intl.select(kind, {'apiKey': 'deinen API-Schlüssel', 'other': 'dein Benutzertoken'})} für ${service} ein";
 
   static String m44(service) => "Gib eine gültige ${service}-API-URL ein";
 
@@ -231,16 +231,16 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m92(host) => "Nicht erreichbar unter ${host}";
 
-  static String m93(url) => "Unter ${url} antwortet nichts.";
+  static String m93(url) => "Unter ${url} ist kein Server erreichbar.";
 
   static String m94(name) => "Aus „${name}“ gibt es nichts hinzuzufügen";
 
-  static String m95(name) => "Für „${name}“ gibt es nichts abzuspielen";
+  static String m95(name) => "Für „${name}“ ist keine Wiedergabe verfügbar";
 
   static String m96(name) => "In „${name}“ gibt es nichts abzuspielen";
 
   static String m97(name) =>
-      "In „${name}“ gibt es nichts für die Warteschlange";
+      "In „${name}“ gibt es keine Songs für die Warteschlange";
 
   static String m98(name) => "In „${name}“ gibt es nichts fortzusetzen";
 
@@ -281,7 +281,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "${service} hat ${Intl.select(kind, {'apiKey': 'diesen API-Schlüssel', 'other': 'dieses Benutzertoken'})} nicht akzeptiert";
 
   static String m114(count) =>
-      "${Intl.plural(count, one: 'Details zum DLNA-Gerät in deinem Netzwerk senden? Sie bleiben privat und werden nur genutzt, um verschiedene Hersteller richtig zu unterstützen.', other: 'Details zu den ${count} DLNA-Geräten in deinem Netzwerk senden? Sie bleiben privat und werden nur genutzt, um verschiedene Hersteller richtig zu unterstützen.')}";
+      "${Intl.plural(count, one: 'Details zum DLNA-Gerät in deinem Netzwerk senden? Die Daten bleiben vertraulich und dienen nur dazu, Geräte verschiedener Hersteller besser zu unterstützen.', other: 'Details zu den ${count} DLNA-Geräten in deinem Netzwerk senden? Die Daten bleiben vertraulich und dienen nur dazu, Geräte verschiedener Hersteller besser zu unterstützen.')}";
 
   static String m115(count) => "Alle ${count} Songs anzeigen";
 
@@ -292,13 +292,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "${Intl.plural(count, one: 'Mindestens 1 Song passt', other: 'Mindestens ${count} Songs passen')}";
 
   static String m118(count, kept) =>
-      "${Intl.plural(count, one: 'Mindestens 1 Song passt, ${kept} behalten', other: 'Mindestens ${count} Songs passen, ${kept} behalten')}";
+      "${Intl.plural(count, one: 'Mindestens 1 Song entspricht den Regeln, ${kept} in der Auswahl', other: 'Mindestens ${count} Songs entsprechen den Regeln, ${kept} in der Auswahl')}";
 
   static String m119(count) =>
       "${Intl.plural(count, one: '1 Song passt', other: '${count} Songs passen')}";
 
   static String m120(count, kept) =>
-      "${Intl.plural(count, one: '1 Song passt, ${kept} behalten', other: '${count} Songs passen, ${kept} behalten')}";
+      "${Intl.plural(count, one: '1 Song entspricht den Regeln, ${kept} in der Auswahl', other: '${count} Songs entsprechen den Regeln, ${kept} in der Auswahl')}";
 
   static String m121(mode) => "Aktualisierung: ${mode}";
 
@@ -310,7 +310,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m124(free, total) => "${free} von ${total} frei.";
 
   static String m125(count) =>
-      "${Intl.plural(count, one: '1 Titel', other: '${count} Titel')}";
+      "${Intl.plural(count, one: '1 Song', other: '${count} Songs')}";
 
   static String m126(host) =>
       "JellyBox vertraut ${host} ab jetzt, auch wenn sich das Zertifikat ändert. Fahre nur fort, wenn das dein Server ist.";
@@ -325,7 +325,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m130(version) => "JellyBox ${version} ist verfügbar";
 
-  static String m131(sent, total) => "${sent} von ${total} hochgeladen";
+  static String m131(sent, total) => "Upload: ${sent} von ${total}";
 
   static String m132(userName, serverName) => "${userName} auf ${serverName}";
 
@@ -360,7 +360,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "addNew": MessageLookupByLibrary.simpleMessage("Neu hinzufügen"),
     "addProfile": MessageLookupByLibrary.simpleMessage("Profil hinzufügen"),
     "addProfileFrom": MessageLookupByLibrary.simpleMessage(
-      "Profil hinzufügen von",
+      "Server für neues Profil auswählen",
     ),
     "addRemoteAddress": MessageLookupByLibrary.simpleMessage(
       "Externe Adresse hinzufügen",
@@ -388,7 +388,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "address": MessageLookupByLibrary.simpleMessage("Adresse"),
     "addressDidNotAnswer": MessageLookupByLibrary.simpleMessage(
-      "Diese Adresse hat nicht geantwortet.",
+      "Unter dieser Adresse antwortet kein Server.",
     ),
     "addressDifferentServer": MessageLookupByLibrary.simpleMessage(
       "Unter dieser Adresse antwortet ein anderer Server.",
@@ -403,7 +403,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Dieses Album ist bereits in deiner Mediathek.",
     ),
     "albumArtTintSetting": MessageLookupByLibrary.simpleMessage(
-      "Albumseiten in Cover-Farben einfärben",
+      "Albumseiten in den Farben des Covers einfärben",
     ),
     "albumArtist": MessageLookupByLibrary.simpleMessage("Albumkünstler"),
     "albumArtistField": MessageLookupByLibrary.simpleMessage("Albumkünstler"),
@@ -418,7 +418,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "allLibrariesChoiceSetting": MessageLookupByLibrary.simpleMessage(
       "„Alle Mediatheken“ in der Mediathek-Auswahl anzeigen",
     ),
-    "allMusic": MessageLookupByLibrary.simpleMessage("Alle Musik"),
+    "allMusic": MessageLookupByLibrary.simpleMessage("Gesamte Musik"),
     "allSongs": MessageLookupByLibrary.simpleMessage("Alle Songs"),
     "alreadyInLidarr": MessageLookupByLibrary.simpleMessage(
       "Bereits in Lidarr",
@@ -441,10 +441,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "app": MessageLookupByLibrary.simpleMessage("App"),
     "appFont": MessageLookupByLibrary.simpleMessage("App-Schriftart"),
     "appLogSubtitle": MessageLookupByLibrary.simpleMessage(
-      "Ein Protokoll von Wiedergabe, Verbindungen und Fehlern der letzten Tage. Häng es an, wenn du ein Problem meldest. Es enthält deine Serveradressen und Songtitel.",
+      "Ein Protokoll der Wiedergabe, Verbindungen und Fehler der letzten Tage. Füge es bei einer Fehlermeldung bei. Es enthält deine Serveradressen und Songtitel.",
     ),
     "appVersionLabel": m6,
-    "appearsOn": MessageLookupByLibrary.simpleMessage("Enthalten in"),
+    "appearsOn": MessageLookupByLibrary.simpleMessage("Mitwirkungen"),
     "approveOnCompanion": MessageLookupByLibrary.simpleMessage(
       "Im Companion bestätigen",
     ),
@@ -469,7 +469,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "aurora": MessageLookupByLibrary.simpleMessage("Aurora"),
     "auto": MessageLookupByLibrary.simpleMessage("Auto"),
     "autoDiscovering": MessageLookupByLibrary.simpleMessage(
-      "Suche automatisch...",
+      "Suche nach Servern…",
     ),
     "automatic": MessageLookupByLibrary.simpleMessage("Automatisch"),
     "availableToConnect": MessageLookupByLibrary.simpleMessage(
@@ -479,9 +479,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "background": MessageLookupByLibrary.simpleMessage("Hintergrund"),
     "basedOn": m8,
     "betaBadge": MessageLookupByLibrary.simpleMessage("BETA"),
-    "broadcasts": MessageLookupByLibrary.simpleMessage("Sendungen"),
+    "broadcasts": MessageLookupByLibrary.simpleMessage("Radio-/TV-Aufnahmen"),
     "browse": MessageLookupByLibrary.simpleMessage("Durchsuchen"),
-    "browseTabs": MessageLookupByLibrary.simpleMessage("Tabs beim Durchsuchen"),
+    "browseTabs": MessageLookupByLibrary.simpleMessage(
+      "Tabs unter „Durchsuchen“",
+    ),
     "cache": MessageLookupByLibrary.simpleMessage("Cache"),
     "cacheAhead": MessageLookupByLibrary.simpleMessage(
       "Vorab zwischenspeichern",
@@ -501,14 +503,16 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "castTakenOver": m10,
     "castTrackByTrack": m11,
-    "casting": MessageLookupByLibrary.simpleMessage("Übertragen"),
+    "casting": MessageLookupByLibrary.simpleMessage(
+      "Wiedergabe auf anderen Geräten",
+    ),
     "cellular": MessageLookupByLibrary.simpleMessage("Mobilfunk"),
     "certificateNotTrusted": MessageLookupByLibrary.simpleMessage(
       "Dem Sicherheitszertifikat des Servers wird nicht vertraut.",
     ),
     "change": MessageLookupByLibrary.simpleMessage("Ändern"),
     "changeHomeAddress": MessageLookupByLibrary.simpleMessage(
-      "Heimadresse ändern",
+      "Lokale Adresse ändern",
     ),
     "changeRemoteAddress": MessageLookupByLibrary.simpleMessage(
       "Externe Adresse ändern",
@@ -528,7 +532,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Wähle zuerst in den Einstellungen einen Stammordner für Lidarr aus.",
     ),
     "chooseWhichArtistsToBrowse": MessageLookupByLibrary.simpleMessage(
-      "Wähle, welche Künstler angezeigt werden",
+      "Auswählen, welche Künstler angezeigt werden",
     ),
     "christmasEveGreeting": MessageLookupByLibrary.simpleMessage(
       "Hallo, hier ist Alex, der Entwickler von JellyBox. Ich wünsche dir einen ruhigen, warmen Heiligabend voller guter Musik. Danke, dass JellyBox dich begleitet.",
@@ -540,7 +544,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Bild-Cache leeren?",
     ),
     "clearImageCacheWarning": MessageLookupByLibrary.simpleMessage(
-      "Cover werden beim Durchsuchen erneut von deinem Server geladen.",
+      "Beim Durchsuchen der Mediathek werden die Cover erneut von deinem Server geladen.",
     ),
     "clearQueue": MessageLookupByLibrary.simpleMessage("Warteschlange leeren"),
     "close": MessageLookupByLibrary.simpleMessage("Schließen"),
@@ -550,7 +554,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Mit „Verbinden“ wird entweder ein neues Konto erstellt oder du wirst bei deinem bestehenden Konto angemeldet.",
     ),
     "cloudSignInIntro": MessageLookupByLibrary.simpleMessage(
-      "Melde dich an, um auf all deinen Geräten zu hören – auf einem starten, auf einem anderen weiterhören.",
+      "Melde dich an, um auf all deinen Geräten Musik zu hören – auf einem Gerät starten, auf einem anderen weiterhören.",
     ),
     "code": MessageLookupByLibrary.simpleMessage("Code"),
     "codeExpiredStartAgain": MessageLookupByLibrary.simpleMessage(
@@ -568,7 +572,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Der Companion kennt dieses Gerät nicht mehr. Kopple es erneut.",
     ),
     "companionIntro": MessageLookupByLibrary.simpleMessage(
-      "JellyBox Companion ist ein Plugin, mit dem du Musik direkt über die App per Drag & Drop auf deinen Server hochladen kannst. Außerdem teilt es Cue-Images in einzelne Dateien auf.",
+      "JellyBox Companion ist ein Plugin, mit dem du Musik direkt aus der App per Drag & Drop auf deinen Server hochladen kannst. Außerdem teilt es Audio-Images anhand von CUE-Dateien in einzelne Titel auf.",
     ),
     "companionNotSetUp": MessageLookupByLibrary.simpleMessage(
       "Die JellyBox Companion-Integration ist nicht eingerichtet.",
@@ -582,7 +586,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "companionUnreachable": MessageLookupByLibrary.simpleMessage(
       "Companion nicht erreichbar. Prüfe, ob er läuft und die Adresse stimmt.",
     ),
-    "compilations": MessageLookupByLibrary.simpleMessage("Compilations"),
+    "compilations": MessageLookupByLibrary.simpleMessage("Kompilationen"),
     "confirm": MessageLookupByLibrary.simpleMessage("Bestätigen"),
     "connect": MessageLookupByLibrary.simpleMessage("Verbinden"),
     "connectLidarrFirst": MessageLookupByLibrary.simpleMessage(
@@ -590,7 +594,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "connectService": m14,
     "connectToJellyboxLink": MessageLookupByLibrary.simpleMessage(
-      "Mit Jellybox Link verbinden",
+      "Mit JellyBox Link verbinden",
     ),
     "connectToPlayOnOtherDevices": MessageLookupByLibrary.simpleMessage(
       "Verbinden, um auf deinen anderen Geräten abzuspielen",
@@ -601,24 +605,26 @@ class MessageLookup extends MessageLookupByLibrary {
       "Mit anderem Server verbunden",
     ),
     "connectedToJellyboxLink": MessageLookupByLibrary.simpleMessage(
-      "Mit Jellybox Link verbunden",
+      "Mit JellyBox Link verbunden",
     ),
     "connectedToVersion": m17,
-    "connecting": MessageLookupByLibrary.simpleMessage("Verbinde…"),
+    "connecting": MessageLookupByLibrary.simpleMessage(
+      "Verbindung wird hergestellt…",
+    ),
     "connectingFailed": m18,
     "connection": MessageLookupByLibrary.simpleMessage("Verbindung"),
     "connectionProblem": MessageLookupByLibrary.simpleMessage(
       "Verbindungsproblem",
     ),
     "connectionSettingsSummary": MessageLookupByLibrary.simpleMessage(
-      "Jellybox Link, Streaming-Qualität, Cache, Downloads",
+      "JellyBox Link, Streaming-Qualität, Cache, Downloads",
     ),
     "connectionStatus": m19,
     "contentUpdateInterval": MessageLookupByLibrary.simpleMessage(
       "Aktualisierungsintervall",
     ),
     "contentUpdateIntervalNote": MessageLookupByLibrary.simpleMessage(
-      "Wie oft die Startseite aktualisiert wird und heruntergeladene Playlists deinen Server auf Änderungen prüfen.",
+      "Legt fest, wie oft die Startseite aktualisiert wird und heruntergeladene Playlists mit deinem Server abgeglichen werden.",
     ),
     "continueAs": m20,
     "continueLabel": MessageLookupByLibrary.simpleMessage("Weiter"),
@@ -632,10 +638,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Was derzeit noch nicht funktioniert: Du kannst ein Handy im Ruhezustand nicht aufwecken. Wenn dein Handy Musik abspielt, kannst du es auch im gesperrten Zustand steuern. Wenn du die Wiedergabe aber pausiert hast oder die App gar nicht lief, gibt es derzeit keine Möglichkeit, sie zu starten. Das kommt in einer der nächsten Versionen.",
     ),
     "continuityPrivacy": MessageLookupByLibrary.simpleMessage(
-      "Es werden KEINE Daten an Dritte weitergegeben. Deine Inhalte bleiben auf deinen Geräten; dieses Tool koordiniert nur, welches Gerät gerade spielt, und sendet Item-IDs zwischen den Geräten.",
+      "Es werden KEINE Daten an Dritte weitergegeben. Deine Inhalte bleiben auf deinen Geräten; dieses Tool koordiniert nur, welches Gerät gerade Musik abspielt, und übermittelt die Element-IDs zwischen den Geräten.",
     ),
     "continuityRemoteControl": MessageLookupByLibrary.simpleMessage(
-      "Mit dieser Funktion kannst du außerdem deine anderen verbundenen Geräte fernsteuern – Wiedergabe, Position, Warteschlange, Lautstärke.",
+      "Mit dieser Funktion kannst du außerdem deine anderen verbundenen Geräte fernsteuern – Wiedergabe, Wiedergabeposition, Warteschlange und Lautstärke.",
     ),
     "continuityReport": MessageLookupByLibrary.simpleMessage(
       "Bitte melde Probleme auf Discord oder über GitHub-Issues.",
@@ -658,7 +664,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyingIntoLibrary": MessageLookupByLibrary.simpleMessage(
       "Wird in deine Mediathek kopiert…",
     ),
-    "cornerRounding": MessageLookupByLibrary.simpleMessage("Eckenrundung"),
+    "cornerRounding": MessageLookupByLibrary.simpleMessage("Eckenradius"),
     "couldNotAddToPlaylist": m21,
     "couldNotCreatePlaylist": MessageLookupByLibrary.simpleMessage(
       "Die Playlist konnte nicht erstellt werden",
@@ -707,7 +713,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Die Playlist konnte nicht auf deinem Server gespeichert werden.",
     ),
     "couldNotShuffleYourSongs": MessageLookupByLibrary.simpleMessage(
-      "Deine Songs konnten nicht zufällig abgespielt werden",
+      "Zufallswiedergabe deiner Songs konnte nicht gestartet werden",
     ),
     "couldNotStartInstantMixFor": m29,
     "couldNotStartMixFor": m30,
@@ -747,11 +753,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "currentOnlineDevices": m32,
     "dateAdded": MessageLookupByLibrary.simpleMessage("Hinzugefügt am"),
     "dateAddedField": MessageLookupByLibrary.simpleMessage("Hinzugefügt am"),
-    "dateLiked": MessageLookupByLibrary.simpleMessage("Gefällt mir seit"),
+    "dateLiked": MessageLookupByLibrary.simpleMessage(
+      "Als Favorit markiert am",
+    ),
     "daysAgo": m33,
     "daysCount": m34,
     "defaultBrowseTab": MessageLookupByLibrary.simpleMessage(
-      "Standard-Tab beim Durchsuchen",
+      "Standard-Tab unter „Durchsuchen“",
     ),
     "defaultStartPage": MessageLookupByLibrary.simpleMessage(
       "Standard-Startseite",
@@ -804,7 +812,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "dismiss": MessageLookupByLibrary.simpleMessage("Ausblenden"),
     "donate": MessageLookupByLibrary.simpleMessage("Spenden"),
     "donateSubtitle": MessageLookupByLibrary.simpleMessage(
-      "Damit kann ich neue Geräte kaufen, für die ich entwickle und auf denen ich teste",
+      "Damit kann ich neue Geräte kaufen, für die ich JellyBox entwickeln und auf denen ich testen kann.",
     ),
     "done": MessageLookupByLibrary.simpleMessage("Fertig"),
     "download": MessageLookupByLibrary.simpleMessage("Herunterladen"),
@@ -816,7 +824,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Songs über dem Limit werden vor dem Speichern von deinem Server umgewandelt. Gilt nur für neue Downloads.",
     ),
     "downloadSyncNote": MessageLookupByLibrary.simpleMessage(
-      "Heruntergeladene Playlists folgen deinem Server: Neue Songs werden heruntergeladen und entfernte Songs gelöscht. Sonst passiert das nur im WLAN.",
+      "Heruntergeladene Playlists werden mit deinem Server abgeglichen: Neue Songs werden heruntergeladen, entfernte Songs gelöscht. Ohne diese Einstellung erfolgt der Abgleich nur im WLAN.",
     ),
     "downloadSyncOnCellularSetting": MessageLookupByLibrary.simpleMessage(
       "Heruntergeladene Playlists auch über Mobilfunk aktualisieren",
@@ -844,7 +852,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "emptyCache": MessageLookupByLibrary.simpleMessage("Cache leeren"),
     "emptyCacheQuestion": MessageLookupByLibrary.simpleMessage("Cache leeren?"),
     "emptyCacheWarning": MessageLookupByLibrary.simpleMessage(
-      "Für die Offline-Wiedergabe vorab zwischengespeicherte Titel werden gelöscht.",
+      "Songs, die für die Offline-Wiedergabe vorab zwischengespeichert wurden, werden gelöscht.",
     ),
     "enableBrowseTab": m41,
     "enablePins": MessageLookupByLibrary.simpleMessage("Anheften aktivieren"),
@@ -891,7 +899,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "fanart.tv-Hintergründe auf Künstlerseiten anzeigen",
     ),
     "fanartKeysNote": MessageLookupByLibrary.simpleMessage(
-      "Beide sind optional. Mit einem Projektschlüssel spricht JellyBox direkt mit fanart.tv statt über Jellybox Link. Ein persönlicher Schlüssel aus deinem fanart.tv-Profil zeigt neue Bilder früher an. Lass beide leer, um wieder Jellybox Link zu nutzen.",
+      "Beide sind optional. Mit einem Projektschlüssel verbindet sich JellyBox direkt mit fanart.tv statt über JellyBox Link. Mit einem persönlichen Schlüssel aus deinem fanart.tv-Profil werden neue Bilder früher angezeigt. Lass beide Felder leer, um wieder JellyBox Link zu nutzen.",
     ),
     "fanartRejectedKeys": MessageLookupByLibrary.simpleMessage(
       "fanart.tv hat diese Schlüssel abgelehnt",
@@ -901,12 +909,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "favourites": MessageLookupByLibrary.simpleMessage("Favoriten"),
     "filesCount": m47,
     "filesNotUsed": m48,
-    "finishedListening": MessageLookupByLibrary.simpleMessage("Fertig gehört"),
+    "finishedListening": MessageLookupByLibrary.simpleMessage(
+      "Als fertig gehört markieren",
+    ),
     "floating": MessageLookupByLibrary.simpleMessage("Schwebend"),
     "flowTuning": MessageLookupByLibrary.simpleMessage("Flow anpassen"),
     "fluid": MessageLookupByLibrary.simpleMessage("Fluid"),
     "forgetMixesDebug": MessageLookupByLibrary.simpleMessage(
-      "Mixe vergessen, zum Neusynchronisieren neu starten (Debug)",
+      "Gespeicherte Mixe löschen (zum erneuten Synchronisieren neu starten) (Debug)",
     ),
     "forgotPassword": MessageLookupByLibrary.simpleMessage(
       "Passwort vergessen?",
@@ -922,7 +932,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sprache, DLNA-Geräte",
     ),
     "generalSettingsSummaryWithWindow": MessageLookupByLibrary.simpleMessage(
-      "Sprache, Fenster schließen, DLNA-Geräte",
+      "Sprache, Verhalten beim Schließen des Fensters, DLNA-Geräte",
     ),
     "generateMoodCovers": MessageLookupByLibrary.simpleMessage(
       "Cover für Stimmungen erzeugen",
@@ -967,29 +977,31 @@ class MessageLookup extends MessageLookupByLibrary {
     "hideSongRatings": MessageLookupByLibrary.simpleMessage(
       "Songbewertungen ausblenden",
     ),
-    "hideToTray": MessageLookupByLibrary.simpleMessage("In den Infobereich"),
-    "highestFirst": MessageLookupByLibrary.simpleMessage("Höchste zuerst"),
+    "hideToTray": MessageLookupByLibrary.simpleMessage(
+      "In den Infobereich minimieren",
+    ),
+    "highestFirst": MessageLookupByLibrary.simpleMessage("Absteigend"),
     "home": MessageLookupByLibrary.simpleMessage("Start"),
-    "homeAddress": MessageLookupByLibrary.simpleMessage("Heimadresse"),
+    "homeAddress": MessageLookupByLibrary.simpleMessage("Lokale Adresse"),
     "homeAddressDescription": MessageLookupByLibrary.simpleMessage(
-      "Die Hauptadresse dieses Servers. Ändere sie, wenn der Server eine neue IP oder Domain hat; du bleibst angemeldet.",
+      "Die Hauptadresse dieses Servers. Ändere sie, wenn der Server eine neue IP-Adresse oder Domain hat. Du bleibst angemeldet.",
     ),
     "homePage": MessageLookupByLibrary.simpleMessage("Startseite"),
     "homePageRefreshed": MessageLookupByLibrary.simpleMessage(
       "Startseite aktualisiert",
     ),
     "homeSettingsSummary": MessageLookupByLibrary.simpleMessage(
-      "Zeilen und Angeheftetes auf der Startseite",
+      "Zeilen und angeheftete Inhalte auf der Startseite",
     ),
     "hoursAgo": m51,
     "hoursMinutesShort": m52,
     "hoursShort": m53,
     "imageCacheCleared": MessageLookupByLibrary.simpleMessage(
-      "Bilder-Cache geleert",
+      "Bild-Cache geleert",
     ),
     "import": MessageLookupByLibrary.simpleMessage("Importieren"),
     "importStartsAfterPairing": MessageLookupByLibrary.simpleMessage(
-      "Der Import startet, sobald du dich mit dem Companion-Plugin verbunden hast",
+      "Der Import startet, sobald du die App mit dem Companion-Plugin gekoppelt hast",
     ),
     "imports": MessageLookupByLibrary.simpleMessage("Importe"),
     "inLidarrNotMonitored": MessageLookupByLibrary.simpleMessage(
@@ -1003,15 +1015,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Unendlich schwebend",
     ),
     "infinitePlayback": MessageLookupByLibrary.simpleMessage(
-      "Endlos-Wiedergabe",
+      "Endlose Wiedergabe",
     ),
     "infinitePlaybackNote": MessageLookupByLibrary.simpleMessage(
-      "Wenn die Warteschlange bald endet, werden Songs hinzugefügt, die dem ähneln, was du zuletzt gehört hast. Pausiert, solange Wiederholen aktiv ist.",
+      "Bevor die Warteschlange endet, werden ähnliche Songs wie die zuletzt abgespielten hinzugefügt. Bei aktiver Wiederholfunktion ist diese Funktion pausiert.",
     ),
     "instantMix": MessageLookupByLibrary.simpleMessage("Sofortmix"),
     "integrations": MessageLookupByLibrary.simpleMessage("Integrationen"),
     "integrationsSettingsSummary": MessageLookupByLibrary.simpleMessage(
-      "Scrobbling, Artwork, Lidarr, Companion",
+      "Scrobbling, Cover und Bilder, Lidarr, Companion",
     ),
     "interfaceSettingsSummary": MessageLookupByLibrary.simpleMessage(
       "Startseite, Listen, Farben",
@@ -1034,7 +1046,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "JellyBox kann keine Verbindung zu deinem Server herstellen",
     ),
     "jellyboxLinkNotConnected": MessageLookupByLibrary.simpleMessage(
-      "Jellybox Link nicht verbunden",
+      "JellyBox Link nicht verbunden",
     ),
     "jellyboxLogSubject": MessageLookupByLibrary.simpleMessage(
       "JellyBox-Protokoll",
@@ -1080,7 +1092,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastFmRefusedConnection": m58,
     "lastFmRefusedRequest": m59,
     "lastFmRejectedKeyAndSecret": MessageLookupByLibrary.simpleMessage(
-      "Last.fm hat diesen API-Schlüssel und dieses Secret nicht akzeptiert",
+      "Last.fm hat den API-Schlüssel und das Shared Secret nicht akzeptiert",
     ),
     "lastFmRejectedSession": MessageLookupByLibrary.simpleMessage(
       "Last.fm hat die gespeicherte Sitzung abgelehnt. Verbinde dich erneut.",
@@ -1094,7 +1106,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "leftSide": MessageLookupByLibrary.simpleMessage("Linke Seite"),
     "length": MessageLookupByLibrary.simpleMessage("Länge"),
     "letterRulerSetting": MessageLookupByLibrary.simpleMessage(
-      "A–Z-Index in nach Name sortierten Listen anzeigen",
+      "A–Z-Index in alphabetisch sortierten Listen anzeigen",
     ),
     "libraries": MessageLookupByLibrary.simpleMessage("Mediatheken"),
     "librariesLoadFailed": MessageLookupByLibrary.simpleMessage(
@@ -1130,11 +1142,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "lidarrRequestFailed": m70,
     "lidarrRootFolderValue": m71,
     "lidarrSearchOnAddSetting": MessageLookupByLibrary.simpleMessage(
-      "Lidarr nach neu Hinzugefügtem suchen lassen",
+      "Lidarr direkt nach dem Hinzufügen nach Downloads suchen lassen",
     ),
     "lidarrWillAdd": MessageLookupByLibrary.simpleMessage("Lidarr fügt hinzu:"),
-    "like": MessageLookupByLibrary.simpleMessage("Gefällt mir"),
-    "liked": MessageLookupByLibrary.simpleMessage("Gefällt mir"),
+    "like": MessageLookupByLibrary.simpleMessage("Favorisieren"),
+    "liked": MessageLookupByLibrary.simpleMessage("Favorisiert"),
     "likedSongs": MessageLookupByLibrary.simpleMessage("Lieblingssongs"),
     "likedSongsNotDownloaded": MessageLookupByLibrary.simpleMessage(
       "Lieblingssongs sind nicht heruntergeladen.",
@@ -1145,16 +1157,16 @@ class MessageLookup extends MessageLookupByLibrary {
       "Künstlerhintergründe von fanart.tv werden über Link nur mit der MusicBrainz-ID des Künstlers abgerufen.",
     ),
     "linkPrivacyArtworkTitle": MessageLookupByLibrary.simpleMessage(
-      "Artwork-Abfragen",
+      "Bildersuche",
     ),
     "linkPrivacyContinuityIds": MessageLookupByLibrary.simpleMessage(
-      "Element-IDs bedeuten außerhalb deines Servers nichts. Songtitel, Künstler, Cover und Audio laufen nie über Link. Jedes Gerät schlägt die IDs auf deinem eigenen Server nach.",
+      "Element-IDs sind nur auf deinem Server aussagekräftig. Songtitel, Künstler, Cover und Audiodaten werden nie über Link übertragen. Jedes Gerät ruft die zugehörigen Daten über die IDs auf deinem eigenen Server ab.",
     ),
     "linkPrivacyContinuityLatest": MessageLookupByLibrary.simpleMessage(
       "Link speichert die letzte Sitzung, damit ein Gerät, das sich wieder verbindet, sie übernehmen kann.",
     ),
     "linkPrivacyContinuitySession": MessageLookupByLibrary.simpleMessage(
-      "Die laufende Sitzung wird zwischen deinen Geräten geteilt: Element-IDs von deinem Server, die Position in der Warteschlange, die Wiedergabeposition, Wiedergabe oder Pause, Zufallswiedergabe, Wiederholen und Lautstärke.",
+      "Die aktuelle Wiedergabesitzung wird zwischen deinen Geräten geteilt: Element-IDs von deinem Server, Position in der Warteschlange, Wiedergabeposition, Wiedergabestatus (läuft oder pausiert), Zufallswiedergabe, Wiederholung und Lautstärke.",
     ),
     "linkPrivacyContinuityTitle": MessageLookupByLibrary.simpleMessage(
       "Übergabe und Fernsteuerung",
@@ -1166,16 +1178,16 @@ class MessageLookup extends MessageLookupByLibrary {
       "Die Verbindung zwischen dieser App und dem JellyBox Relay-Plugin auf deinem Server ist Ende-zu-Ende-verschlüsselt. Das Relay leitet verschlüsselte Bytes weiter und kann weder Anfragen, Anmeldungen, Songnamen noch Audio lesen.",
     ),
     "linkPrivacyRelaySameNetwork": MessageLookupByLibrary.simpleMessage(
-      "Deshalb musst du dich für die erste Verbindung im selben Netzwerk wie dein Server befinden: Die App und dein Server tauschen dort Schlüssel aus, und das Relay erfährt nie etwas darüber. Sorry für die Umstände, aber Sicherheit und Datenschutz sind mir sehr wichtig.",
+      "Deshalb musst du für die erste Verbindung im selben Netzwerk wie dein Server sein: Die App und dein Server tauschen dort Verschlüsselungsschlüssel aus, die dem Relay nie bekannt werden. Entschuldige die Umstände, aber Sicherheit und Datenschutz sind mir sehr wichtig.",
     ),
     "linkPrivacyRelayTitle": MessageLookupByLibrary.simpleMessage(
       "Fernzugriff über das Relay",
     ),
     "linkSyncSetting": MessageLookupByLibrary.simpleMessage(
-      "Wiedergabeverlauf, Fortsetzungspunkte, Angeheftetes und Ansichtseinstellungen mit meinen anderen Geräten synchronisieren",
+      "Wiedergabeverlauf, gespeicherte Wiedergabepositionen, angeheftete Inhalte und Ansichtseinstellungen mit meinen anderen Geräten synchronisieren",
     ),
     "linkTvNote": MessageLookupByLibrary.simpleMessage(
-      "Öffne auf dem Fernseher die Einstellungen und wähle „Verbinden“ unter Jellybox Link. Gib den dort angezeigten Code hier ein.",
+      "Öffne auf dem Fernseher die Einstellungen und wähle „Verbinden“ unter JellyBox Link. Gib den dort angezeigten Code hier ein.",
     ),
     "list": MessageLookupByLibrary.simpleMessage("Liste"),
     "liveCoverArt": MessageLookupByLibrary.simpleMessage("Live-Cover"),
@@ -1203,7 +1215,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "logout": MessageLookupByLibrary.simpleMessage("Abmelden"),
     "look": MessageLookupByLibrary.simpleMessage("Aussehen"),
     "lookingForItAt": m74,
-    "lookingForLyrics": MessageLookupByLibrary.simpleMessage("Suche Songtext"),
+    "lookingForLyrics": MessageLookupByLibrary.simpleMessage(
+      "Songtext wird gesucht",
+    ),
     "lookingItUpOnMusicBrainz": MessageLookupByLibrary.simpleMessage(
       "Suche auf MusicBrainz…",
     ),
@@ -1214,9 +1228,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "lookingUpOnMusicBrainz": MessageLookupByLibrary.simpleMessage(
       "Suche auf MusicBrainz",
     ),
-    "lowestFirst": MessageLookupByLibrary.simpleMessage("Niedrigste zuerst"),
+    "lowestFirst": MessageLookupByLibrary.simpleMessage("Aufsteigend"),
     "lrclibLyricsNote": MessageLookupByLibrary.simpleMessage(
-      "Wenn dein Server keinen Songtext für einen Song hat, wird auf lrclib.net gesucht, einer freien öffentlichen Songtext-Datenbank.",
+      "Falls dein Server keinen Songtext für einen Song hat, wird er auf lrclib.net gesucht, einer kostenlosen öffentlichen Songtext-Datenbank.",
     ),
     "lrclibLyricsSetting": MessageLookupByLibrary.simpleMessage(
       "Fehlende Songtexte auf LRCLIB suchen",
@@ -1236,7 +1250,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Fügt der Geräteauswahl eine Option hinzu, um ein DLNA-Gerät über seine Adresse hinzuzufügen – für Netzwerke, in denen Geräte nicht automatisch gefunden werden, etwa Tailscale oder ein anderes VPN.",
     ),
     "manualDlnaDevicesSetting": MessageLookupByLibrary.simpleMessage(
-      "DLNA-Geräte per direkter URL hinzufügen erlauben",
+      "Hinzufügen von DLNA-Geräten per direkter URL erlauben",
     ),
     "manualOfflineBanner": MessageLookupByLibrary.simpleMessage(
       "Du bist im manuellen Offlinemodus",
@@ -1363,7 +1377,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Keine Musikmediatheken auf diesem Server gefunden",
     ),
     "noOtherDevicesOnJellyboxLink": MessageLookupByLibrary.simpleMessage(
-      "Keine anderen Geräte sind bei Jellybox Link angemeldet.",
+      "Keine anderen Geräte sind bei JellyBox Link angemeldet.",
     ),
     "noResults": MessageLookupByLibrary.simpleMessage("Keine Ergebnisse"),
     "noResultsFor": m90,
@@ -1414,7 +1428,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "nothingIsPlaying": MessageLookupByLibrary.simpleMessage("Es läuft nichts"),
     "nothingPinnedHome": MessageLookupByLibrary.simpleMessage(
-      "Noch nichts angeheftet. Wähle „An Start anheften“ im Menü eines Albums, Künstlers, einer Playlist oder eines Songs.",
+      "Noch nichts angeheftet. Wähle „An Startseite anheften“ im Menü eines Albums, Künstlers, einer Playlist oder eines Songs.",
     ),
     "nothingPinnedSidebar": MessageLookupByLibrary.simpleMessage(
       "Noch nichts angeheftet. Wähle „An Seitenleiste anheften“ im Menü eines Albums, Künstlers, einer Playlist oder eines Songs.",
@@ -1441,13 +1455,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "off": MessageLookupByLibrary.simpleMessage("Aus"),
     "offline": MessageLookupByLibrary.simpleMessage("Offline"),
     "offlineAlbumNotDownloaded": MessageLookupByLibrary.simpleMessage(
-      "Du bist offline und dieses Album ist nicht heruntergeladen.",
+      "Du bist offline und hast dieses Album nicht heruntergeladen.",
     ),
     "offlineFavouritesNotice": MessageLookupByLibrary.simpleMessage(
       "Du bist offline. Deine Favoriten sind wieder da, sobald der Server erreichbar ist.",
     ),
     "offlineGenreNotice": MessageLookupByLibrary.simpleMessage(
-      "Du bist offline. Dieses Genre braucht eine Verbindung.",
+      "Du bist offline. Für dieses Genre ist eine Verbindung erforderlich.",
     ),
     "offlineLibraryNotice": MessageLookupByLibrary.simpleMessage(
       "Du bist offline. Deine Mediathek ist wieder da, sobald der Server erreichbar ist.",
@@ -1468,7 +1482,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Du bist offline. Playlists brauchen eine Verbindung.",
     ),
     "offlineSearchNotice": MessageLookupByLibrary.simpleMessage(
-      "Du bist offline. Die Suche braucht eine Verbindung.",
+      "Du bist offline. Für die Suche ist eine Verbindung erforderlich.",
     ),
     "ok": MessageLookupByLibrary.simpleMessage("OK"),
     "onClose": MessageLookupByLibrary.simpleMessage("Beim Schließen"),
@@ -1514,7 +1528,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "password": MessageLookupByLibrary.simpleMessage("Passwort"),
     "pasteListenBrainzToken": MessageLookupByLibrary.simpleMessage(
-      "Füge den User Token aus deinen ListenBrainz-Einstellungen ein.",
+      "Füge das Benutzertoken aus deinen ListenBrainz-Einstellungen ein.",
     ),
     "perAlbum": MessageLookupByLibrary.simpleMessage("Pro Album"),
     "perSong": MessageLookupByLibrary.simpleMessage("Pro Song"),
@@ -1527,20 +1541,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "pickYourColors": MessageLookupByLibrary.simpleMessage(
       "Wähle deine Farben",
     ),
-    "pinToHome": MessageLookupByLibrary.simpleMessage("An Start anheften"),
+    "pinToHome": MessageLookupByLibrary.simpleMessage("An Startseite anheften"),
     "pinToSidebar": MessageLookupByLibrary.simpleMessage(
       "An Seitenleiste anheften",
     ),
     "pinned": MessageLookupByLibrary.simpleMessage("Angeheftet"),
-    "pins": MessageLookupByLibrary.simpleMessage("Angeheftet"),
+    "pins": MessageLookupByLibrary.simpleMessage("Angeheftete Inhalte"),
     "pinsLongevity": MessageLookupByLibrary.simpleMessage("Anheftdauer"),
     "pinsLongevityNote": MessageLookupByLibrary.simpleMessage(
-      "Angeheftetes läuft automatisch ab, damit alles frisch bleibt.",
+      "Angeheftete Inhalte werden nach einer gewissen Zeit automatisch gelöst, damit die Startseite aktuell bleibt.",
     ),
     "play": MessageLookupByLibrary.simpleMessage("Abspielen"),
     "playAlbum": MessageLookupByLibrary.simpleMessage("Album abspielen"),
     "playAll": MessageLookupByLibrary.simpleMessage("Alle abspielen"),
-    "playArtist": MessageLookupByLibrary.simpleMessage("Künstler abspielen"),
+    "playArtist": MessageLookupByLibrary.simpleMessage(
+      "Songs des Künstlers abspielen",
+    ),
     "playCount": MessageLookupByLibrary.simpleMessage("Wiedergaben"),
     "playDisc": MessageLookupByLibrary.simpleMessage("CD abspielen"),
     "playGenre": MessageLookupByLibrary.simpleMessage("Genre abspielen"),
@@ -1561,11 +1577,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "playerSettingsSummaryMobile": MessageLookupByLibrary.simpleMessage(
       "Querformat-Player und Songtexte",
     ),
-    "playing": MessageLookupByLibrary.simpleMessage("Spielt"),
+    "playing": MessageLookupByLibrary.simpleMessage("Wiedergabe läuft"),
     "playingNext": MessageLookupByLibrary.simpleMessage("Als Nächstes"),
     "playingOn": m102,
     "playingOnADifferentServer": MessageLookupByLibrary.simpleMessage(
-      "Spielt von einem anderen Server",
+      "Wiedergabe von einem anderen Server",
     ),
     "playingOnChooseDevice": m103,
     "playlist": MessageLookupByLibrary.simpleMessage("Playlist"),
@@ -1656,19 +1672,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "refreshOnOpening": MessageLookupByLibrary.simpleMessage("Beim Öffnen"),
     "refreshWeekly": MessageLookupByLibrary.simpleMessage("Wöchentlich"),
     "relayNoPassword": MessageLookupByLibrary.simpleMessage(
-      "Für den Fernzugriff braucht dein Jellyfin-Benutzer ein Passwort.",
+      "Für den Fernzugriff muss dein Jellyfin-Benutzerkonto ein Passwort haben.",
     ),
     "relayNotAssigned": MessageLookupByLibrary.simpleMessage(
-      "Dein Jellyfin-Benutzer hat keinen Platz für den Fernzugriff. Bitte den Besitzer des Servers, dir einen zuzuweisen.",
+      "Deinem Jellyfin-Benutzerkonto ist kein Fernzugriffsplatz zugewiesen. Bitte den Serverbesitzer, dir einen zuzuweisen.",
     ),
     "relayNotSetUp": MessageLookupByLibrary.simpleMessage(
       "Für diesen Server gibt es noch keine Fernzugriffsadresse.",
     ),
     "relayPlanFull": MessageLookupByLibrary.simpleMessage(
-      "Der Jellybox Cloud-Tarif dieses Servers hat keinen freien Platz für deinen Benutzer. Bitte den Besitzer, Platz zu schaffen.",
+      "Im JellyBox Cloud-Tarif dieses Servers ist kein Nutzerplatz für dein Konto frei. Bitte den Serverbesitzer, einen Platz freizugeben.",
     ),
     "releaseTypeCompilation": MessageLookupByLibrary.simpleMessage(
-      "Compilation",
+      "Kompilation",
     ),
     "releaseTypeSingle": MessageLookupByLibrary.simpleMessage("Single"),
     "rememberLyricsMode": MessageLookupByLibrary.simpleMessage(
@@ -1680,7 +1696,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "remoteAddress": MessageLookupByLibrary.simpleMessage("Externe Adresse"),
     "remoteAddressDescription": MessageLookupByLibrary.simpleMessage(
-      "Eine zweite Adresse für denselben Server, z. B. eine Tailscale-, WireGuard- oder Reverse-Proxy-URL. Jellybox nutzt die Heimadresse, wenn sie antwortet, und wechselt sonst zu dieser.",
+      "Eine zweite Adresse für denselben Server, z. B. eine Tailscale-, WireGuard- oder Reverse-Proxy-URL. JellyBox nutzt die lokale Adresse, solange der Server darüber erreichbar ist, und wechselt andernfalls zur externen Adresse.",
     ),
     "remove": MessageLookupByLibrary.simpleMessage("Entfernen"),
     "removeDevice": MessageLookupByLibrary.simpleMessage("Gerät entfernen"),
@@ -1707,7 +1723,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "removeKeys": MessageLookupByLibrary.simpleMessage("Schlüssel entfernen"),
     "removeMix": MessageLookupByLibrary.simpleMessage("Mix entfernen"),
     "removeProfileMessage": MessageLookupByLibrary.simpleMessage(
-      "Die Server dieses Profils werden auf diesem Gerät abgemeldet und die Downloads gelöscht.",
+      "Du wirst auf diesem Gerät von den Servern dieses Profils abgemeldet, und die zugehörigen Downloads werden gelöscht.",
     ),
     "removeProfileQuestion": m106,
     "removeRemoteAddress": MessageLookupByLibrary.simpleMessage(
@@ -1757,7 +1773,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleIsNotLiked": MessageLookupByLibrary.simpleMessage(
       "ist nicht markiert",
     ),
-    "ruleIsSet": MessageLookupByLibrary.simpleMessage("ist gesetzt"),
+    "ruleIsSet": MessageLookupByLibrary.simpleMessage("hat einen Wert"),
     "ruleLessThan": MessageLookupByLibrary.simpleMessage("weniger als"),
     "ruleLongerThan": MessageLookupByLibrary.simpleMessage("länger als"),
     "ruleMoreThan": MessageLookupByLibrary.simpleMessage("mehr als"),
@@ -1839,7 +1855,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "settings": MessageLookupByLibrary.simpleMessage("Einstellungen"),
     "shaderAdvection": MessageLookupByLibrary.simpleMessage("Advektion"),
-    "shaderClockFps": MessageLookupByLibrary.simpleMessage("Takt-FPS"),
+    "shaderClockFps": MessageLookupByLibrary.simpleMessage("Animations-FPS"),
     "shaderCoverColors": MessageLookupByLibrary.simpleMessage(
       "Coverfarben im Wasser",
     ),
@@ -1867,7 +1883,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Teilen, was JellyBox gefunden hat?",
     ),
     "sharedSecret": MessageLookupByLibrary.simpleMessage("Shared Secret"),
-    "showAlbumsAs": MessageLookupByLibrary.simpleMessage("Alben anzeigen als"),
+    "showAlbumsAs": MessageLookupByLibrary.simpleMessage(
+      "Alben darstellen als",
+    ),
     "showAllSongs": m115,
     "showAppLog": MessageLookupByLibrary.simpleMessage(
       "App-Protokoll anzeigen",
@@ -1904,7 +1922,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Zeile „Kürzlich gespielt“ anzeigen",
     ),
     "shuffle": MessageLookupByLibrary.simpleMessage("Zufallswiedergabe"),
-    "shuffleOn": MessageLookupByLibrary.simpleMessage("Zufallswiedergabe an"),
+    "shuffleOn": MessageLookupByLibrary.simpleMessage(
+      "Zufallswiedergabe aktiv",
+    ),
     "shufflePlay": MessageLookupByLibrary.simpleMessage("Zufällig abspielen"),
     "sidebarAndPlayer": MessageLookupByLibrary.simpleMessage(
       "Seitenleiste und Player",
@@ -1915,7 +1935,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Melde dich auf deinem Handy an",
     ),
     "signInToStartListening": MessageLookupByLibrary.simpleMessage(
-      "Melde dich an, um loszuhören",
+      "Melde dich an, um Musik zu hören",
     ),
     "signInToYourMusicServer": MessageLookupByLibrary.simpleMessage(
       "Bei deinem Musikserver anmelden",
@@ -1930,7 +1950,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "skipped": MessageLookupByLibrary.simpleMessage("Übersprungen"),
     "sleepTimer": MessageLookupByLibrary.simpleMessage("Sleep-Timer"),
     "sleepTimerAt": MessageLookupByLibrary.simpleMessage("um"),
-    "sleepTimerStopIn": MessageLookupByLibrary.simpleMessage("Stoppen in"),
+    "sleepTimerStopIn": MessageLookupByLibrary.simpleMessage(
+      "Wiedergabe beenden nach",
+    ),
     "sleepTimerTracks": MessageLookupByLibrary.simpleMessage("Songs"),
     "slow": MessageLookupByLibrary.simpleMessage("Langsam"),
     "smartAddGroup": MessageLookupByLibrary.simpleMessage("Gruppe"),
@@ -1948,7 +1970,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartLimit": MessageLookupByLibrary.simpleMessage("Begrenzung"),
     "smartMatch": m119,
     "smartMatchAll": MessageLookupByLibrary.simpleMessage("alle"),
-    "smartMatchAny": MessageLookupByLibrary.simpleMessage("eine"),
+    "smartMatchAny": MessageLookupByLibrary.simpleMessage("mindestens eine"),
     "smartMatchKept": m120,
     "smartMatchPrefix": MessageLookupByLibrary.simpleMessage("Erfüllt"),
     "smartMinutesUnit": MessageLookupByLibrary.simpleMessage("Min."),
@@ -1956,7 +1978,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartOfTheseRules": MessageLookupByLibrary.simpleMessage("dieser Regeln"),
     "smartOrder": MessageLookupByLibrary.simpleMessage("Reihenfolge"),
     "smartPlaylistCycle": MessageLookupByLibrary.simpleMessage(
-      "Eine Playlist in diesen Regeln verwendet bereits diese hier.",
+      "Eine Playlist in diesen Regeln verweist bereits auf diese intelligente Playlist.",
     ),
     "smartPlaylistUpdates": m121,
     "smartPlaylists": MessageLookupByLibrary.simpleMessage(
@@ -1966,7 +1988,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Vergessene Favoriten",
     ),
     "smartPresetMostPlayedThisMonth": MessageLookupByLibrary.simpleMessage(
-      "Meistgespielt diesen Monat",
+      "Diesen Monat am häufigsten gespielt",
     ),
     "smartPresetNeverPlayed": MessageLookupByLibrary.simpleMessage(
       "Nie gespielt",
@@ -1992,13 +2014,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartSongsPerArtist": MessageLookupByLibrary.simpleMessage(
       "Songs pro Künstler",
     ),
-    "smartStartFrom": MessageLookupByLibrary.simpleMessage("Ausgehend von"),
+    "smartStartFrom": MessageLookupByLibrary.simpleMessage("Vorlage auswählen"),
     "smartTimesInTheLast": MessageLookupByLibrary.simpleMessage(
       "Mal in den letzten",
     ),
     "someoneElse": MessageLookupByLibrary.simpleMessage("Jemand anderes"),
     "somethingAnswersNotCompanion": MessageLookupByLibrary.simpleMessage(
-      "Hier antwortet etwas, aber es ist kein JellyBox Companion.",
+      "Unter dieser Adresse antwortet ein Dienst, aber kein JellyBox Companion.",
     ),
     "somethingWentWrong": MessageLookupByLibrary.simpleMessage(
       "Hoppla! Da ist etwas schiefgelaufen...",
@@ -2021,7 +2043,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "startSongMix": MessageLookupByLibrary.simpleMessage("Song-Mix starten"),
     "stopDownload": MessageLookupByLibrary.simpleMessage("Download stoppen"),
     "stopPreview": MessageLookupByLibrary.simpleMessage("Vorschau stoppen"),
-    "stopTimer": MessageLookupByLibrary.simpleMessage("Timer stoppen"),
+    "stopTimer": MessageLookupByLibrary.simpleMessage("Timer beenden"),
     "storageFreeOfTotal": m124,
     "streamingQuality": MessageLookupByLibrary.simpleMessage(
       "Streaming-Qualität",
@@ -2057,7 +2079,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "JellyBox-Support",
     ),
     "supportIntro": MessageLookupByLibrary.simpleMessage(
-      "Fragen, Probleme oder Ideen? Melde dich gern. Beschreibe bitte so viele Details wie möglich – das hilft mir, das Problem zu finden und es mit dir zu lösen.",
+      "Fragen, Probleme oder Ideen? Melde dich gern. Beschreibe dein Anliegen bitte möglichst genau – das hilft mir, das Problem zu finden und dir bei der Lösung zu helfen.",
     ),
     "supportSettingsSummary": MessageLookupByLibrary.simpleMessage(
       "E-Mail, App-Protokoll, Discord, GitHub",
@@ -2080,7 +2102,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Zum Verbinden tippen",
     ),
     "telemetryNote": MessageLookupByLibrary.simpleMessage(
-      "Jellybox zählt App-Starts und sendet Absturzberichte, um Fehler zu beheben. Über deine Mediathek oder dein Hörverhalten wird nichts erfasst.",
+      "JellyBox zählt App-Starts und sendet Absturzberichte, um Fehler zu beheben. Über deine Mediathek oder dein Hörverhalten wird nichts erfasst.",
     ),
     "telemetryOptOutSetting": MessageLookupByLibrary.simpleMessage(
       "Analysen und Absturzberichte deaktivieren",
@@ -2110,10 +2132,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "tv": MessageLookupByLibrary.simpleMessage("TV"),
     "tvDeviceNameNote": m127,
     "tvFavouritesEmpty": MessageLookupByLibrary.simpleMessage(
-      "Markiere Alben und Playlists mit „Gefällt mir“, um sie hier zu sehen",
+      "Markiere Alben und Playlists als Favoriten, damit sie hier erscheinen",
     ),
     "tvHoldToRemoveProfile": MessageLookupByLibrary.simpleMessage(
-      "Halte OK auf einem Profil gedrückt, um es von diesem Fernseher zu entfernen.",
+      "Halte bei einem Profil die OK-Taste gedrückt, um es von diesem Fernseher zu entfernen.",
     ),
     "tvLinkInstructions": MessageLookupByLibrary.simpleMessage(
       "Öffne auf deinem Handy oder Computer Einstellungen → Verbindung, klicke auf „Fernseher verknüpfen“ und gib diesen Code ein.",
@@ -2141,7 +2163,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "unknownAlbum": MessageLookupByLibrary.simpleMessage("Unbekanntes Album"),
     "unmute": MessageLookupByLibrary.simpleMessage("Ton an"),
     "unpair": MessageLookupByLibrary.simpleMessage("Kopplung aufheben"),
-    "unpinFromHome": MessageLookupByLibrary.simpleMessage("Von Start lösen"),
+    "unpinFromHome": MessageLookupByLibrary.simpleMessage(
+      "Von Startseite lösen",
+    ),
     "unpinFromSidebar": MessageLookupByLibrary.simpleMessage(
       "Von Seitenleiste lösen",
     ),
@@ -2169,7 +2193,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "userOnServer": m132,
     "userToken": MessageLookupByLibrary.simpleMessage("Benutzertoken"),
     "usingLinkWithPersonalKey": MessageLookupByLibrary.simpleMessage(
-      "Jellybox Link mit deinem persönlichen Schlüssel",
+      "JellyBox Link mit deinem persönlichen Schlüssel",
     ),
     "usingOwnProjectKey": MessageLookupByLibrary.simpleMessage(
       "Eigener Projektschlüssel",
@@ -2185,7 +2209,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Lautstärkeausgleich",
     ),
     "volumeNormalizationNote": MessageLookupByLibrary.simpleMessage(
-      "Regelt laute Songs herunter, damit alles ähnlich laut spielt. Nutzt die von deinem Server gemessene Lautheit: Jellyfin 10.9 oder neuer bzw. ReplayGain-Tags bei Navidrome. „Pro Album“ erhält die Lautstärkeunterschiede innerhalb eines Albums. Nur auf diesem Gerät, nicht beim Streamen auf andere Geräte.",
+      "Senkt die Lautstärke lauter Songs, damit alle Songs ungefähr gleich laut wiedergegeben werden. Verwendet die von deinem Server ermittelte Lautheit (Jellyfin ab 10.9 oder ReplayGain-Tags bei Navidrome). „Pro Album“ erhält die Lautstärkeunterschiede innerhalb eines Albums. Gilt nur für dieses Gerät, nicht bei der Übertragung auf andere Geräte.",
     ),
     "waitForDownloadsToFinish": MessageLookupByLibrary.simpleMessage(
       "Warte zuerst, bis die aktuellen Downloads abgeschlossen sind",
@@ -2199,7 +2223,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "whatsNew": MessageLookupByLibrary.simpleMessage("Neuigkeiten"),
     "whileCharging": MessageLookupByLibrary.simpleMessage("Beim Laden"),
     "whoIsIt": MessageLookupByLibrary.simpleMessage("Wer bist du?"),
-    "whosListening": MessageLookupByLibrary.simpleMessage("Wer hört zu?"),
+    "whosListening": MessageLookupByLibrary.simpleMessage("Wer hört gerade?"),
     "wifi": MessageLookupByLibrary.simpleMessage("WLAN"),
     "window": MessageLookupByLibrary.simpleMessage("Fenster"),
     "year": MessageLookupByLibrary.simpleMessage("Jahr"),
