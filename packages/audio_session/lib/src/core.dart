@@ -242,7 +242,6 @@ class AudioSession {
         // Activate
         final pauseWhenDucked =
             configuration.androidWillPauseWhenDucked ?? false;
-        var ducked = false;
         final success = await _androidAudioManager!
             .requestAudioFocus(AndroidAudioFocusRequest(
           gainType: androidAudioFocusGainType ??
@@ -255,31 +254,24 @@ class AudioSession {
             switch (focus) {
               case AndroidAudioFocus.gain:
                 _interruptionEventSubject.add(AudioInterruptionEvent(
-                    false,
-                    ducked
-                        ? AudioInterruptionType.duck
-                        : AudioInterruptionType.pause));
-                ducked = false;
+                    false, AudioInterruptionType.pause));
                 break;
               case AndroidAudioFocus.loss:
                 _interruptionEventSubject.add(AudioInterruptionEvent(
                     true, AudioInterruptionType.unknown));
-                ducked = false;
                 break;
               case AndroidAudioFocus.lossTransient:
                 _interruptionEventSubject.add(
                     AudioInterruptionEvent(true, AudioInterruptionType.pause));
-                ducked = false;
                 break;
               case AndroidAudioFocus.lossTransientCanDuck:
-                // We enforce the "will pause when ducked" configuration by
-                // sending the app a pause event instead of a duck event.
-                _interruptionEventSubject.add(AudioInterruptionEvent(
-                    true,
-                    pauseWhenDucked
-                        ? AudioInterruptionType.pause
-                        : AudioInterruptionType.duck));
-                if (!pauseWhenDucked) ducked = true;
+                // LOCAL PATCH (JellyBox): upstream sends duck events here.
+                // just_audio ignores the start but doubles the volume at the
+                // end, so only the "will pause when ducked" case is reported.
+                if (pauseWhenDucked) {
+                  _interruptionEventSubject.add(AudioInterruptionEvent(
+                      true, AudioInterruptionType.pause));
+                }
                 break;
             }
           },

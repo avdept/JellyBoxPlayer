@@ -2901,6 +2901,17 @@ class S {
     );
   }
 
+  /// `Lower volume for other sounds`
+  String get duckForOtherSounds {
+    return Intl.message(
+      'Lower volume for other sounds',
+      name: 'duckForOtherSounds',
+      desc:
+          'Checkbox in Settings > Player, Android only: lower the music while another app plays a short sound such as a notification or navigation prompt. Keep short.',
+      args: [],
+    );
+  }
+
   /// `Edit`
   String get edit {
     return Intl.message(
