@@ -59,6 +59,7 @@ jobs:
         uses: ./.github/actions/optional-features
         with:
           deploy-key: ${{ secrets.OPTIONAL_FEATURES_DEPLOY_KEY }}
+          skins-deploy-key: ${{ secrets.PRIVATE_SKINS_DEPLOY_KEY }}
 
       - uses: ruby/setup-ruby@v1
         with:
