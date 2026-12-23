@@ -1,32 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:jplayer/generated/l10n.dart';
-import 'package:jplayer/src/presentation/pages/settings/about_settings.dart';
-import 'package:jplayer/src/presentation/pages/settings/connection_settings.dart';
-import 'package:jplayer/src/presentation/pages/settings/general_settings.dart';
-import 'package:jplayer/src/presentation/pages/settings/home_settings.dart';
-import 'package:jplayer/src/presentation/pages/settings/integrations_settings.dart';
-import 'package:jplayer/src/presentation/pages/settings/interface_settings.dart';
-import 'package:jplayer/src/presentation/pages/settings/player_settings.dart';
-import 'package:jplayer/src/presentation/pages/settings/servers_settings.dart';
+import 'package:jplayer/src/presentation/pages/settings/settings_entries.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_section.dart';
-import 'package:jplayer/src/presentation/pages/settings/support_settings.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
 export 'settings_section.dart';
 
-Widget settingsSectionBody(SettingsSection section) => switch (section) {
-  SettingsSection.general => const GeneralSettings(),
-  SettingsSection.servers => const ServersSettings(),
-  SettingsSection.connection => const ConnectionSettings(),
-  SettingsSection.home => const HomeSettings(),
-  SettingsSection.interface => const InterfaceSettings(),
-  SettingsSection.player => const PlayerSettings(),
-  SettingsSection.integrations => const IntegrationsSettings(),
-  SettingsSection.support => const SupportSettings(),
-  SettingsSection.about => const AboutSettings(),
-};
+Widget settingsSectionBody(SettingsSection section) =>
+    SettingsEntries(section: section);
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});

@@ -106,6 +106,7 @@ extension EntityFilterSort on EntityFilter {
     EntityFilter.sortName => ItemSort.name,
     EntityFilter.albumArtist => ItemSort.albumArtist,
     EntityFilter.dateCreated => ItemSort.dateCreated,
+    EntityFilter.releaseDate => ItemSort.releaseDate,
     EntityFilter.dateLastContentAdded => ItemSort.dateLastContentAdded,
     EntityFilter.datePlayed => ItemSort.datePlayed,
     EntityFilter.dateLiked => ItemSort.dateLiked,

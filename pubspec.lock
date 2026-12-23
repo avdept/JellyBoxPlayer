@@ -1252,6 +1252,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.0"
+  private_skins:
+    dependency: "direct main"
+    description:
+      path: "packages/private_skins"
+      relative: true
+    source: path
+    version: "0.1.0"
   process:
     dependency: transitive
     description:

@@ -764,6 +764,30 @@ class DownloadDatabase {
     return _songsFromRows(results);
   }
 
+  Future<int> downloadedBytes() async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      'SELECT COALESCE(SUM(d.SizeInBytes), 0) AS Bytes FROM Downloads d '
+      'WHERE d.ServerId = ? AND ${_visibleTo('d')}',
+      [serverId, ..._userArgs],
+    );
+    return (rows.first['Bytes'] as int?) ?? 0;
+  }
+
+  Future<int> playlistBytes(Iterable<String> playlistIds) async {
+    final ids = playlistIds.toList();
+    if (ids.isEmpty) return 0;
+    final db = await database;
+    final rows = await db.rawQuery(
+      'SELECT COALESCE(SUM(d.SizeInBytes), 0) AS Bytes FROM Downloads d '
+      'WHERE d.ServerId = ? AND EXISTS (SELECT 1 FROM PlaylistSongs ps '
+      'WHERE ps.ServerId = d.ServerId AND ps.SongId = d.Id '
+      "AND ps.PlaylistId IN (${List.filled(ids.length, '?').join(', ')}))",
+      [serverId, ...ids],
+    );
+    return (rows.first['Bytes'] as int?) ?? 0;
+  }
+
   Future<List<DownloadedSong>> getStandaloneSongs() async {
     final db = await database;
     final results = await db.rawQuery(

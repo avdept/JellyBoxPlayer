@@ -40,6 +40,7 @@ enum ItemList {
       EntityFilter.sortName,
       EntityFilter.albumArtist,
       EntityFilter.dateCreated,
+      EntityFilter.releaseDate,
       if (albumPlayedSort) EntityFilter.datePlayed,
       if (albumRatingSort) EntityFilter.rating,
       EntityFilter.random,

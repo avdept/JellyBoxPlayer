@@ -536,7 +536,7 @@ class _SpeakerVolumeSlider extends StatelessWidget {
         padding: const EdgeInsets.only(left: 20, right: 16, bottom: 2),
         child: Row(
           children: [
-            Icon(volume.icon, size: 16, color: tint),
+            Icon(Icons.volume_down_rounded, size: 16, color: tint),
             Expanded(
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(

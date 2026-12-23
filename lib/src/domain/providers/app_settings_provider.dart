@@ -28,6 +28,8 @@ enum AppSetting {
   albumArtTint('album_art_tint', defaultValue: true),
   colorTheme('color_theme', defaultValue: 'oxblood'),
   appFont('app_font', defaultValue: 'gilroy'),
+  uiSkin('ui_skin', defaultValue: 'classic'),
+  skinOptions('skin_options', defaultValue: <String, Object>{}),
   panelStyle('panel_style', defaultValue: 'hard'),
   panelTranslucent('panel_translucent', defaultValue: true),
   panelRadius('panel_radius', defaultValue: 18.0),
@@ -366,6 +368,21 @@ final appFontProvider = Provider<AppFont>(
       )] ??
       AppFont.gilroy,
 );
+
+final uiSkinIdProvider = Provider<String>(
+  (ref) => _asString(
+    ref.watch(appSettingsProvider)[AppSetting.uiSkin],
+    AppSetting.uiSkin,
+  ),
+);
+
+final ProviderFamily<String?, String> skinOptionProvider =
+    Provider.family<String?, String>((ref, option) {
+      final options = _stringKeyed(
+        ref.watch(appSettingsProvider)[AppSetting.skinOptions],
+      );
+      return options[option] is String ? options[option]! as String : null;
+    });
 
 final panelStyleProvider = Provider<PanelStyle>(
   (ref) =>
@@ -731,6 +748,15 @@ class AppSettingsNotifier extends StateNotifier<Map<AppSetting, Object>> {
     if (ItemList.values.every((tab) => hidden[tab.name] == true)) return;
     _store(AppSetting.hiddenBrowseTabs, hidden);
   }
+
+  void setSkinOption(String option, String value) =>
+      _store(AppSetting.skinOptions, {
+        for (final entry in _stringKeyed(
+          state[AppSetting.skinOptions],
+        ).entries)
+          if (entry.value case final Object kept) entry.key: kept,
+        option: value,
+      });
 
   String valueOf(AppSetting setting) => _asString(state[setting], setting);
 

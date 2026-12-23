@@ -1,47 +1,66 @@
-name: Private package
+name: Private packages
 description: >
-  Point optional_features at its private repository when the deploy key is
-  available. Without a key the build uses the in-repo stub, so forks and public
-  clones still build — without renderer quirks, generated mixes or continuity.
+  Point optional_features and private_skins at their private repositories when
+  their deploy keys are available. Without a key the build uses that package's
+  in-repo stub, so forks and public clones still build — without renderer
+  quirks, generated mixes, continuity or the extra skins.
 
 inputs:
   deploy-key:
     description: Read-only SSH deploy key for the private optional_features repository
     required: false
     default: ''
+  skins-deploy-key:
+    description: Read-only SSH deploy key for the private private_skins repository
+    required: false
+    default: ''
 
 runs:
   using: composite
   steps:
-    - name: Enable the private package
+    - name: Enable the private packages
       shell: bash
       env:
         OPTIONAL_FEATURES_KEY: ${{ inputs.deploy-key }}
+        PRIVATE_SKINS_KEY: ${{ inputs.skins-deploy-key }}
       run: |
         set -euo pipefail
         overrides="$GITHUB_WORKSPACE/pubspec_overrides.yaml"
         rm -f "$overrides"
+        entries=""
 
-        if [[ -z "$OPTIONAL_FEATURES_KEY" ]]; then
-          echo "optional_features: in-repo stub, no quirks/mixes/continuity"
+        enable() {
+          local package="$1" owner="$2" key="$3"
+          if [[ -z "$key" ]]; then
+            echo "${package}: in-repo stub"
+            return
+          fi
+          mkdir -p "$HOME/.ssh"
+          if [[ ! -f "$HOME/.ssh/known_hosts" ]] || ! grep -q "^github.com " "$HOME/.ssh/known_hosts"; then
+            ssh-keyscan -t rsa,ecdsa,ed25519 github.com >> "$HOME/.ssh/known_hosts" 2>/dev/null
+          fi
+          local key_file="$HOME/.ssh/${package}_ci"
+          local host="github.com-${package}"
+          printf '%s\n' "$key" > "$key_file"
+          chmod 600 "$key_file"
+          printf 'Host %s\n  HostName github.com\n  User git\n  IdentityFile %s\n  IdentitiesOnly yes\n' \
+            "$host" "$key_file" >> "$HOME/.ssh/config"
+          git config --global "url.git@${host}:${owner}/${package}.git.insteadOf" \
+            "git@github.com:${owner}/${package}.git"
+          entries+="$(printf '  %s:\n    git:\n      url: git@github.com:%s/%s.git\n      ref: main' \
+            "$package" "$owner" "$package")"$'\n'
+          echo "${package}: private package"
+        }
+
+        enable optional_features avdept "$OPTIONAL_FEATURES_KEY"
+        enable private_skins JellyBoxPlayer "$PRIVATE_SKINS_KEY"
+
+        if [[ -z "$entries" ]]; then
           exit 0
         fi
-
-        mkdir -p "$HOME/.ssh"
-        ssh-keyscan -t rsa,ecdsa,ed25519 github.com >> "$HOME/.ssh/known_hosts" 2>/dev/null
-
-        package=optional_features
-        key_file="$HOME/.ssh/${package}_ci"
-        host="github.com-${package}"
-        printf '%s\n' "$OPTIONAL_FEATURES_KEY" > "$key_file"
-        chmod 600 "$key_file"
-        printf 'Host %s\n  HostName github.com\n  User git\n  IdentityFile %s\n  IdentitiesOnly yes\n' \
-          "$host" "$key_file" >> "$HOME/.ssh/config"
-        git config --global "url.git@${host}:avdept/${package}.git.insteadOf" \
-          "git@github.com:avdept/${package}.git"
         # pubspec_overrides.yaml replaces the dependency_overrides section of
         # pubspec.yaml, so the vendored audio_session and audio_service forks
-        # must be repeated.
-        printf 'dependency_overrides:\n  %s:\n    git:\n      url: git@github.com:avdept/%s.git\n      ref: main\n  audio_session:\n    path: ./packages/audio_session\n  audio_service:\n    path: ./packages/audio_service\n' \
-          "$package" "$package" > "$overrides"
-        echo "${package}: private package"
+        # must be repeated. private_skins asks for just_audio_background by
+        # name only, so the vendored fork is pinned here too.
+        printf 'dependency_overrides:\n%s  audio_session:\n    path: ./packages/audio_session\n  audio_service:\n    path: ./packages/audio_service\n  just_audio_background:\n    path: ./packages/just_audio_background\n' \
+          "$entries" > "$overrides"

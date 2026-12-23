@@ -17,12 +17,13 @@ jobs:
       - name: Check the UI and backend layers stay apart
         run: ./tool/check_layers.sh
 
-      - name: Private package
+      - name: Private packages
         uses: ./.github/actions/optional-features
         with:
           deploy-key: ${{ secrets.OPTIONAL_FEATURES_DEPLOY_KEY }}
+          skins-deploy-key: ${{ secrets.PRIVATE_SKINS_DEPLOY_KEY }}
 
-      - name: App tests against the real package
+      - name: App tests against the real packages
         run: flutter test
 
       - name: optional_features package tests

@@ -3,19 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
-import 'package:jplayer/src/config/constants.dart';
-import 'package:jplayer/src/data/backend/server_type.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
+import 'package:jplayer/src/presentation/shell/settings/link_info.dart';
+import 'package:jplayer/src/presentation/shell/settings/setting_entry.dart';
 import 'package:jplayer/src/presentation/widgets/continuity_intro.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/jellybox_cloud_connect_form.dart';
 import 'package:jplayer/src/presentation/widgets/link_device_form.dart';
 import 'package:jplayer/src/presentation/widgets/link_privacy_sheet.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
-import 'package:jplayer/src/providers/current_server_type_provider.dart';
-import 'package:jplayer/src/providers/server_addresses_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 Future<void> connectJellyboxCloud(BuildContext context) async {
@@ -38,7 +36,9 @@ class JellyboxCloudSettings extends ConsumerWidget {
 
   void _resync(BuildContext context, WidgetRef ref) {
     unawaited(
-      ref.read(cloudProvider.notifier).track(const {'k': 'resync'}),
+      ref.read(cloudProvider.notifier).track({
+        'k': S.current.resync.toLowerCase(),
+      }),
     );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(S.of(context).syncingEverythingAgain)),
@@ -103,34 +103,16 @@ class _ServerConnectionRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final connection = ref.watch(serverConnectionProvider);
-    final addresses = ref.watch(serverAddressesProvider);
-    final hasTunnel = addresses?.relay != null;
-    final tunnelUp = ref.watch(relayReachableProvider);
-    final notSetUp =
-        !hasTunnel &&
-        addresses?.relayDenied == null &&
-        ref.watch(currentServerTypeProvider) == ServerType.jellyfin;
+    final info = serverConnectionInfo(watchOf(ref));
     final muted = Theme.of(
       context,
     ).colorScheme.onPrimary.withValues(alpha: 0.5);
-
-    final (icon, label) = switch (connection) {
-      ServerConnection.direct => (Icons.lan_outlined, S.of(context).direct),
-      ServerConnection.remote => (
-        Icons.public_outlined,
-        S.of(context).remoteAddress,
-      ),
-      ServerConnection.tunnel => (
-        Icons.vpn_lock_outlined,
-        S.of(context).tunnel,
-      ),
-      ServerConnection.offline => (
-        Icons.cloud_off_outlined,
-        S.of(context).offline,
-      ),
+    final icon = switch (info.connection) {
+      ServerConnection.direct => Icons.lan_outlined,
+      ServerConnection.remote => Icons.public_outlined,
+      ServerConnection.tunnel => Icons.vpn_lock_outlined,
+      ServerConnection.offline => Icons.cloud_off_outlined,
     };
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Column(
@@ -140,33 +122,24 @@ class _ServerConnectionRow extends ConsumerWidget {
             spacing: 8,
             children: [
               Icon(icon, size: 18),
-              Text(S.of(context).connectionStatus(label)),
+              Text(S.current.connectionStatus(info.label)),
             ],
           ),
           Padding(
             padding: const EdgeInsets.only(left: 26, top: 2),
             child: Text(
-              switch ((hasTunnel, tunnelUp)) {
-                (false, _) => switch (addresses?.relayDenied) {
-                  'plan_full' => S.of(context).relayPlanFull,
-                  'no_password' => S.of(context).relayNoPassword,
-                  'not_assigned' => S.of(context).relayNotAssigned,
-                  _ => S.of(context).relayNotSetUp,
-                },
-                (true, false) => S.of(context).remoteAccessNotWorking,
-                _ => S.of(context).tunnelReady,
-              },
+              info.detail,
               style: TextStyle(fontSize: 12, height: 1.3, color: muted),
             ),
           ),
-          if (notSetUp)
+          if (info.setupPlugin case final setupPlugin?)
             Padding(
               padding: const EdgeInsets.only(left: 26, top: 4),
               child: InkWell(
                 mouseCursor: WidgetStateMouseCursor.clickable,
                 onTap: () => unawaited(
                   launchUrl(
-                    Uri.parse(jellyfinRelayPluginUrl),
+                    setupPlugin,
                     mode: LaunchMode.externalApplication,
                   ),
                 ),

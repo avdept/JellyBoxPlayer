@@ -79,6 +79,7 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
           ? () => showLongPressContextMenuSheet(
               context,
               actions: widget.optionsBuilder!(context),
+              header: ContextMenuRating.of(ref, item),
             )
           : null,
       onSecondaryTapUp: widget.optionsBuilder != null
@@ -86,6 +87,7 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
               context,
               position: details.globalPosition,
               actions: widget.optionsBuilder!(context),
+              header: ContextMenuRating.of(ref, item, dense: true),
             )
           : null,
       child: SimpleListTile(

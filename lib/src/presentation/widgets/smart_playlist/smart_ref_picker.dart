@@ -1,15 +1,13 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
+import 'package:jplayer/src/presentation/shell/smart_ref_picking.dart';
+import 'package:jplayer/src/presentation/shell/smart_rule_editing.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
 import 'package:jplayer/src/presentation/widgets/app_text_input.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_modal_theme.dart';
-
-typedef RefSearch = Future<List<RuleRef>> Function(String query);
 
 Future<List<RuleRef>?> showSmartRefPicker(
   BuildContext context, {
@@ -39,68 +37,18 @@ class SmartRefPicker extends StatefulWidget {
   State<SmartRefPicker> createState() => _SmartRefPickerState();
 }
 
-class _SmartRefPickerState extends State<SmartRefPicker> {
-  late final List<RuleRef> _selected = [...widget.selected];
-  List<RuleRef> _results = const [];
-  var _loading = true;
-  var _failed = false;
-  var _generation = 0;
-  Timer? _debounce;
+class _SmartRefPickerState extends State<SmartRefPicker>
+    with SmartRefPicking<SmartRefPicker> {
+  @override
+  RefSearch get refSearch => widget.search;
 
   @override
-  void initState() {
-    super.initState();
-    unawaited(_load(''));
-  }
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
-  }
-
-  void _onQueryChanged(String query) {
-    _debounce?.cancel();
-    _debounce = Timer(
-      const Duration(milliseconds: 300),
-      () => unawaited(_load(query.trim())),
-    );
-  }
-
-  Future<void> _load(String query) async {
-    final generation = ++_generation;
-    setState(() {
-      _loading = true;
-      _failed = false;
-    });
-    try {
-      final results = await widget.search(query);
-      if (!mounted || generation != _generation) return;
-      setState(() {
-        _results = results;
-        _loading = false;
-      });
-    } on Object {
-      if (!mounted || generation != _generation) return;
-      setState(() {
-        _loading = false;
-        _failed = true;
-      });
-    }
-  }
-
-  void _toggle(RuleRef ref) => setState(() {
-    if (!_selected.remove(ref)) _selected.add(ref);
-  });
+  List<RuleRef> get initialRefs => widget.selected;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.from(context);
-    final shown = [
-      ..._selected,
-      for (final ref in _results)
-        if (!_selected.contains(ref)) ref,
-    ];
+    final shown = shownRefs;
     return SmartModalTheme(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -113,14 +61,14 @@ class _SmartRefPickerState extends State<SmartRefPicker> {
             AppTextInput(
               hint: S.of(context).search,
               autofocus: true,
-              onChanged: _onQueryChanged,
+              onChanged: onRefQueryChanged,
             ),
             const SizedBox(height: 8),
             SizedBox(
               height: 320,
-              child: _loading && shown.isEmpty
+              child: refsLoading && shown.isEmpty
                   ? const Center(child: CircularProgressIndicator())
-                  : _failed && shown.isEmpty
+                  : refsFailed && shown.isEmpty
                   ? Center(
                       child: Text(
                         S.of(context).couldNotLoadList,
@@ -140,10 +88,10 @@ class _SmartRefPickerState extends State<SmartRefPicker> {
                         final ref = shown[index];
                         return AppCheckbox(
                           padding: const EdgeInsets.symmetric(vertical: 8),
-                          value: _selected.contains(ref),
+                          value: pickedRefs.contains(ref),
                           expand: true,
                           label: Text(ref.name),
-                          onChanged: (_) => _toggle(ref),
+                          onChanged: (_) => toggleRef(ref),
                         );
                       },
                     ),
@@ -159,7 +107,7 @@ class _SmartRefPickerState extends State<SmartRefPicker> {
                 ),
                 const SizedBox(width: 8),
                 TextButton(
-                  onPressed: () => Navigator.of(context).pop(_selected),
+                  onPressed: () => Navigator.of(context).pop(pickedRefs),
                   style: ModalFormActions.buttonStyle(context, primary: true),
                   child: Text(S.of(context).done),
                 ),

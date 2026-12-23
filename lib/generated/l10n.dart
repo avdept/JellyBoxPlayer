@@ -76,6 +76,16 @@ class S {
     );
   }
 
+  /// `Accent colour`
+  String get accentColour {
+    return Intl.message(
+      'Accent colour',
+      name: 'accentColour',
+      desc: 'Title of the accent colour picker.',
+      args: [],
+    );
+  }
+
   /// `Accounts`
   String get accounts {
     return Intl.message(
@@ -160,6 +170,16 @@ class S {
     );
   }
 
+  /// `Add group`
+  String get addGroup {
+    return Intl.message(
+      'Add group',
+      name: 'addGroup',
+      desc: 'Link that adds a group of rules in the smart playlist editor.',
+      args: [],
+    );
+  }
+
   /// `Add new`
   String get addNew {
     return Intl.message(
@@ -200,6 +220,16 @@ class S {
       name: 'addRemoteAddress',
       desc:
           'Button in Settings > Servers > Addresses (and in the offline notice) that adds a second server address used when away from home.',
+      args: [],
+    );
+  }
+
+  /// `Add rule`
+  String get addRule {
+    return Intl.message(
+      'Add rule',
+      name: 'addRule',
+      desc: 'Link that adds a rule in the smart playlist editor.',
       args: [],
     );
   }
@@ -327,6 +357,16 @@ class S {
     );
   }
 
+  /// `Adding…`
+  String get adding {
+    return Intl.message(
+      'Adding…',
+      name: 'adding',
+      desc: 'Button label or status while an item is being added.',
+      args: [],
+    );
+  }
+
   /// `Address`
   String get address {
     return Intl.message(
@@ -377,6 +417,28 @@ class S {
       name: 'addresses',
       desc:
           'Group header in Settings > Servers above the home and remote server addresses. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, one{after 1 song} other{after {count} songs}}`
+  String afterSongsCount(int count) {
+    return Intl.plural(
+      count,
+      one: 'after 1 song',
+      other: 'after $count songs',
+      name: 'afterSongsCount',
+      desc: 'Sleep timer option. {count} is the number of songs.',
+      args: [count],
+    );
+  }
+
+  /// `after this song`
+  String get afterThisSong {
+    return Intl.message(
+      'after this song',
+      name: 'afterThisSong',
+      desc: 'Sleep timer option: stop when the current song ends.',
       args: [],
     );
   }
@@ -491,12 +553,45 @@ class S {
     );
   }
 
+  /// `{count, plural, one{1 album in your library} other{{count} albums in your library}}`
+  String albumsInYourLibrary(int count) {
+    return Intl.plural(
+      count,
+      one: '1 album in your library',
+      other: '$count albums in your library',
+      name: 'albumsInYourLibrary',
+      desc: 'Line on an artist page. {count} is the number of albums.',
+      args: [count],
+    );
+  }
+
   /// `All albums will be monitored`
   String get allAlbumsWillBeMonitored {
     return Intl.message(
       'All albums will be monitored',
       name: 'allAlbumsWillBeMonitored',
       desc: 'Part of the Lidarr add summary line.',
+      args: [],
+    );
+  }
+
+  /// `All done`
+  String get allDone {
+    return Intl.message(
+      'All done',
+      name: 'allDone',
+      desc: 'Status on the downloads page when nothing is downloading.',
+      args: [],
+    );
+  }
+
+  /// `All`
+  String get allFilter {
+    return Intl.message(
+      'All',
+      name: 'allFilter',
+      desc:
+          'Tab that shows every kind of item, next to tabs such as Albums and Songs. Keep short.',
       args: [],
     );
   }
@@ -563,6 +658,17 @@ class S {
       name: 'alreadyInLidarrLower',
       desc:
           'Lower-case fragment in a \' · \'-separated details line under a Lidarr search result (e.g. \'Artist · Album · 2020 · already in Lidarr\').',
+      args: [],
+    );
+  }
+
+  /// `Already in this playlist`
+  String get alreadyInThisPlaylist {
+    return Intl.message(
+      'Already in this playlist',
+      name: 'alreadyInThisPlaylist',
+      desc:
+          'Accessibility status of a playlist row in the add to playlist dialog.',
       args: [],
     );
   }
@@ -950,6 +1056,16 @@ class S {
     );
   }
 
+  /// `Browse genres`
+  String get browseGenres {
+    return Intl.message(
+      'Browse genres',
+      name: 'browseGenres',
+      desc: 'Heading above the genre tiles on the search page.',
+      args: [],
+    );
+  }
+
   /// `Browse tabs`
   String get browseTabs {
     return Intl.message(
@@ -1023,6 +1139,26 @@ class S {
       name: 'cancel',
       desc:
           '"Cancel" button in dialogs, forms and the CarPlay sort menu. Verb. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Cancel all`
+  String get cancelAll {
+    return Intl.message(
+      'Cancel all',
+      name: 'cancelAll',
+      desc: 'Link that cancels every running download.',
+      args: [],
+    );
+  }
+
+  /// `Cancel pairing`
+  String get cancelPairing {
+    return Intl.message(
+      'Cancel pairing',
+      name: 'cancelPairing',
+      desc: 'Link that cancels a pending companion pairing.',
       args: [],
     );
   }
@@ -1190,6 +1326,16 @@ class S {
     );
   }
 
+  /// `Check your connection and try again.`
+  String get checkConnectionAndTryAgain {
+    return Intl.message(
+      'Check your connection and try again.',
+      name: 'checkConnectionAndTryAgain',
+      desc: 'Body shown when a search request failed.',
+      args: [],
+    );
+  }
+
   /// `{count, plural, one{Checked 1 song…} other{Checked {count} songs…}}`
   String checkedSongs(int count) {
     return Intl.plural(
@@ -1209,6 +1355,16 @@ class S {
       'Checking…',
       name: 'checking',
       desc: 'Progress text while checking whether an entered address answers.',
+      args: [],
+    );
+  }
+
+  /// `Checking downloaded playlists for changes.`
+  String get checkingDownloadedPlaylists {
+    return Intl.message(
+      'Checking downloaded playlists for changes.',
+      name: 'checkingDownloadedPlaylists',
+      desc: 'Notice after starting a manual download sync.',
       args: [],
     );
   }
@@ -1246,6 +1402,16 @@ class S {
     );
   }
 
+  /// `Choose "all" to see the other results.`
+  String get chooseAllForOtherResults {
+    return Intl.message(
+      'Choose "all" to see the other results.',
+      name: 'chooseAllForOtherResults',
+      desc: 'Hint on desktop when the chosen search filter has no results.',
+      args: [],
+    );
+  }
+
   /// `Choose a root folder for Lidarr in Settings first.`
   String get chooseLidarrRootFolderFirst {
     return Intl.message(
@@ -1275,6 +1441,26 @@ class S {
       name: 'christmasEveGreeting',
       desc:
           'Message of the Christmas Eve greeting card on the home page, written personally by the app\'s developer Alex.',
+      args: [],
+    );
+  }
+
+  /// `Classic look`
+  String get classicLook {
+    return Intl.message(
+      'Classic look',
+      name: 'classicLook',
+      desc: 'Menu entry that switches back to the default skin.',
+      args: [],
+    );
+  }
+
+  /// `Clear`
+  String get clear {
+    return Intl.message(
+      'Clear',
+      name: 'clear',
+      desc: 'Link that clears a list, such as recent searches. Keep short.',
       args: [],
     );
   }
@@ -1322,6 +1508,16 @@ class S {
     );
   }
 
+  /// `Clear search`
+  String get clearSearch {
+    return Intl.message(
+      'Clear search',
+      name: 'clearSearch',
+      desc: 'Accessibility label of the button that empties the search field.',
+      args: [],
+    );
+  }
+
   /// `Close`
   String get close {
     return Intl.message(
@@ -1333,6 +1529,16 @@ class S {
     );
   }
 
+  /// `Close filter`
+  String get closeFilter {
+    return Intl.message(
+      'Close filter',
+      name: 'closeFilter',
+      desc: 'Accessibility label of the button that closes the list filter.',
+      args: [],
+    );
+  }
+
   /// `Close lyrics`
   String get closeLyrics {
     return Intl.message(
@@ -1340,6 +1546,16 @@ class S {
       name: 'closeLyrics',
       desc:
           'Tooltip on the button that closes the full-screen lyrics view. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Close menu`
+  String get closeMenu {
+    return Intl.message(
+      'Close menu',
+      name: 'closeMenu',
+      desc: 'Accessibility label of the shaded area that closes an open menu.',
       args: [],
     );
   }
@@ -1383,6 +1599,16 @@ class S {
       'Code',
       name: 'code',
       desc: 'Label of the field where the user types the code shown on the TV.',
+      args: [],
+    );
+  }
+
+  /// `Code copied`
+  String get codeCopied {
+    return Intl.message(
+      'Code copied',
+      name: 'codeCopied',
+      desc: 'Confirmation after the pairing code was copied.',
       args: [],
     );
   }
@@ -1909,6 +2135,17 @@ class S {
     );
   }
 
+  /// `Could not add "{name}" to "{playlist}"`
+  String couldNotAddNameToPlaylist(String name, String playlist) {
+    return Intl.message(
+      'Could not add "$name" to "$playlist"',
+      name: 'couldNotAddNameToPlaylist',
+      desc:
+          'Notice in the add to playlist dialog. {name} is the item, {playlist} the playlist name.',
+      args: [name, playlist],
+    );
+  }
+
   /// `Could not add "{name}" to playlist`
   String couldNotAddToPlaylist(String name) {
     return Intl.message(
@@ -1985,6 +2222,27 @@ class S {
     );
   }
 
+  /// `Couldn't load the songs.`
+  String get couldNotLoadSongs {
+    return Intl.message(
+      'Couldn\'t load the songs.',
+      name: 'couldNotLoadSongs',
+      desc: 'Shown when the song list of a page failed to load.',
+      args: [],
+    );
+  }
+
+  /// `Couldn't load · tap to retry`
+  String get couldNotLoadTapToRetry {
+    return Intl.message(
+      'Couldn\'t load · tap to retry',
+      name: 'couldNotLoadTapToRetry',
+      desc:
+          'Shown in place of a home section that failed to load; tapping retries.',
+      args: [],
+    );
+  }
+
   /// `Could not load this album.`
   String get couldNotLoadThisAlbum {
     return Intl.message(
@@ -1992,6 +2250,16 @@ class S {
       name: 'couldNotLoadThisAlbum',
       desc:
           'Error on the album page when the album failed to load from the server.',
+      args: [],
+    );
+  }
+
+  /// `Couldn't load this genre.`
+  String get couldNotLoadThisGenre {
+    return Intl.message(
+      'Couldn\'t load this genre.',
+      name: 'couldNotLoadThisGenre',
+      desc: 'Shown when a genre page failed to load.',
       args: [],
     );
   }
@@ -2072,6 +2340,16 @@ class S {
     );
   }
 
+  /// `Couldn't read your downloads.`
+  String get couldNotReadDownloads {
+    return Intl.message(
+      'Couldn\'t read your downloads.',
+      name: 'couldNotReadDownloads',
+      desc: 'Shown when the downloads list failed to load.',
+      args: [],
+    );
+  }
+
   /// `Could not read the Lidarr root folders.`
   String get couldNotReadLidarrRootFolders {
     return Intl.message(
@@ -2090,6 +2368,17 @@ class S {
       name: 'couldNotReadLidarrSettings',
       desc: 'Error in Lidarr settings. {error} is the technical error text.',
       args: [error],
+    );
+  }
+
+  /// `Could not read the songs of "{name}"`
+  String couldNotReadSongsOf(String name) {
+    return Intl.message(
+      'Could not read the songs of "$name"',
+      name: 'couldNotReadSongsOf',
+      desc:
+          'Notice in the add to playlist dialog. {name} is the album, artist or playlist name.',
+      args: [name],
     );
   }
 
@@ -2187,6 +2476,16 @@ class S {
       name: 'couldNotTakeOver',
       desc:
           'Subtitle of a device in the Play on picker when moving playback to it failed (continuity / Jellybox Link).',
+      args: [],
+    );
+  }
+
+  /// `Cover`
+  String get cover {
+    return Intl.message(
+      'Cover',
+      name: 'cover',
+      desc: 'Accessibility label of a cover image.',
       args: [],
     );
   }
@@ -2321,6 +2620,16 @@ class S {
     );
   }
 
+  /// `Create a key`
+  String get createAKey {
+    return Intl.message(
+      'Create a key',
+      name: 'createAKey',
+      desc: 'Link that opens the page where an API key is created.',
+      args: [],
+    );
+  }
+
   /// `Create a GitHub issue`
   String get createGithubIssue {
     return Intl.message(
@@ -2371,6 +2680,16 @@ class S {
       name: 'createPlaylist',
       desc:
           'Submit button of the Create playlist form (and the form\'s action). Verb phrase. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Current`
+  String get currentMarker {
+    return Intl.message(
+      'Current',
+      name: 'currentMarker',
+      desc: 'Marker beside the account that is currently active.',
       args: [],
     );
   }
@@ -2472,6 +2791,16 @@ class S {
       'Delete',
       name: 'delete',
       desc: 'Destructive confirm button in a delete dialog (keep short).',
+      args: [],
+    );
+  }
+
+  /// `Delete download?`
+  String get deleteDownloadQuestion {
+    return Intl.message(
+      'Delete download?',
+      name: 'deleteDownloadQuestion',
+      desc: 'Title of the confirmation before removing a download.',
       args: [],
     );
   }
@@ -2771,6 +3100,38 @@ class S {
     );
   }
 
+  /// `Hey, I'm Alex, the developer behind JellyBox. I work on it every day to ship new features and improvements. If you ever wondered how to say thank you, a single coffee says more than anything else.`
+  String get donateIntro {
+    return Intl.message(
+      'Hey, I\'m Alex, the developer behind JellyBox. I work on it every day to ship new features and improvements. If you ever wondered how to say thank you, a single coffee says more than anything else.',
+      name: 'donateIntro',
+      desc: 'Text of the Donate dialog; the developer speaks in first person.',
+      args: [],
+    );
+  }
+
+  /// `Buy me a coffee`
+  String get buyMeACoffee {
+    return Intl.message(
+      'Buy me a coffee',
+      name: 'buyMeACoffee',
+      desc:
+          'Button in the Donate dialog that opens the Buy Me a Coffee page. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `GitHub Sponsors`
+  String get githubSponsors {
+    return Intl.message(
+      'GitHub Sponsors',
+      name: 'githubSponsors',
+      desc:
+          'Button in the Donate dialog that opens the GitHub Sponsors page. Keep short.',
+      args: [],
+    );
+  }
+
   /// `Done`
   String get done {
     return Intl.message(
@@ -2825,6 +3186,16 @@ class S {
     );
   }
 
+  /// `Download settings`
+  String get downloadSettings {
+    return Intl.message(
+      'Download settings',
+      name: 'downloadSettings',
+      desc: 'Link that opens the download settings.',
+      args: [],
+    );
+  }
+
   /// `Downloaded playlists follow your server: new songs are downloaded and removed songs are deleted. Otherwise this only happens on Wi-Fi.`
   String get downloadSyncNote {
     return Intl.message(
@@ -2855,6 +3226,49 @@ class S {
       desc:
           'Dropdown label in Settings > Connection (Android): storage where downloads are saved (internal storage or SD card). Keep short.',
       args: [],
+    );
+  }
+
+  /// `Downloaded`
+  String get downloaded {
+    return Intl.message(
+      'Downloaded',
+      name: 'downloaded',
+      desc: 'State label of an item stored on this device.',
+      args: [],
+    );
+  }
+
+  /// `Downloaded to this device`
+  String get downloadedToThisDevice {
+    return Intl.message(
+      'Downloaded to this device',
+      name: 'downloadedToThisDevice',
+      desc:
+          'Caption after a size figure on the downloads page, as in "12 GB downloaded to this device".',
+      args: [],
+    );
+  }
+
+  /// `Downloading {count}`
+  String downloadingCount(int count) {
+    return Intl.message(
+      'Downloading $count',
+      name: 'downloadingCount',
+      desc:
+          'Status on the downloads page. {count} is the number of running downloads.',
+      args: [count],
+    );
+  }
+
+  /// `Downloading {percent}`
+  String downloadingPercent(String percent) {
+    return Intl.message(
+      'Downloading $percent',
+      name: 'downloadingPercent',
+      desc:
+          'Accessibility status of an item being downloaded. {percent} is the progress such as "40%".',
+      args: [percent],
     );
   }
 
@@ -3327,6 +3741,26 @@ class S {
     );
   }
 
+  /// `Find in this list`
+  String get findInThisList {
+    return Intl.message(
+      'Find in this list',
+      name: 'findInThisList',
+      desc: 'Hint of the filter field on a song list.',
+      args: [],
+    );
+  }
+
+  /// `Finish connecting`
+  String get finishConnecting {
+    return Intl.message(
+      'Finish connecting',
+      name: 'finishConnecting',
+      desc: 'Button that completes a pending Last.fm authorization.',
+      args: [],
+    );
+  }
+
   /// `Finished listening`
   String get finishedListening {
     return Intl.message(
@@ -3334,6 +3768,17 @@ class S {
       name: 'finishedListening',
       desc:
           'Context menu item on a "Jump back in" item that marks it as finished and removes the resume point.',
+      args: [],
+    );
+  }
+
+  /// `Show flipping covers behind the player`
+  String get flippingCoversBehindPlayerSetting {
+    return Intl.message(
+      'Show flipping covers behind the player',
+      name: 'flippingCoversBehindPlayerSetting',
+      desc:
+          'Switch in Settings > Player: show a dimmed wall of album covers, whose tiles flip over one at a time, behind the now playing screen.',
       args: [],
     );
   }
@@ -3367,6 +3812,26 @@ class S {
       name: 'fluid',
       desc:
           'Name of one animated background style for Studio Mode (full-screen player), in a dropdown. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Forget`
+  String get forget {
+    return Intl.message(
+      'Forget',
+      name: 'forget',
+      desc: 'Action that removes a manually added device. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Forget device`
+  String get forgetDevice {
+    return Intl.message(
+      'Forget device',
+      name: 'forgetDevice',
+      desc: 'Accessibility label of the forget action on a device row.',
       args: [],
     );
   }
@@ -3490,6 +3955,16 @@ class S {
     );
   }
 
+  /// `Genre mix`
+  String get genreMix {
+    return Intl.message(
+      'Genre mix',
+      name: 'genreMix',
+      desc: 'Menu entry that starts a mix from the genre of the current song.',
+      args: [],
+    );
+  }
+
   /// `Genres`
   String get genres {
     return Intl.message(
@@ -3532,6 +4007,16 @@ class S {
     );
   }
 
+  /// `Get your token`
+  String get getYourToken {
+    return Intl.message(
+      'Get your token',
+      name: 'getYourToken',
+      desc: 'Link that opens the page where a scrobbling token is issued.',
+      args: [],
+    );
+  }
+
   /// `{count} GB`
   String gigabytesLabel(int count) {
     return Intl.message(
@@ -3550,6 +4035,16 @@ class S {
       name: 'goOffline',
       desc:
           'Tooltip on the offline toggle button; turns on offline mode (only downloads are used).',
+      args: [],
+    );
+  }
+
+  /// `Go online`
+  String get goOnline {
+    return Intl.message(
+      'Go online',
+      name: 'goOnline',
+      desc: 'Menu entry that leaves manual offline mode.',
       args: [],
     );
   }
@@ -3619,6 +4114,28 @@ class S {
     );
   }
 
+  /// `Hide titles on tiles with a custom cover`
+  String get hideTitlesOnCustomCovers {
+    return Intl.message(
+      'Hide titles on tiles with a custom cover',
+      name: 'hideTitlesOnCustomCovers',
+      desc:
+          'Setting: tiles of playlists that have their own cover image show only the cover, without the name over it.',
+      args: [],
+    );
+  }
+
+  /// `History`
+  String get history {
+    return Intl.message(
+      'History',
+      name: 'history',
+      desc:
+          'Title of the tab that lists what was played recently and most often.',
+      args: [],
+    );
+  }
+
   /// `Hide`
   String get hide {
     return Intl.message(
@@ -3670,6 +4187,16 @@ class S {
       name: 'hideLyrics',
       desc:
           'Tooltip on the lyrics button in the player when lyrics are showing. Verb. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Hide lyrics and queue`
+  String get hideLyricsAndQueue {
+    return Intl.message(
+      'Hide lyrics and queue',
+      name: 'hideLyricsAndQueue',
+      desc: 'Accessibility label of the side panel toggle on now playing.',
       args: [],
     );
   }
@@ -3804,6 +4331,17 @@ class S {
     );
   }
 
+  /// `Hour`
+  String get hour {
+    return Intl.message(
+      'Hour',
+      name: 'hour',
+      desc:
+          'Label of a slider in the sleep timer dialog that picks the hour of the time when playback stops. Keep short.',
+      args: [],
+    );
+  }
+
   /// `{count} h ago`
   String hoursAgo(int count) {
     return Intl.message(
@@ -3888,6 +4426,50 @@ class S {
       name: 'inLidarrNotMonitored',
       desc:
           'Button label on an album page: the album exists in Lidarr but Lidarr is not set to download it.',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, one{in 1 minute} other{in {count} minutes}}`
+  String inMinutesCount(int count) {
+    return Intl.plural(
+      count,
+      one: 'in 1 minute',
+      other: 'in $count minutes',
+      name: 'inMinutesCount',
+      desc: 'Sleep timer option. {count} is the number of minutes.',
+      args: [count],
+    );
+  }
+
+  /// `In {name}`
+  String inNamed(String name) {
+    return Intl.message(
+      'In $name',
+      name: 'inNamed',
+      desc:
+          'Caption after a size figure. {name} is a downloads tab name such as Albums.',
+      args: [name],
+    );
+  }
+
+  /// `In {name} on this device`
+  String inNamedOnThisDevice(String name) {
+    return Intl.message(
+      'In $name on this device',
+      name: 'inNamedOnThisDevice',
+      desc:
+          'Caption after a size figure. {name} is a downloads tab name such as Albums.',
+      args: [name],
+    );
+  }
+
+  /// `In use`
+  String get inUse {
+    return Intl.message(
+      'In use',
+      name: 'inUse',
+      desc: 'Marker beside the server address that is currently used.',
       args: [],
     );
   }
@@ -4122,6 +4704,16 @@ class S {
     );
   }
 
+  /// `Join`
+  String get join {
+    return Intl.message(
+      'Join',
+      name: 'join',
+      desc: 'Action that adds a speaker to a group. Keep short.',
+      args: [],
+    );
+  }
+
   /// `Join Discord`
   String get joinDiscord {
     return Intl.message(
@@ -4163,6 +4755,27 @@ class S {
       desc:
           'Home page section title listing albums and playlists the user can resume where they left off.',
       args: [],
+    );
+  }
+
+  /// `Jump to a letter`
+  String get jumpToALetter {
+    return Intl.message(
+      'Jump to a letter',
+      name: 'jumpToALetter',
+      desc: 'Accessibility label of the button that opens the A–Z index.',
+      args: [],
+    );
+  }
+
+  /// `Jump to {letter}`
+  String jumpToLetter(String letter) {
+    return Intl.message(
+      'Jump to $letter',
+      name: 'jumpToLetter',
+      desc:
+          'Accessibility label of a letter in the A–Z index. {letter} is the letter.',
+      args: [letter],
     );
   }
 
@@ -4250,6 +4863,16 @@ class S {
       name: 'language',
       desc:
           'Dropdown label in Settings > Interface for choosing the app language. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Larger lyrics`
+  String get largerLyrics {
+    return Intl.message(
+      'Larger lyrics',
+      name: 'largerLyrics',
+      desc: 'Accessibility label of the lyrics text size toggle.',
       args: [],
     );
   }
@@ -4352,12 +4975,44 @@ class S {
     );
   }
 
+  /// `Waiting for you to allow JellyBox on Last.fm.`
+  String get lastFmWaitingForAllow {
+    return Intl.message(
+      'Waiting for you to allow JellyBox on Last.fm.',
+      name: 'lastFmWaitingForAllow',
+      desc:
+          'Status while Last.fm authorization is pending. Last.fm and JellyBox are product names.',
+      args: [],
+    );
+  }
+
   /// `Last played`
   String get lastPlayed {
     return Intl.message(
       'Last played',
       name: 'lastPlayed',
       desc: 'Field name in the smart playlist rule editor and sort menu.',
+      args: [],
+    );
+  }
+
+  /// `Layout`
+  String get layout {
+    return Intl.message(
+      'Layout',
+      name: 'layout',
+      desc:
+          'Label of a dropdown in Settings > Player that picks between two visual arrangements of the now playing screen. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Leave`
+  String get leave {
+    return Intl.message(
+      'Leave',
+      name: 'leave',
+      desc: 'Action that removes a speaker from a group. Keep short.',
       args: [],
     );
   }
@@ -4467,6 +5122,17 @@ class S {
       desc:
           '"Library" folder title in Android Auto (browse the music collection). Noun. Keep short.',
       args: [],
+    );
+  }
+
+  /// `Library: {name}`
+  String libraryNamed(String name) {
+    return Intl.message(
+      'Library: $name',
+      name: 'libraryNamed',
+      desc:
+          'Menu entry that shows the current library and opens the library picker. {name} is the library name.',
+      args: [name],
     );
   }
 
@@ -4722,6 +5388,16 @@ class S {
     );
   }
 
+  /// `Limit songs per artist`
+  String get limitSongsPerArtist {
+    return Intl.message(
+      'Limit songs per artist',
+      name: 'limitSongsPerArtist',
+      desc: 'Checkbox in the smart playlist editor.',
+      args: [],
+    );
+  }
+
   /// `Link`
   String get link {
     return Intl.message(
@@ -4875,6 +5551,16 @@ class S {
     );
   }
 
+  /// `Linking…`
+  String get linking {
+    return Intl.message(
+      'Linking…',
+      name: 'linking',
+      desc: 'Button label while a device is being linked.',
+      args: [],
+    );
+  }
+
   /// `List`
   String get list {
     return Intl.message(
@@ -4914,6 +5600,16 @@ class S {
       'Loading…',
       name: 'loading',
       desc: 'Placeholder shown in CarPlay while content loads. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Loading preview`
+  String get loadingPreview {
+    return Intl.message(
+      'Loading preview',
+      name: 'loadingPreview',
+      desc: 'Status under a catalogue track while its preview loads.',
       args: [],
     );
   }
@@ -5146,6 +5842,26 @@ class S {
     );
   }
 
+  /// `Lyrics and queue`
+  String get lyricsAndQueue {
+    return Intl.message(
+      'Lyrics and queue',
+      name: 'lyricsAndQueue',
+      desc: 'Accessibility label of the side panel toggle on now playing.',
+      args: [],
+    );
+  }
+
+  /// `Show lyrics and queue beside the player`
+  String get lyricsAndQueueBesidePlayerSetting {
+    return Intl.message(
+      'Show lyrics and queue beside the player',
+      name: 'lyricsAndQueueBesidePlayerSetting',
+      desc: 'Setting label in the Tiles skin.',
+      args: [],
+    );
+  }
+
   /// `Blur of other lines`
   String get lyricsBlur {
     return Intl.message(
@@ -5245,6 +5961,16 @@ class S {
     );
   }
 
+  /// `Menu`
+  String get menu {
+    return Intl.message(
+      'Menu',
+      name: 'menu',
+      desc: 'Label of the button that opens the side menu.',
+      args: [],
+    );
+  }
+
   /// `Merry Christmas Eve`
   String get merryChristmasEve {
     return Intl.message(
@@ -5295,6 +6021,17 @@ class S {
       name: 'minimize',
       desc:
           'Desktop window close-button option: minimise the window instead of closing. Verb. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Minute`
+  String get minute {
+    return Intl.message(
+      'Minute',
+      name: 'minute',
+      desc:
+          'Label of a slider in the sleep timer dialog that picks the minute of the time when playback stops. Keep short.',
       args: [],
     );
   }
@@ -5353,6 +6090,16 @@ class S {
       desc:
           'Sleep timer value next to the slider. {minutes} is the number of minutes. Use your language\'s short form of minutes.',
       args: [minutes],
+    );
+  }
+
+  /// `Mix`
+  String get mix {
+    return Intl.message(
+      'Mix',
+      name: 'mix',
+      desc: 'Label above an automatically built mix of songs.',
+      args: [],
     );
   }
 
@@ -5487,6 +6234,27 @@ class S {
     );
   }
 
+  /// `More options`
+  String get moreOptions {
+    return Intl.message(
+      'More options',
+      name: 'moreOptions',
+      desc: 'Accessibility label of the three dot button that opens a menu.',
+      args: [],
+    );
+  }
+
+  /// `Mosaic`
+  String get mosaic {
+    return Intl.message(
+      'Mosaic',
+      name: 'mosaic',
+      desc:
+          'Name of one animated background style for Studio Mode (full-screen player), in a dropdown: a wall of album covers whose tiles flip over. Keep short.',
+      args: [],
+    );
+  }
+
   /// `Most played in the last 30 days`
   String get mostPlayedLast30Days {
     return Intl.message(
@@ -5516,6 +6284,16 @@ class S {
       name: 'multiUserSetting',
       desc:
           'Checkbox label in Settings > Servers: allow several users/accounts on this device.',
+      args: [],
+    );
+  }
+
+  /// `Music`
+  String get music {
+    return Intl.message(
+      'Music',
+      name: 'music',
+      desc: 'Label under the app name on the home screen.',
       args: [],
     );
   }
@@ -5585,6 +6363,16 @@ class S {
     );
   }
 
+  /// `Muted`
+  String get muted {
+    return Intl.message(
+      'Muted',
+      name: 'muted',
+      desc: 'Shown on the volume indicator when the volume is zero.',
+      args: [],
+    );
+  }
+
   /// `My new playlist`
   String get myNewPlaylist {
     return Intl.message(
@@ -5617,6 +6405,17 @@ class S {
     );
   }
 
+  /// `{name} group`
+  String nameGroup(String name) {
+    return Intl.message(
+      '$name group',
+      name: 'nameGroup',
+      desc:
+          'Accessibility label of a speaker group action. {name} is the action, such as Join or Leave.',
+      args: [name],
+    );
+  }
+
   /// `{name} Mix`
   String nameMix(String name) {
     return Intl.message(
@@ -5635,6 +6434,17 @@ class S {
       name: 'nameRadio',
       desc:
           'Name of a genre radio queue. {name} is the genre name, e.g. "Jazz Radio".',
+      args: [name],
+    );
+  }
+
+  /// `"{name}" will be removed from this device.`
+  String nameWillBeRemovedFromDevice(String name) {
+    return Intl.message(
+      '"$name" will be removed from this device.',
+      name: 'nameWillBeRemovedFromDevice',
+      desc:
+          'Body of the confirmation before removing a download. {name} is the album or playlist name.',
       args: [name],
     );
   }
@@ -5727,6 +6537,16 @@ class S {
     );
   }
 
+  /// `Newest first`
+  String get newestFirst {
+    return Intl.message(
+      'Newest first',
+      name: 'newestFirst',
+      desc: 'Sort direction label for date sorts.',
+      args: [],
+    );
+  }
+
   /// `Newest release`
   String get newestRelease {
     return Intl.message(
@@ -5734,6 +6554,16 @@ class S {
       name: 'newestRelease',
       desc:
           'Artist page section heading above the artist\'s most recent album.',
+      args: [],
+    );
+  }
+
+  /// `Next`
+  String get next {
+    return Intl.message(
+      'Next',
+      name: 'next',
+      desc: 'Accessibility label of the next song button.',
       args: [],
     );
   }
@@ -5758,12 +6588,42 @@ class S {
     );
   }
 
+  /// `No albums found.`
+  String get noAlbumsFound {
+    return Intl.message(
+      'No albums found.',
+      name: 'noAlbumsFound',
+      desc: 'Shown on a catalogue artist page without albums.',
+      args: [],
+    );
+  }
+
   /// `No albums found in these files.`
   String get noAlbumsFoundInFiles {
     return Intl.message(
       'No albums found in these files.',
       name: 'noAlbumsFoundInFiles',
       desc: 'Shown when the uploaded files contain no recognisable albums.',
+      args: [],
+    );
+  }
+
+  /// `No albums in this genre.`
+  String get noAlbumsInThisGenre {
+    return Intl.message(
+      'No albums in this genre.',
+      name: 'noAlbumsInThisGenre',
+      desc: 'Shown on an empty genre page.',
+      args: [],
+    );
+  }
+
+  /// `No albums in your library.`
+  String get noAlbumsInYourLibrary {
+    return Intl.message(
+      'No albums in your library.',
+      name: 'noAlbumsInYourLibrary',
+      desc: 'Shown on an artist page with no albums.',
       args: [],
     );
   }
@@ -5811,6 +6671,17 @@ class S {
     );
   }
 
+  /// `No downloaded {name} yet.`
+  String noDownloadedNamedYet(String name) {
+    return Intl.message(
+      'No downloaded $name yet.',
+      name: 'noDownloadedNamedYet',
+      desc:
+          'Shown on an empty downloads tab. {name} is the tab name in lowercase, such as albums.',
+      args: [name],
+    );
+  }
+
   /// `No downloads`
   String get noDownloads {
     return Intl.message(
@@ -5837,6 +6708,17 @@ class S {
       'You haven\'t favourited anything yet.',
       name: 'noFavouritesYet',
       desc: 'Empty-state text on the Favourites page.',
+      args: [],
+    );
+  }
+
+  /// `No icon`
+  String get noIcon {
+    return Intl.message(
+      'No icon',
+      name: 'noIcon',
+      desc:
+          'Accessibility label of the option that removes the icon from a playlist cover.',
       args: [],
     );
   }
@@ -5906,6 +6788,17 @@ class S {
     );
   }
 
+  /// `No {name} for “{query}”`
+  String noNamedForQuery(String name, String query) {
+    return Intl.message(
+      'No $name for “$query”',
+      name: 'noNamedForQuery',
+      desc:
+          'Shown when a search filter has no results. {name} is the filter name in lowercase, such as albums. {query} is the search text.',
+      args: [name, query],
+    );
+  }
+
   /// `No other devices are signed in to Jellybox Link.`
   String get noOtherDevicesOnJellyboxLink {
     return Intl.message(
@@ -5913,6 +6806,27 @@ class S {
       name: 'noOtherDevicesOnJellyboxLink',
       desc:
           'Shown in the TV "Play on" dialog when no other devices are available.',
+      args: [],
+    );
+  }
+
+  /// `No playlists yet.`
+  String get noPlaylistsYet {
+    return Intl.message(
+      'No playlists yet.',
+      name: 'noPlaylistsYet',
+      desc:
+          'Shown in the add to playlist dialog when the user has no playlists.',
+      args: [],
+    );
+  }
+
+  /// `No preview`
+  String get noPreview {
+    return Intl.message(
+      'No preview',
+      name: 'noPreview',
+      desc: 'Accessibility status of a catalogue track without a preview.',
       args: [],
     );
   }
@@ -5946,6 +6860,26 @@ class S {
       name: 'noServerAnsweredAtAddress',
       desc:
           'Login page error when nothing that looks like a supported media server responds at the address the user typed. Keep the product names as they are.',
+      args: [],
+    );
+  }
+
+  /// `No songs.`
+  String get noSongs {
+    return Intl.message(
+      'No songs.',
+      name: 'noSongs',
+      desc: 'Shown when a list has no songs.',
+      args: [],
+    );
+  }
+
+  /// `No songs downloaded on their own yet.`
+  String get noSongsDownloadedOnTheirOwn {
+    return Intl.message(
+      'No songs downloaded on their own yet.',
+      name: 'noSongsDownloadedOnTheirOwn',
+      desc: 'Shown on the songs tab of the downloads page when it is empty.',
       args: [],
     );
   }
@@ -6067,6 +7001,17 @@ class S {
     );
   }
 
+  /// `Not in this playlist`
+  String get notInThisPlaylist {
+    return Intl.message(
+      'Not in this playlist',
+      name: 'notInThisPlaylist',
+      desc:
+          'Accessibility status of a playlist row in the add to playlist dialog.',
+      args: [],
+    );
+  }
+
   /// `Not in your library`
   String get notInYourLibrary {
     return Intl.message(
@@ -6074,6 +7019,16 @@ class S {
       name: 'notInYourLibrary',
       desc:
           'Artist page: heading and album card subtitle for albums by this artist that exist in the public catalogue but are not on the user\'s server.',
+      args: [],
+    );
+  }
+
+  /// `You haven't liked anything yet.`
+  String get notLikedAnythingYet {
+    return Intl.message(
+      'You haven\'t liked anything yet.',
+      name: 'notLikedAnythingYet',
+      desc: 'Shown on the empty favourites page.',
       args: [],
     );
   }
@@ -6108,6 +7063,16 @@ class S {
       desc:
           'Error when nothing responds at the entered companion address. {url} is the address.',
       args: [url],
+    );
+  }
+
+  /// `Nothing downloaded yet.`
+  String get nothingDownloadedYet {
+    return Intl.message(
+      'Nothing downloaded yet.',
+      name: 'nothingDownloadedYet',
+      desc: 'Shown on the empty downloads page.',
+      args: [],
     );
   }
 
@@ -6293,6 +7258,16 @@ class S {
     );
   }
 
+  /// `Notifications`
+  String get notifications {
+    return Intl.message(
+      'Notifications',
+      name: 'notifications',
+      desc: 'Menu entry that opens the changelog and news.',
+      args: [],
+    );
+  }
+
   /// `Now playing`
   String get nowPlaying {
     return Intl.message(
@@ -6378,6 +7353,16 @@ class S {
     );
   }
 
+  /// `Offline mode`
+  String get offlineMode {
+    return Intl.message(
+      'Offline mode',
+      name: 'offlineMode',
+      desc: 'Status label while manual offline mode is on.',
+      args: [],
+    );
+  }
+
   /// `Adds a button on the home page that stops all streaming, downloads and caching. Only downloaded songs play while it is on.`
   String get offlineModeToggleNote {
     return Intl.message(
@@ -6451,6 +7436,16 @@ class S {
     );
   }
 
+  /// `Oldest first`
+  String get oldestFirst {
+    return Intl.message(
+      'Oldest first',
+      name: 'oldestFirst',
+      desc: 'Sort direction label for date sorts.',
+      args: [],
+    );
+  }
+
   /// `On close`
   String get onClose {
     return Intl.message(
@@ -6480,6 +7475,26 @@ class S {
       name: 'onRepeat',
       desc:
           'Name of the automatic playlist of the songs the user played most in the last 30 days ("songs I have on repeat"), shown as a playlist title. Not the repeat playback mode. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `On your network`
+  String get onYourNetwork {
+    return Intl.message(
+      'On your network',
+      name: 'onYourNetwork',
+      desc: 'Header above companions found on the local network.',
+      args: [],
+    );
+  }
+
+  /// `Online`
+  String get online {
+    return Intl.message(
+      'Online',
+      name: 'online',
+      desc: 'Connection status label, opposite of Offline.',
       args: [],
     );
   }
@@ -6582,6 +7597,16 @@ class S {
     );
   }
 
+  /// `Open settings`
+  String get openSettings {
+    return Intl.message(
+      'Open settings',
+      name: 'openSettings',
+      desc: 'Button that opens the settings page.',
+      args: [],
+    );
+  }
+
   /// `Or use an account already on this TV:`
   String get orUseAccountOnThisTv {
     return Intl.message(
@@ -6600,6 +7625,16 @@ class S {
       name: 'original',
       desc:
           'Streaming/download quality option: original file quality, no conversion. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Original order`
+  String get originalOrder {
+    return Intl.message(
+      'Original order',
+      name: 'originalOrder',
+      desc: 'Sort option that keeps a playlist in its stored order.',
       args: [],
     );
   }
@@ -6703,6 +7738,16 @@ class S {
     );
   }
 
+  /// `Pause`
+  String get pause {
+    return Intl.message(
+      'Pause',
+      name: 'pause',
+      desc: 'Accessibility label of the pause button.',
+      args: [],
+    );
+  }
+
   /// `Per album`
   String get perAlbum {
     return Intl.message(
@@ -6778,6 +7823,16 @@ class S {
     );
   }
 
+  /// `Pin`
+  String get pin {
+    return Intl.message(
+      'Pin',
+      name: 'pin',
+      desc: 'Action that pins an item.',
+      args: [],
+    );
+  }
+
   /// `Pin to home`
   String get pinToHome {
     return Intl.message(
@@ -6794,6 +7849,16 @@ class S {
       'Pin to sidebar',
       name: 'pinToSidebar',
       desc: 'Desktop context menu item that pins the item to the sidebar.',
+      args: [],
+    );
+  }
+
+  /// `Pin to start`
+  String get pinToStart {
+    return Intl.message(
+      'Pin to start',
+      name: 'pinToStart',
+      desc: 'Button on an artist page that pins the artist to the home screen.',
       args: [],
     );
   }
@@ -7144,6 +8209,43 @@ class S {
     );
   }
 
+  /// `{count, plural, one{Played once this week} other{Played {count} times this week}}`
+  String playedTimesThisWeek(int count) {
+    return Intl.plural(
+      count,
+      one: 'Played once this week',
+      other: 'Played $count times this week',
+      name: 'playedTimesThisWeek',
+      desc:
+          'Line under a song title on the On Repeat tile: how many times the song was played in the last 7 days.',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, one{Played once in the last 30 days} other{Played {count} times in the last 30 days}}`
+  String playedTimesLast30Days(int count) {
+    return Intl.plural(
+      count,
+      one: 'Played once in the last 30 days',
+      other: 'Played $count times in the last 30 days',
+      name: 'playedTimesLast30Days',
+      desc:
+          'Line under a song title on the On Repeat tile: how many times the song was played in the last 30 days.',
+      args: [count],
+    );
+  }
+
+  /// `On repeat this week`
+  String get onRepeatThisWeek {
+    return Intl.message(
+      'On repeat this week',
+      name: 'onRepeatThisWeek',
+      desc:
+          'Line under a song count (e.g. "12 songs") on the On Repeat tile: songs played more than once in the last 7 days.',
+      args: [],
+    );
+  }
+
   /// `Playlists`
   String get playlists {
     return Intl.message(
@@ -7230,6 +8332,16 @@ class S {
       name: 'preview',
       desc:
           'Small badge on a track of a catalogue album that has a short audio preview, and the context menu item that plays it.',
+      args: [],
+    );
+  }
+
+  /// `Previous`
+  String get previous {
+    return Intl.message(
+      'Previous',
+      name: 'previous',
+      desc: 'Accessibility label of the previous song button.',
       args: [],
     );
   }
@@ -7370,6 +8482,26 @@ class S {
     );
   }
 
+  /// `Random order`
+  String get randomOrder {
+    return Intl.message(
+      'Random order',
+      name: 'randomOrder',
+      desc: 'Status line on a browse list sorted randomly.',
+      args: [],
+    );
+  }
+
+  /// `Rate`
+  String get rate {
+    return Intl.message(
+      'Rate',
+      name: 'rate',
+      desc: 'Label above the five stars in a song menu. Verb. Keep short.',
+      args: [],
+    );
+  }
+
   /// `Rating`
   String get rating {
     return Intl.message(
@@ -7473,6 +8605,16 @@ class S {
       name: 'rebuildMixesDebug',
       desc:
           'Developer-only tooltip on the home page (debug builds): regenerate the daily mixes.',
+      args: [],
+    );
+  }
+
+  /// `Recent`
+  String get recent {
+    return Intl.message(
+      'Recent',
+      name: 'recent',
+      desc: 'Heading above recent searches.',
       args: [],
     );
   }
@@ -7655,6 +8797,26 @@ class S {
       'Single',
       name: 'releaseTypeSingle',
       desc: 'Release type shown under a catalog album: a single.',
+      args: [],
+    );
+  }
+
+  /// `Release date`
+  String get releaseDate {
+    return Intl.message(
+      'Release date',
+      name: 'releaseDate',
+      desc: 'Sort option for albums: order by release date.',
+      args: [],
+    );
+  }
+
+  /// `Released`
+  String get released {
+    return Intl.message(
+      'Released',
+      name: 'released',
+      desc: 'Label of the release date in album details.',
       args: [],
     );
   }
@@ -7842,6 +9004,17 @@ class S {
     );
   }
 
+  /// `Remove {name}`
+  String removeNamed(String name) {
+    return Intl.message(
+      'Remove $name',
+      name: 'removeNamed',
+      desc:
+          'Accessibility label of the button that removes a tag. {name} is the tag text.',
+      args: [name],
+    );
+  }
+
   /// `Their servers are signed out on this device and their downloads are deleted.`
   String get removeProfileMessage {
     return Intl.message(
@@ -8015,12 +9188,32 @@ class S {
     );
   }
 
+  /// `Resync`
+  String get resync {
+    return Intl.message(
+      'Resync',
+      name: 'resync',
+      desc: 'Button that syncs everything again with Jellybox Link.',
+      args: [],
+    );
+  }
+
   /// `Retry`
   String get retry {
     return Intl.message(
       'Retry',
       name: 'retry',
       desc: '"Retry" button after a load failure. Verb. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Reverse order`
+  String get reverseOrder {
+    return Intl.message(
+      'Reverse order',
+      name: 'reverseOrder',
+      desc: 'Accessibility label of the button that flips the sort direction.',
       args: [],
     );
   }
@@ -8310,6 +9503,16 @@ class S {
     );
   }
 
+  /// `Rules`
+  String get rules {
+    return Intl.message(
+      'Rules',
+      name: 'rules',
+      desc: 'Heading above the rules in the smart playlist editor.',
+      args: [],
+    );
+  }
+
   /// `Save`
   String get save {
     return Intl.message(
@@ -8360,6 +9563,16 @@ class S {
       desc:
           'Snackbar after a smart playlist was saved as a normal playlist on the server. {name} is the smart playlist name.',
       args: [name],
+    );
+  }
+
+  /// `Saving…`
+  String get saving {
+    return Intl.message(
+      'Saving…',
+      name: 'saving',
+      desc: 'Button label while a save is running.',
+      args: [],
     );
   }
 
@@ -8417,12 +9630,32 @@ class S {
     );
   }
 
+  /// `Search failed`
+  String get searchFailed {
+    return Intl.message(
+      'Search failed',
+      name: 'searchFailed',
+      desc: 'Title shown when a search request failed.',
+      args: [],
+    );
+  }
+
   /// `Search failed. Try again.`
   String get searchFailedTryAgain {
     return Intl.message(
       'Search failed. Try again.',
       name: 'searchFailedTryAgain',
       desc: 'Error in search results when the search request failed.',
+      args: [],
+    );
+  }
+
+  /// `Artists, albums, songs`
+  String get searchHintArtistsAlbumsSongs {
+    return Intl.message(
+      'Artists, albums, songs',
+      name: 'searchHintArtistsAlbumsSongs',
+      desc: 'Hint in the search field.',
       args: [],
     );
   }
@@ -8435,6 +9668,27 @@ class S {
       desc:
           'Checkbox label in Settings > Interface: show holiday decorations (snow, Santa hat, snowman, greetings).',
       args: [],
+    );
+  }
+
+  /// `See all`
+  String get seeAll {
+    return Intl.message(
+      'See all',
+      name: 'seeAll',
+      desc: 'Link that opens the full list of a section.',
+      args: [],
+    );
+  }
+
+  /// `See all {count}`
+  String seeAllCount(int count) {
+    return Intl.message(
+      'See all $count',
+      name: 'seeAllCount',
+      desc:
+          'Link that opens the full list of a search section. {count} is the number of results.',
+      args: [count],
     );
   }
 
@@ -8564,6 +9818,17 @@ class S {
       desc:
           'Error when adding a server account that already exists in the app.',
       args: [],
+    );
+  }
+
+  /// `Server: {name}`
+  String serverNamed(String name) {
+    return Intl.message(
+      'Server: $name',
+      name: 'serverNamed',
+      desc:
+          'Entry in the library picker that switches to another server. {name} is the server name.',
+      args: [name],
     );
   }
 
@@ -8885,6 +10150,17 @@ class S {
     );
   }
 
+  /// `Share list`
+  String get shareList {
+    return Intl.message(
+      'Share list',
+      name: 'shareList',
+      desc:
+          'Link in the cast picker that shares the list of found devices with the developer.',
+      args: [],
+    );
+  }
+
   /// `Share what JellyBox found?`
   String get shareWhatJellyboxFound {
     return Intl.message(
@@ -8902,6 +10178,16 @@ class S {
       'Shared secret',
       name: 'sharedSecret',
       desc: 'Label and placeholder of the Last.fm API shared secret field.',
+      args: [],
+    );
+  }
+
+  /// `Show`
+  String get show {
+    return Intl.message(
+      'Show',
+      name: 'show',
+      desc: 'Generic action that reveals something. Keep short.',
       args: [],
     );
   }
@@ -9084,6 +10370,26 @@ class S {
     );
   }
 
+  /// `Show the code`
+  String get showTheCode {
+    return Intl.message(
+      'Show the code',
+      name: 'showTheCode',
+      desc: 'Link that shows the pairing code again.',
+      args: [],
+    );
+  }
+
+  /// `Shown`
+  String get shown {
+    return Intl.message(
+      'Shown',
+      name: 'shown',
+      desc: 'State label of an option that is visible, opposite of hidden.',
+      args: [],
+    );
+  }
+
   /// `Shuffle`
   String get shuffle {
     return Intl.message(
@@ -9221,6 +10527,16 @@ class S {
     );
   }
 
+  /// `Skin`
+  String get skin {
+    return Intl.message(
+      'Skin',
+      name: 'skin',
+      desc: 'Label of the setting that picks the app skin.',
+      args: [],
+    );
+  }
+
   /// `Skip`
   String get skip {
     return Intl.message(
@@ -9263,6 +10579,16 @@ class S {
     );
   }
 
+  /// `Sleep timer on`
+  String get sleepTimerOn {
+    return Intl.message(
+      'Sleep timer on',
+      name: 'sleepTimerOn',
+      desc: 'Accessibility label of the sleep timer button while a timer runs.',
+      args: [],
+    );
+  }
+
   /// `Stop in`
   String get sleepTimerStopIn {
     return Intl.message(
@@ -9291,6 +10617,16 @@ class S {
       'Slow',
       name: 'slow',
       desc: 'Animation speed option (Slow / Medium / Fast). Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Smaller lyrics`
+  String get smallerLyrics {
+    return Intl.message(
+      'Smaller lyrics',
+      name: 'smallerLyrics',
+      desc: 'Accessibility label of the lyrics text size toggle.',
       args: [],
     );
   }
@@ -9497,6 +10833,16 @@ class S {
       name: 'smartOrder',
       desc:
           'Section label in the smart playlist editor: sort order of the songs.',
+      args: [],
+    );
+  }
+
+  /// `Smart playlist`
+  String get smartPlaylist {
+    return Intl.message(
+      'Smart playlist',
+      name: 'smartPlaylist',
+      desc: 'Label of a playlist that is built from rules.',
       args: [],
     );
   }
@@ -9755,6 +11101,17 @@ class S {
     );
   }
 
+  /// `A to Z`
+  String get sortAToZ {
+    return Intl.message(
+      'A to Z',
+      name: 'sortAToZ',
+      desc:
+          'Sort direction label: names ascending. Shown lowercase in the Tiles skin.',
+      args: [],
+    );
+  }
+
   /// `Sort by`
   String get sortBy {
     return Intl.message(
@@ -9762,6 +11119,47 @@ class S {
       name: 'sortBy',
       desc: 'Title of the sort menu (CarPlay, TV browse page). Keep short.',
       args: [],
+    );
+  }
+
+  /// `First to last`
+  String get sortFirstToLast {
+    return Intl.message(
+      'First to last',
+      name: 'sortFirstToLast',
+      desc: 'Sort direction label: playlist order as stored.',
+      args: [],
+    );
+  }
+
+  /// `Last to first`
+  String get sortLastToFirst {
+    return Intl.message(
+      'Last to first',
+      name: 'sortLastToFirst',
+      desc: 'Sort direction label: playlist order reversed.',
+      args: [],
+    );
+  }
+
+  /// `Z to A`
+  String get sortZToA {
+    return Intl.message(
+      'Z to A',
+      name: 'sortZToA',
+      desc: 'Sort direction label: names descending.',
+      args: [],
+    );
+  }
+
+  /// `By {field} · {direction}`
+  String sortedByField(String field, String direction) {
+    return Intl.message(
+      'By $field · $direction',
+      name: 'sortedByField',
+      desc:
+          'Status line on a browse list. {field} is the sort field name, {direction} a direction label such as "A to Z".',
+      args: [field, direction],
     );
   }
 
@@ -9773,6 +11171,18 @@ class S {
       desc:
           'Search category label for songs that sound similar to the query (AudioMuse-AI sonic search). Keep short.',
       args: [],
+    );
+  }
+
+  /// `{count, plural, one{1 star} other{{count} stars}}`
+  String starsCount(int count) {
+    return Intl.plural(
+      count,
+      one: '1 star',
+      other: '$count stars',
+      name: 'starsCount',
+      desc: 'A star rating. {count} is the number of stars.',
+      args: [count],
     );
   }
 
@@ -9831,6 +11241,16 @@ class S {
     );
   }
 
+  /// `Starting…`
+  String get starting {
+    return Intl.message(
+      'Starting…',
+      name: 'starting',
+      desc: 'Button label while playback is starting.',
+      args: [],
+    );
+  }
+
   /// `Stop download`
   String get stopDownload {
     return Intl.message(
@@ -9838,6 +11258,17 @@ class S {
       name: 'stopDownload',
       desc:
           'Tooltip on the download button while a download is in progress: cancel it. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Stop playing`
+  String get stopPlaying {
+    return Intl.message(
+      'Stop playing',
+      name: 'stopPlaying',
+      desc:
+          'Title of the sleep timer choices; followed by options such as "in 15 minutes".',
       args: [],
     );
   }
@@ -9860,6 +11291,16 @@ class S {
       name: 'stopTimer',
       desc:
           'Button in the sleep timer form that cancels a running timer. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Storage`
+  String get storage {
+    return Intl.message(
+      'Storage',
+      name: 'storage',
+      desc: 'Heading above the storage figures on the downloads page.',
       args: [],
     );
   }
@@ -10037,6 +11478,16 @@ class S {
     );
   }
 
+  /// `Swipe or tap "all" to see the other results.`
+  String get swipeOrTapAllForOtherResults {
+    return Intl.message(
+      'Swipe or tap "all" to see the other results.',
+      name: 'swipeOrTapAllForOtherResults',
+      desc: 'Hint on a phone when the chosen search filter has no results.',
+      args: [],
+    );
+  }
+
   /// `Switch profile`
   String get switchProfile {
     return Intl.message(
@@ -10087,6 +11538,26 @@ class S {
       'Sync everything again',
       name: 'syncEverythingAgain',
       desc: 'Button that forces a full resync with Jellybox Link.',
+      args: [],
+    );
+  }
+
+  /// `Sync now`
+  String get syncNow {
+    return Intl.message(
+      'Sync now',
+      name: 'syncNow',
+      desc: 'Link that checks downloaded playlists for changes now.',
+      args: [],
+    );
+  }
+
+  /// `Synced`
+  String get synced {
+    return Intl.message(
+      'Synced',
+      name: 'synced',
+      desc: 'Marker on the lyrics view when the lyrics follow the music.',
       args: [],
     );
   }
@@ -10177,6 +11648,16 @@ class S {
     );
   }
 
+  /// `30 second preview`
+  String get thirtySecondPreview {
+    return Intl.message(
+      '30 second preview',
+      name: 'thirtySecondPreview',
+      desc: 'Status under a catalogue track that has a preview.',
+      args: [],
+    );
+  }
+
   /// `This action needs a connection`
   String get thisActionNeedsAConnection {
     return Intl.message(
@@ -10184,6 +11665,17 @@ class S {
       name: 'thisActionNeedsAConnection',
       desc:
           'Snackbar when the user tries something that needs the server while offline.',
+      args: [],
+    );
+  }
+
+  /// `this artist`
+  String get thisArtist {
+    return Intl.message(
+      'this artist',
+      name: 'thisArtist',
+      desc:
+          'Used inside the Lidarr monitoring notice when the artist name is unknown.',
       args: [],
     );
   }
@@ -10209,12 +11701,43 @@ class S {
     );
   }
 
+  /// `Time`
+  String get time {
+    return Intl.message(
+      'Time',
+      name: 'time',
+      desc:
+          'Tab in the sleep timer dialog: stop playback at a chosen clock time. Keep short.',
+      args: [],
+    );
+  }
+
   /// `Title`
   String get title {
     return Intl.message(
       'Title',
       name: 'title',
       desc: 'Sort option: sort songs by title (song name). Noun. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Top result`
+  String get topResult {
+    return Intl.message(
+      'Top result',
+      name: 'topResult',
+      desc: 'Heading above the best search match.',
+      args: [],
+    );
+  }
+
+  /// `Top tracks`
+  String get topTracks {
+    return Intl.message(
+      'Top tracks',
+      name: 'topTracks',
+      desc: 'Heading above an artist\'s most popular songs.',
       args: [],
     );
   }
@@ -10226,6 +11749,16 @@ class S {
       name: 'trackArtists',
       desc:
           'Option of artistOnAlbums: show the artists of the album\'s individual tracks instead of the album artist. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Track info`
+  String get trackInfo {
+    return Intl.message(
+      'Track info',
+      name: 'trackInfo',
+      desc: 'Menu entry that shows details of the current song.',
       args: [],
     );
   }
@@ -10272,6 +11805,16 @@ class S {
       name: 'tryAgain',
       desc:
           '"Try again" button after a failure (TV link dialog, Companion album import). Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Try fewer letters, or check the spelling.`
+  String get tryFewerLetters {
+    return Intl.message(
+      'Try fewer letters, or check the spelling.',
+      name: 'tryFewerLetters',
+      desc: 'Body shown when a search has no results.',
       args: [],
     );
   }
@@ -10438,6 +11981,16 @@ class S {
     );
   }
 
+  /// `Type to search your library.`
+  String get typeToSearchLibrary {
+    return Intl.message(
+      'Type to search your library.',
+      name: 'typeToSearchLibrary',
+      desc: 'Shown on the empty search page.',
+      args: [],
+    );
+  }
+
   /// `Unavailable track`
   String get unavailableTrack {
     return Intl.message(
@@ -10455,6 +12008,16 @@ class S {
       'Unknown album',
       name: 'unknownAlbum',
       desc: 'Fallback title for an imported album without a title tag.',
+      args: [],
+    );
+  }
+
+  /// `Unlike`
+  String get unlike {
+    return Intl.message(
+      'Unlike',
+      name: 'unlike',
+      desc: 'Accessibility label of the button that removes a like.',
       args: [],
     );
   }
@@ -10477,6 +12040,16 @@ class S {
       name: 'unpair',
       desc:
           'Button that removes the pairing with the companion plugin. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Unpin`
+  String get unpin {
+    return Intl.message(
+      'Unpin',
+      name: 'unpin',
+      desc: 'Action that removes a pinned item.',
       args: [],
     );
   }
@@ -10535,6 +12108,17 @@ class S {
     );
   }
 
+  /// `Up to`
+  String get upTo {
+    return Intl.message(
+      'Up to',
+      name: 'upTo',
+      desc:
+          'Prefix before a star rating limit in a smart playlist rule, as in "Up to 3 stars".',
+      args: [],
+    );
+  }
+
   /// `JellyBox {version} is available`
   String updateAvailable(String version) {
     return Intl.message(
@@ -10554,6 +12138,17 @@ class S {
       desc:
           'Smart playlist bar: when the songs were last recalculated, less than a minute ago.',
       args: [],
+    );
+  }
+
+  /// `Updated {when}`
+  String updatedWhen(String when) {
+    return Intl.message(
+      'Updated $when',
+      name: 'updatedWhen',
+      desc:
+          'When a smart playlist was last refreshed. {when} is a relative time such as "2 hours ago".',
+      args: [when],
     );
   }
 
@@ -10720,6 +12315,16 @@ class S {
     );
   }
 
+  /// `Volume`
+  String get volume {
+    return Intl.message(
+      'Volume',
+      name: 'volume',
+      desc: 'Accessibility label of the volume slider.',
+      args: [],
+    );
+  }
+
   /// `Volume normalization`
   String get volumeNormalization {
     return Intl.message(
@@ -10862,6 +12467,16 @@ class S {
     );
   }
 
+  /// `Working…`
+  String get working {
+    return Intl.message(
+      'Working…',
+      name: 'working',
+      desc: 'Button label while a request is running.',
+      args: [],
+    );
+  }
+
   /// `Year`
   String get year {
     return Intl.message(
@@ -10878,6 +12493,16 @@ class S {
       'Yes',
       name: 'yes',
       desc: '"Yes" button in confirmation dialogs. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `You're offline.`
+  String get youAreOffline {
+    return Intl.message(
+      'You\'re offline.',
+      name: 'youAreOffline',
+      desc: 'Shown in place of a list that needs a connection.',
       args: [],
     );
   }

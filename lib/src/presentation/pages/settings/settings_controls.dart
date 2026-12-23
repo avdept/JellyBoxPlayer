@@ -187,36 +187,6 @@ class SettingDropdown<T> extends StatelessWidget {
   }
 }
 
-class SettingsEnumDropdown<T extends Enum> extends ConsumerWidget {
-  const SettingsEnumDropdown({
-    required this.label,
-    required this.setting,
-    required this.value,
-    required this.options,
-    this.trailing,
-    this.width = 140,
-    super.key,
-  });
-
-  final String label;
-  final AppSetting setting;
-  final ProviderListenable<T> value;
-  final Map<T, String> options;
-  final Widget? trailing;
-  final double width;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => SettingDropdown<T>(
-    label: label,
-    value: ref.watch(value),
-    options: options,
-    trailing: trailing,
-    width: width,
-    onChanged: (selected) =>
-        ref.read(appSettingsProvider.notifier).setValue(setting, selected.name),
-  );
-}
-
 class ColorThemePicker extends ConsumerWidget {
   const ColorThemePicker({
     this.label,
@@ -229,7 +199,7 @@ class ColorThemePicker extends ConsumerWidget {
   final bool centered;
   final bool scrollable;
 
-  static const Map<ColorTheme, String> labels = {
+  static Map<ColorTheme, String> get labels => {
     ColorTheme.oxblood: 'Oxblood',
     ColorTheme.midnightBrass: 'Midnight Brass',
     ColorTheme.champagne: 'Champagne',
@@ -237,7 +207,7 @@ class ColorThemePicker extends ConsumerWidget {
     ColorTheme.copperNoir: 'Copper Noir',
     ColorTheme.plumVelvet: 'Plum Velvet',
     ColorTheme.inkAndIce: 'Ink & Ice',
-    ColorTheme.original: 'Original',
+    ColorTheme.original: S.current.original,
     ColorTheme.leica: 'Leica',
     ColorTheme.classicBlue: 'Classic Blue',
     ColorTheme.hermes: 'Hermès',
@@ -357,30 +327,30 @@ class _ColorThemeSwatch extends StatelessWidget {
   );
 }
 
-class SettingSlider extends ConsumerWidget {
-  const SettingSlider({
+class SettingRange extends StatelessWidget {
+  const SettingRange({
     required this.label,
-    required this.setting,
     required this.value,
     required this.min,
     required this.max,
+    required this.onChanged,
     this.step = 1,
     this.suffix = '',
     super.key,
   });
 
   final String label;
-  final AppSetting setting;
-  final ProviderListenable<double> value;
+  final double value;
   final double min;
   final double max;
   final double step;
   final String suffix;
+  final ValueChanged<double> onChanged;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final current = ref.watch(value);
+    final current = value;
     return Padding(
       padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
       child: Row(
@@ -413,9 +383,7 @@ class SettingSlider extends ConsumerWidget {
                 min: min,
                 max: max,
                 divisions: ((max - min) / step).round(),
-                onChanged: (selected) => ref
-                    .read(appSettingsProvider.notifier)
-                    .setNumber(setting, selected),
+                onChanged: onChanged,
               ),
             ),
           ),

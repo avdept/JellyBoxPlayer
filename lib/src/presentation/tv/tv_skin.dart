@@ -16,6 +16,9 @@ class TvSkin extends Skin {
   String get id => 'tv';
 
   @override
+  String get label => 'TV';
+
+  @override
   ThemeData theme(WidgetRef ref) => _pages.theme(ref);
 
   @override

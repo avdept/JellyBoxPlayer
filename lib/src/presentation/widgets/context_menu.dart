@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/library_actions_provider.dart';
 import 'package:jplayer/src/presentation/shell/item_actions.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -15,6 +16,7 @@ import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
+import 'package:jplayer/src/presentation/widgets/rating_stars.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_actions.dart'
     as smart_actions;
 
@@ -168,8 +170,9 @@ class _RenderReportWidth extends RenderProxyBox {
 }
 
 class _MenuColumn extends StatelessWidget {
-  const _MenuColumn({required this.actions, required this.root});
+  const _MenuColumn({required this.actions, required this.root, this.header});
 
+  final Widget? header;
   final List<ContextMenuAction> actions;
   final MenuController root;
 
@@ -185,7 +188,10 @@ class _MenuColumn extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [for (final action in actions) action.toMenuItem(root)],
+      children: [
+        ?header,
+        for (final action in actions) action.toMenuItem(root),
+      ],
     ),
   );
 }
@@ -283,6 +289,7 @@ void showContextMenu(
   BuildContext context, {
   required Offset position,
   required List<ContextMenuAction> actions,
+  Widget? header,
   VoidCallback? onClosed,
 }) {
   if (actions.isEmpty) return;
@@ -293,6 +300,7 @@ void showContextMenu(
     builder: (_) => Positioned.fill(
       child: _AnimatedMenu(
         actions: actions,
+        header: header,
         openAt: overlayBox.globalToLocal(position),
         onClosed: () {
           entry.remove();
@@ -309,10 +317,12 @@ class _AnimatedMenu extends StatefulWidget {
   const _AnimatedMenu({
     required this.actions,
     required this.builder,
+    this.header,
     this.openAt,
     this.onClosed,
   });
 
+  final Widget? header;
   final List<ContextMenuAction> actions;
   final RawMenuAnchorChildBuilder builder;
   final Offset? openAt;
@@ -393,6 +403,7 @@ class _AnimatedMenuState extends State<_AnimatedMenu>
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: _MenuColumn(
+                          header: widget.header,
                           actions: widget.actions,
                           root: _controller,
                         ),
@@ -443,15 +454,76 @@ class _MenuLayout extends SingleChildLayoutDelegate {
 Future<void> showLongPressContextMenuSheet(
   BuildContext context, {
   required List<ContextMenuAction> actions,
+  Widget? header,
 }) {
   if (actions.isEmpty) return Future.value();
   HapticFeedback.mediumImpact().ignore();
-  return showContextMenuSheet(context, actions: actions);
+  return showContextMenuSheet(context, actions: actions, header: header);
+}
+
+class ContextMenuRating extends ConsumerWidget {
+  const ContextMenuRating({
+    required this.item,
+    this.onChanged,
+    this.dense = false,
+    super.key,
+  });
+
+  final LibraryItem item;
+  final RatingChanged? onChanged;
+  final bool dense;
+
+  static Widget? of(
+    WidgetRef ref,
+    LibraryItem item, {
+    RatingChanged? onChanged,
+    bool dense = false,
+  }) => canRateFromMenu(ref, item)
+      ? ContextMenuRating(item: item, onChanged: onChanged, dense: dense)
+      : null;
+
+  Future<void> _rate(BuildContext context, WidgetRef ref, int rating) async {
+    final notify = _snackBars(context);
+    try {
+      await rateItem(ref, item, rating);
+    } on Object {
+      notify(S.current.notAvailableOffline);
+      rethrow;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+    padding: dense
+        ? const EdgeInsets.fromLTRB(12, 4, 12, 8)
+        : const EdgeInsets.fromLTRB(16, 16, 16, 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          S.of(context).rate,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: Theme.of(
+              context,
+            ).colorScheme.onPrimary.withValues(alpha: 0.6),
+          ),
+        ),
+        SizedBox(height: dense ? 4 : 8),
+        RatingStars(
+          rating: shownRating(ref, item),
+          size: dense ? 22 : 30,
+          spacing: dense ? 4 : 8,
+          onChanged: onChanged ?? (rating) => _rate(context, ref, rating),
+        ),
+      ],
+    ),
+  );
 }
 
 Future<void> showContextMenuSheet(
   BuildContext context, {
   required List<ContextMenuAction> actions,
+  Widget? header,
 }) async {
   if (actions.isEmpty) return;
   await showModalBottomSheet<void>(
@@ -473,7 +545,9 @@ Future<void> showContextMenuSheet(
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              ?header,
               for (final action in actions)
                 action.toListTile(
                   context,

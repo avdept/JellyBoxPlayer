@@ -12,7 +12,7 @@ if [[ -f "$root/pubspec_overrides.yaml" ]]; then
   status=1
 fi
 
-for package in optional_features; do
+for package in optional_features private_skins; do
   if ! grep -q "path: \"packages/$package\"" "$root/pubspec.lock"; then
     echo "pubspec.lock does not resolve $package to the in-repo stub:" >&2
     grep -A6 "^  $package:" "$root/pubspec.lock" >&2 || true

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
+import 'package:jplayer/src/presentation/shell/smart_rule_editing.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/smart_rule_labels.dart';
 import 'package:jplayer/src/presentation/widgets/app_chip.dart';
@@ -12,8 +13,6 @@ import 'package:jplayer/src/presentation/widgets/app_text_input.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_ref_picker.dart';
-
-typedef RefSearchFor = RefSearch Function(SmartField field);
 
 class SmartRuleRow extends ConsumerWidget {
   const SmartRuleRow({
@@ -58,26 +57,21 @@ class SmartRuleRow extends ConsumerWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 SmartSelect<SmartField>(
-                  value: _shownField,
-                  values: _withCurrent(_fieldChoices, _shownField),
+                  value: shownRuleField(rule),
+                  values: ruleFieldChoices(fields, rule),
                   label: (field) => smartFieldLabel(field, linked: linked),
                   onChanged: (field) => onChanged(SmartRule.initial(field)),
                 ),
-                if (_ratingTargets case final targets?)
+                if (ruleRatingTargets(fields, rule) case final targets?)
                   SmartSelect<SmartField>(
                     value: rule.field,
                     values: targets,
                     label: ratingOfLabel,
-                    onChanged: _rateOf,
+                    onChanged: (field) => onChanged(ruleRatedOf(rule, field)),
                   ),
                 SmartSelect<RuleOperator>(
                   value: rule.operator,
-                  values: [
-                    for (final op in RuleOperator.values)
-                      if (op == rule.operator ||
-                          operatorsFor(rule.field).contains(op))
-                        op,
-                  ],
+                  values: ruleOperatorChoices(rule),
                   label: (op) => smartOperatorLabel(rule.field, op),
                   onChanged: (op) => onChanged(rule.withOperator(op)),
                 ),
@@ -94,133 +88,78 @@ class SmartRuleRow extends ConsumerWidget {
     );
   }
 
-  bool get _isRating => ratingFields.contains(rule.field);
-
-  SmartField get _shownField => _isRating ? SmartField.rating : rule.field;
-
-  List<SmartField> get _fieldChoices => [
-    for (final field in fields)
-      if (field == SmartField.rating || !ratingFields.contains(field)) field,
-  ];
-
-  List<SmartField>? get _ratingTargets {
-    if (!_isRating) return null;
-    final targets = _withCurrent(
-      [
-        for (final field in ratingFields)
-          if (fields.contains(field)) field,
-      ],
-      rule.field,
-    );
-    return targets.length > 1 ? targets : null;
-  }
-
-  List<SmartField> _withCurrent(List<SmartField> values, SmartField current) =>
-      values.contains(current) ? values : [...values, current];
-
-  void _rateOf(SmartField field) => onChanged(
-    SmartRule(
-      field: field,
-      operator: rule.operator,
-      number: rule.number,
-      upper: rule.upper,
-    ),
-  );
-
   String _key(String part) => '$keyPrefix-${rule.field.name}-$part';
 
-  List<Widget> _value(BuildContext context) {
-    switch (rule.operator) {
-      case RuleOperator.isAnyOf || RuleOperator.isNoneOf:
-        return [
-          _RefChips(
-            refs: rule.refs,
-            onChanged: (refs) => onChanged(rule.copyWith(refs: refs)),
-            onAdd: () async {
-              final picked = await showSmartRefPicker(
-                context,
-                title: smartFieldLabel(rule.field),
-                search: searchFor(rule.field),
-                selected: rule.refs,
-              );
-              if (picked != null) onChanged(rule.copyWith(refs: picked));
-            },
-          ),
-        ];
-      case RuleOperator.equals when rule.field == SmartField.title:
-      case RuleOperator.contains || RuleOperator.notContains:
-        return [
-          SmartTextField(
-            key: ValueKey(_key('text')),
-            initial: rule.text ?? '',
-            onChanged: (text) => onChanged(rule.copyWith(text: () => text)),
-          ),
-        ];
-      case RuleOperator.equals ||
-          RuleOperator.greaterThan ||
-          RuleOperator.lessThan:
-        return [
-          ..._number(rule.number, 'n', (v) => rule.copyWith(number: () => v)),
-          ..._recentWindow(),
-        ];
-      case RuleOperator.between:
-        return [
-          ..._number(rule.number, 'n', (v) => rule.copyWith(number: () => v)),
-          Text(S.current.smartBetweenAnd),
-          ..._number(rule.upper, 'u', (v) => rule.copyWith(upper: () => v)),
-          ..._recentWindow(),
-        ];
-      case RuleOperator.inLast || RuleOperator.notInLast:
-        return _period();
-      case RuleOperator.isEmpty ||
-          RuleOperator.isNotEmpty ||
-          RuleOperator.isTrue ||
-          RuleOperator.isFalse:
-        return const [];
-    }
-  }
+  List<Widget> _value(BuildContext context) => switch (ruleValueKind(rule)) {
+    RuleValueKind.refs => [
+      _RefChips(
+        refs: rule.refs,
+        onChanged: (refs) => onChanged(rule.copyWith(refs: refs)),
+        onAdd: () async {
+          final picked = await showSmartRefPicker(
+            context,
+            title: smartFieldLabel(rule.field),
+            search: searchFor(rule.field),
+            selected: rule.refs,
+          );
+          if (picked != null) onChanged(rule.copyWith(refs: picked));
+        },
+      ),
+    ],
+    RuleValueKind.text => [
+      SmartTextField(
+        key: ValueKey(_key('text')),
+        initial: rule.text ?? '',
+        onChanged: (text) => onChanged(rule.copyWith(text: () => text)),
+      ),
+    ],
+    RuleValueKind.number => [
+      ..._number(rule.number, 'n', (v) => rule.copyWith(number: () => v)),
+      ..._recentWindow(),
+    ],
+    RuleValueKind.range => [
+      ..._number(rule.number, 'n', (v) => rule.copyWith(number: () => v)),
+      Text(S.current.smartBetweenAnd),
+      ..._number(rule.upper, 'u', (v) => rule.copyWith(upper: () => v)),
+      ..._recentWindow(),
+    ],
+    RuleValueKind.period => _period(),
+    RuleValueKind.none => const [],
+  };
 
   List<Widget> _number(
     num? value,
     String part,
     SmartRule Function(num? value) update,
   ) {
-    if (_isRating) {
+    if (isRatingRule(rule)) {
       return [
         SmartSelect<int>(
-          value: (value ?? 3).toInt().clamp(1, 5),
+          value: ruleStars(value),
           values: const [1, 2, 3, 4, 5],
           label: (stars) => '$stars ★',
           onChanged: (stars) => onChanged(update(stars)),
         ),
       ];
     }
-    final minutes = rule.field == SmartField.duration;
     return [
       SmartTextField(
         key: ValueKey(_key(part)),
-        initial: value == null
-            ? ''
-            : _formatNumber(minutes ? value / 60 : value),
+        initial: ruleNumberText(rule, value),
         numeric: true,
-        onChanged: (text) {
-          final parsed = num.tryParse(text);
-          onChanged(
-            update(parsed == null ? null : (minutes ? parsed * 60 : parsed)),
-          );
-        },
+        onChanged: (text) => onChanged(update(parseRuleNumber(rule, text))),
       ),
-      if (minutes) Text(S.current.smartMinutesUnit),
+      if (ruleNumberInMinutes(rule)) Text(S.current.smartMinutesUnit),
     ];
   }
 
   List<Widget> _recentWindow() {
-    if (rule.field != SmartField.recentPlays) return const [];
+    if (!ruleCountsRecentPlays(rule)) return const [];
     return [Text(S.current.smartTimesInTheLast), ..._period()];
   }
 
   List<Widget> _period() {
-    final period = rule.period ?? RulePeriod.month;
+    final period = rulePeriodOf(rule);
     return [
       SmartTextField(
         key: ValueKey(_key('period')),
@@ -519,9 +458,6 @@ class _SmartTextFieldState extends State<SmartTextField> {
           ),
         );
 }
-
-String _formatNumber(num value) =>
-    value == value.roundToDouble() ? '${value.round()}' : '$value';
 
 class SmartSelect<T> extends StatelessWidget {
   const SmartSelect({

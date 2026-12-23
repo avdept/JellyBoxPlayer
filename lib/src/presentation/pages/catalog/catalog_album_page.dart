@@ -8,6 +8,7 @@ import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/providers/catalog_preview_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
+import 'package:jplayer/src/presentation/shell/catalog_pages.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
@@ -128,7 +129,7 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
     }
 
     final preview = ref.watch(catalogPreviewProvider);
-    final sections = _discSections(tracks);
+    final sections = catalogDiscSections(tracks);
     return [
       for (final section in sections) ...[
         if (sections.length > 1)
@@ -167,19 +168,6 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
           },
         ),
       ],
-    ];
-  }
-
-  static List<({int? disc, List<CatalogTrack> tracks})> _discSections(
-    List<CatalogTrack> tracks,
-  ) {
-    final byDisc = <int?, List<CatalogTrack>>{};
-    for (final track in tracks) {
-      byDisc.putIfAbsent(track.discNumber, () => []).add(track);
-    }
-    return [
-      for (final entry in byDisc.entries)
-        (disc: entry.key, tracks: entry.value),
     ];
   }
 }
@@ -329,10 +317,7 @@ class _AlbumDetails extends StatelessWidget {
           : Text('$year', style: const TextStyle(fontSize: 14, height: 1.2));
     }
     return AlbumDetailsRow(
-      duration: tracks.fold(
-        Duration.zero,
-        (sum, track) => sum + track.duration,
-      ),
+      duration: catalogTracksLength(tracks),
       songCount: tracks.length,
       year: year,
     );

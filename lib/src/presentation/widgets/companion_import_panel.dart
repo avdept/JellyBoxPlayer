@@ -1,93 +1,32 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
-import 'package:jplayer/src/config/constants.dart';
-import 'package:jplayer/src/core/companion/companion_client.dart';
-import 'package:jplayer/src/core/companion/companion_files.dart';
 import 'package:jplayer/src/core/companion/companion_models.dart';
 import 'package:jplayer/src/domain/providers/companion_import_provider.dart';
 import 'package:jplayer/src/domain/providers/companion_provider.dart';
+import 'package:jplayer/src/presentation/shell/companion_import.dart';
 import 'package:jplayer/src/presentation/widgets/companion_settings.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
-import 'package:path/path.dart' as p;
 
-bool get companionUsesDrop =>
-    Platform.isLinux || Platform.isMacOS || Platform.isWindows;
+const classicCompanionUi = CompanionUi(
+  showImport: showCompanionImport,
+  askToSetUp: showCompanionNotSetUp,
+  dropOverlay: CompanionDropOverlay(),
+);
 
-bool get companionCanPickOnDesktop =>
-    Platform.isLinux ||
-    Platform.isWindows ||
-    (Platform.isMacOS && kDirectDownloadBuild);
-
-final companionPanelOpenProvider = StateProvider<bool>((ref) => false);
-
-final companionDraggingProvider = StateProvider<bool>((ref) => false);
-
-Future<void> showCompanionImport(BuildContext context) async {
-  final container = ProviderScope.containerOf(context, listen: false);
-  final open = container.read(companionPanelOpenProvider.notifier);
-  if (open.state) return;
-  container.read(companionImportProvider.notifier).clearFinished();
-  open.state = true;
-  try {
-    await showFormModal<void>(
-      context,
-      width: 520,
-      builder: (context) => const CompanionImportPanel(),
-    );
-  } finally {
-    open.state = false;
-  }
-}
-
-Future<bool> queuePathsForCompanion(WidgetRef ref, List<String> paths) async {
-  final items = await collectPaths(paths);
-  if (items.isEmpty) return false;
-  final title = paths.length == 1
-      ? p.basename(paths.single)
-      : S.current.itemsCount(paths.length);
-  unawaited(
-    ref.read(companionImportProvider.notifier).send(items, title: title),
-  );
-  return true;
-}
-
-Future<void> sendPathsToCompanion(
-  BuildContext context,
-  WidgetRef ref,
-  List<String> paths,
-) async {
-  if (!await queuePathsForCompanion(ref, paths)) return;
-  if (context.mounted) await showCompanionImport(context);
-}
+Future<void> showCompanionImport(BuildContext context) => openCompanionImport(
+  context,
+  () => showFormModal<void>(
+    context,
+    width: 520,
+    builder: (context) => const CompanionImportPanel(),
+  ),
+);
 
 Future<void> pickAndSendToCompanion(BuildContext context, WidgetRef ref) async {
-  final picked = await FilePicker.pickFiles();
-  if (picked.isEmpty) return;
-  final items = <UploadItem>[];
-  for (final f in picked) {
-    final length = f.lengthSync() ?? await f.length();
-    if (length == null || isJunkPath(f.name)) continue;
-    final file = f.xFile;
-    items.add(
-      UploadItem(
-        relativePath: f.name,
-        length: length,
-        read: file.openRead,
-      ),
-    );
-  }
-  if (items.isEmpty) return;
-  final title = items.length == 1
-      ? items.single.relativePath
-      : S.current.filesCount(items.length);
-  unawaited(
-    ref.read(companionImportProvider.notifier).send(items, title: title),
-  );
+  if (!await queuePickedFilesForCompanion(ref)) return;
   if (context.mounted) await showCompanionImport(context);
 }
 
@@ -95,9 +34,8 @@ Future<void> pickFolderAndSendToCompanion(
   BuildContext context,
   WidgetRef ref,
 ) async {
-  final dir = await FilePicker.pickDirectory();
-  if (dir == null || dir.scheme != 'file' || !context.mounted) return;
-  await sendPathsToCompanion(context, ref, [dir.toFilePath()]);
+  if (!await queuePickedFolderForCompanion(ref)) return;
+  if (context.mounted) await showCompanionImport(context);
 }
 
 class CompanionImportPanel extends ConsumerWidget {
@@ -267,10 +205,7 @@ class _BatchView extends ConsumerWidget {
     final error = TextStyle(fontSize: 13, color: theme.colorScheme.error);
 
     final uploading = batch.status == UploadBatchStatus.uploading;
-    final canDismiss =
-        !uploading &&
-        batch.status != UploadBatchStatus.starting &&
-        (job == null || job.finished || job.albums.every((a) => !a.busy));
+    final canDismiss = companionBatchCanDismiss(batch, job);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -310,9 +245,9 @@ class _BatchView extends ConsumerWidget {
               children: [
                 LinearProgressIndicator(value: batch.progress),
                 Text(
-                  S.of(context).uploadingProgress(
-                    _size(batch.sentBytes),
-                    _size(batch.totalBytes),
+                  S.current.uploadingProgress(
+                    companionSizeLabel(batch.sentBytes),
+                    companionSizeLabel(batch.totalBytes),
                   ),
                   style: TextStyle(fontSize: 13, color: muted),
                 ),
@@ -381,7 +316,7 @@ class _JobView extends StatelessWidget {
         for (final album in job.albums) _AlbumCard(jobId: job.id, album: album),
         if (job.ignored.isNotEmpty)
           Text(
-            S.of(context).filesNotUsed(job.ignored.length),
+            companionIgnoredLabel(job.ignored.length),
             style: muted,
           ),
       ],
@@ -410,11 +345,7 @@ class _AlbumCard extends ConsumerWidget {
     final notifier = ref.read(companionImportProvider.notifier);
     final client = ref.read(companionProvider.notifier).client();
 
-    final details = [
-      if (album.artist.isNotEmpty) album.artist,
-      if (album.year.isNotEmpty) album.year,
-      if (album.trackCount > 0) S.of(context).tracksCount(album.trackCount),
-    ].join(' · ');
+    final details = companionAlbumDetails(album);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -465,7 +396,7 @@ class _AlbumCard extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      Text(_matchLabel(album.match), style: muted),
+                      Text(companionMatchLabel(album.match), style: muted),
                     ],
                   ),
                 ),
@@ -475,7 +406,7 @@ class _AlbumCard extends ConsumerWidget {
               LinearProgressIndicator(
                 value: album.progress > 0 ? album.progress : null,
               ),
-              Text(_stateLabel(album.state), style: muted),
+              Text(companionAlbumStateLabel(album.state), style: muted),
             ] else if (album.state == CompanionAlbumState.done)
               Row(
                 spacing: 6,
@@ -567,23 +498,41 @@ class _CoverPlaceholder extends StatelessWidget {
   );
 }
 
-String _matchLabel(CompanionMatch match) => switch (match) {
-  CompanionMatch.exact => S.current.foundOnMusicBrainz,
-  CompanionMatch.check => S.current.possibleMusicBrainzMatch,
-  CompanionMatch.pending => S.current.lookingItUpOnMusicBrainz,
-  CompanionMatch.none ||
-  CompanionMatch.error => S.current.notFoundOnMusicBrainz,
-};
+class CompanionDropOverlay extends StatelessWidget {
+  const CompanionDropOverlay({super.key});
 
-String _stateLabel(String state) => switch (state) {
-  CompanionAlbumState.queued => S.current.waiting,
-  CompanionAlbumState.processing => S.current.converting,
-  CompanionAlbumState.placing => S.current.copyingIntoLibrary,
-  _ => '',
-};
-
-String _size(int bytes) => switch (bytes) {
-  < 1024 * 1024 => '${(bytes / 1024).toStringAsFixed(0)} KB',
-  < 1024 * 1024 * 1024 => '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB',
-  _ => '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB',
-};
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ColoredBox(
+      color: Colors.black.withValues(alpha: 0.55),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: theme.colorScheme.primary, width: 2),
+            color: theme.colorScheme.surface.withValues(alpha: 0.9),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 12,
+            children: [
+              Icon(
+                Icons.library_add_outlined,
+                size: 48,
+                color: theme.colorScheme.primary,
+              ),
+              Text(
+                S.current.dropToAddToLibrary,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.onPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

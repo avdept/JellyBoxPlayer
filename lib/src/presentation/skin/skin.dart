@@ -5,14 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart' show LibraryItem;
+import 'package:jplayer/src/presentation/shell/companion_import.dart';
 import 'package:jplayer/src/presentation/skin/destination.dart';
 
 export 'package:jplayer/src/presentation/skin/destination.dart';
+
+const defaultSkinId = 'classic';
 
 abstract class Skin {
   const Skin();
 
   String get id;
+
+  String get label;
 
   ThemeData theme(WidgetRef ref);
 
@@ -23,6 +28,8 @@ abstract class Skin {
   Widget wrapApp(Widget child) => child;
 
   Widget? get volumeHud => null;
+
+  CompanionUi? get companionUi => null;
 }
 
 typedef SkinRedirect =
@@ -94,6 +101,8 @@ abstract class SkinNavigator {
 final activeSkinProvider = Provider<Skin>(
   (ref) => throw StateError('activeSkinProvider must be overridden'),
 );
+
+final skinChoicesProvider = Provider<Map<String, String>>((ref) => const {});
 
 extension SkinNavigation on BuildContext {
   SkinNavigator get skinNavigator => ProviderScope.containerOf(

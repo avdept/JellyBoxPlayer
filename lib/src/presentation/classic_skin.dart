@@ -5,8 +5,10 @@ import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/presentation/screen_factory.dart';
+import 'package:jplayer/src/presentation/shell/companion_import.dart';
 import 'package:jplayer/src/presentation/skin/shell_routes.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
+import 'package:jplayer/src/presentation/widgets/companion_import_panel.dart';
 import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
 import 'package:jplayer/src/presentation/widgets/volume_hud.dart';
 
@@ -16,7 +18,10 @@ class ClassicSkin extends Skin {
   static const _screens = ScreenFactory();
 
   @override
-  String get id => 'classic';
+  String get id => defaultSkinId;
+
+  @override
+  String get label => 'Classic';
 
   @override
   ThemeData theme(WidgetRef ref) => _screens.theme(ref);
@@ -27,6 +32,9 @@ class ClassicSkin extends Skin {
 
   @override
   Widget get volumeHud => const VolumeHud();
+
+  @override
+  CompanionUi get companionUi => classicCompanionUi;
 
   @override
   SkinNavigator get navigator => const ClassicNavigator();

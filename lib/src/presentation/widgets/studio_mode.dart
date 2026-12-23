@@ -16,6 +16,7 @@ import 'package:jplayer/src/core/shaders/shaders.dart';
 import 'package:jplayer/src/core/window/window_fit.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/shader_config_provider.dart';
+import 'package:jplayer/src/presentation/kit/mosaic_background.dart';
 import 'package:jplayer/src/presentation/kit/window_chrome.dart';
 import 'package:jplayer/src/presentation/themes/color_scheme_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -306,6 +307,9 @@ class _StudioModeViewState extends ConsumerState<_StudioModeView> {
                       StudioBackground.fluid => FluidBackground(
                         animate: ref.watch(animationSpeedProvider).isAnimated,
                         pointer: _pointer,
+                      ),
+                      StudioBackground.mosaic => MosaicBackground(
+                        animate: ref.watch(animationSpeedProvider).isAnimated,
                       ),
                       StudioBackground.aurora => AnimatedSwitcher(
                         duration: const Duration(milliseconds: 800),

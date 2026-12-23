@@ -19,9 +19,11 @@ class SyncedLyrics extends ConsumerWidget {
     this.style = const TextStyle(fontWeight: FontWeight.w500),
     this.activeWeight = FontWeight.w700,
     this.loading = const SizedBox.shrink(),
+    this.blur,
     super.key,
   });
 
+  final LyricsBlur? blur;
   final EdgeInsets padding;
   final Color color;
   final TextStyle style;
@@ -50,6 +52,7 @@ class SyncedLyrics extends ConsumerWidget {
       style: style,
       activeWeight: activeWeight,
       loading: loading,
+      blur: blur,
     );
   }
 }
@@ -63,9 +66,11 @@ class _LyricsBody extends ConsumerStatefulWidget {
     required this.style,
     required this.activeWeight,
     required this.loading,
+    required this.blur,
     super.key,
   });
 
+  final LyricsBlur? blur;
   final String songId;
   final DeviceType device;
   final EdgeInsets padding;
@@ -237,7 +242,7 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
 
         final isSynced = lyrics!.isSynced;
         final textAlign = _textAlign;
-        final blur = ref.watch(lyricsBlurProvider);
+        final blur = widget.blur ?? ref.watch<LyricsBlur>(lyricsBlurProvider);
         final scale = ref.watch(lyricsTextSizeProvider) / 100;
 
         return ScrollConfiguration(

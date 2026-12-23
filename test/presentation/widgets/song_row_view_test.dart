@@ -1,4 +1,5 @@
 import 'package:faker_dart/faker_dart.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/main.dart';
@@ -93,6 +94,113 @@ void main() {
         }
         expect(find.byKey(keys.downloadedIcon), findsNothing);
         expect(find.byKey(keys.downloadProgressIndicator), findsNothing);
+      },
+    );
+
+    testWidgets(
+      '- on a phone, the long-press menu rates the song',
+      (widgetTester) async {
+        widgetTester.view
+          ..physicalSize = const Size(400, 900)
+          ..devicePixelRatio = 1;
+        addTearDown(widgetTester.view.reset);
+        final rated = <int>[];
+        await widgetTester.pumpWidget(
+          createTestApp(
+            providerContainer: createProviderContainer(
+              overrides: [
+                songDownloadTaskProvider.overrideWith((_, _) => null),
+                isSongDownloadedProvider.overrideWith((_, _) async => false),
+                ratingsEnabledProvider.overrideWithValue(true),
+              ],
+            ),
+            home: Center(
+              child: SongRowView(
+                song: mockSong.copyWith(name: 'Song'),
+                position: 1,
+                testKeys: keys,
+                onRatingChanged: (_, rating) => rated.add(rating),
+                optionsBuilder: (context) => [
+                  ContextMenuAction(
+                    entry: ContextMenuEntry.play,
+                    icon: const Icon(Icons.play_arrow),
+                    label: const Text('Play'),
+                    run: () async {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await widgetTester.pump(Duration.zero);
+        await widgetTester.longPress(find.text('Song'));
+        await widgetTester.pumpAndSettle();
+        expect(find.text('Rate'), findsOneWidget);
+
+        final stars = widgetTester.getRect(find.byType(RatingStars).last);
+        await widgetTester.tapAt(
+          stars.centerLeft + Offset(stars.width * 0.7, 0),
+        );
+        await widgetTester.pump();
+        expect(rated, [4]);
+        expect(find.text('Play'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '- on desktop, the right-click menu rates the song',
+      (widgetTester) async {
+        widgetTester.view
+          ..physicalSize = const Size(1400, 900)
+          ..devicePixelRatio = 1;
+        addTearDown(widgetTester.view.reset);
+        final rated = <int>[];
+        await widgetTester.pumpWidget(
+          createTestApp(
+            providerContainer: createProviderContainer(
+              overrides: [
+                songDownloadTaskProvider.overrideWith((_, _) => null),
+                isSongDownloadedProvider.overrideWith((_, _) async => false),
+                ratingsEnabledProvider.overrideWithValue(true),
+              ],
+            ),
+            home: Center(
+              child: SongRowView(
+                song: mockSong.copyWith(name: 'Song'),
+                position: 1,
+                testKeys: keys,
+                onRatingChanged: (_, rating) => rated.add(rating),
+                optionsBuilder: (context) => [
+                  ContextMenuAction(
+                    entry: ContextMenuEntry.play,
+                    icon: const Icon(Icons.play_arrow),
+                    label: const Text('Play'),
+                    run: () async {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await widgetTester.pump(Duration.zero);
+        await widgetTester.tap(
+          find.text('Song'),
+          buttons: kSecondaryMouseButton,
+        );
+        await widgetTester.pumpAndSettle();
+        expect(find.text('Rate'), findsOneWidget);
+
+        final stars = widgetTester.getRect(
+          find.descendant(
+            of: find.byType(ContextMenuRating),
+            matching: find.byType(RatingStars),
+          ),
+        );
+        await widgetTester.tapAt(
+          stars.centerLeft + Offset(stars.width * 0.5, 0),
+        );
+        await widgetTester.pump();
+        expect(rated, [3]);
       },
     );
 

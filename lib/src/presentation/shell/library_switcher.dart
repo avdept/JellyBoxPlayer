@@ -28,17 +28,23 @@ typedef LibrarySwitcher = ({
   List<LibraryGroup> groups,
 });
 
-LibrarySwitcher librarySwitcher(WidgetRef ref) {
-  final current = ref.watch(currentLibraryProvider).valueOrNull;
+typedef _Reader = T Function<T>(ProviderListenable<T> provider);
+
+LibrarySwitcher librarySwitcher(WidgetRef ref) => _librarySwitcher(ref.watch);
+
+LibrarySwitcher librarySwitcherNow(WidgetRef ref) => _librarySwitcher(ref.read);
+
+LibrarySwitcher _librarySwitcher(_Reader watch) {
+  final current = watch(currentLibraryProvider).valueOrNull;
   final libraries =
-      ref.watch(librariesProvider).valueOrNull ?? const <LibraryItem>[];
-  final multiUser = ref.watch(settingProvider(AppSetting.multiUser));
+      watch(librariesProvider).valueOrNull ?? const <LibraryItem>[];
+  final multiUser = watch(settingProvider(AppSetting.multiUser));
   final accounts = multiUser
-      ? ref.watch(activeProfileAccountsProvider)
-      : ref.watch(accountsProvider);
+      ? watch(activeProfileAccountsProvider)
+      : watch(accountsProvider);
   final active = (
-    serverId: ref.watch(currentServerIdProvider) ?? '',
-    userId: ref.watch(currentAccountUserIdProvider) ?? '',
+    serverId: watch(currentServerIdProvider) ?? '',
+    userId: watch(currentAccountUserIdProvider) ?? '',
   );
   bool sharesServer(ServerAccount account) => accounts.any(
     (other) =>
@@ -52,7 +58,7 @@ LibrarySwitcher librarySwitcher(WidgetRef ref) {
 
   List<LibraryItem> activeChoices() => LibrarySelection.choices(
     libraries,
-    includeAll: ref.watch(settingProvider(AppSetting.allLibrariesChoice)),
+    includeAll: watch(settingProvider(AppSetting.allLibrariesChoice)),
   );
 
   return (
@@ -60,8 +66,7 @@ LibrarySwitcher librarySwitcher(WidgetRef ref) {
     shown: selected ?? current,
     selected: selected,
     libraries: libraries,
-    multiSelect:
-        libraries.length > 1 && ref.watch(multiLibrarySelectionProvider),
+    multiSelect: libraries.length > 1 && watch(multiLibrarySelectionProvider),
     groups: [
       if (accounts.length < 2)
         (
@@ -82,14 +87,14 @@ LibrarySwitcher librarySwitcher(WidgetRef ref) {
             libraries: account.key == active ? activeChoices() : const [],
             saved: account.key == active || account.needsReauth
                 ? const []
-                : _savedLibraries(ref, account),
+                : _savedLibraries(watch, account),
           ),
     ],
   );
 }
 
-List<SavedLibrary> _savedLibraries(WidgetRef ref, ServerAccount account) {
-  final fetched = ref.watch(accountLibrariesProvider(account.key)).valueOrNull;
+List<SavedLibrary> _savedLibraries(_Reader watch, ServerAccount account) {
+  final fetched = watch(accountLibrariesProvider(account.key)).valueOrNull;
   final known = fetched == null || fetched.isEmpty
       ? account.libraries
       : fetched;

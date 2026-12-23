@@ -7,6 +7,7 @@ import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/collection_source_provider.dart';
 import 'package:jplayer/src/domain/providers/fanart_provider.dart';
 import 'package:jplayer/src/domain/providers/library_actions_provider.dart';
+import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/presentation/shell/album_data.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -21,6 +22,7 @@ mixin ArtistData<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   List<LibraryItem> albums = [];
   List<LibraryItem> appearsOn = [];
   List<LibraryItem> topSongs = const [];
+  bool albumsLoaded = false;
   late LibraryItem details = artist;
   late int rating = artist.userData.rating;
 
@@ -77,17 +79,28 @@ mixin ArtistData<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   Future<void> _loadAppearsOn() async {
-    final loaded = await ref
-        .read(collectionSourceProvider)
-        .appearsOn(artist.id);
+    final List<LibraryItem> loaded;
+    try {
+      loaded = await ref.read(collectionSourceProvider).appearsOn(artist.id);
+    } on Object {
+      return;
+    }
+    if (!mounted) return;
     setState(() => appearsOn = loaded);
   }
 
   Future<void> _loadAlbums() async {
-    final loaded = await ref
-        .read(collectionSourceProvider)
-        .artistAlbums(artist.id);
-    setState(() => albums = loaded);
+    var loaded = albums;
+    try {
+      loaded = await ref.read(collectionSourceProvider).artistAlbums(artist.id);
+    } on Object {
+      if (!mounted) return;
+    }
+    if (!mounted) return;
+    setState(() {
+      albums = loaded;
+      albumsLoaded = true;
+    });
   }
 
   Future<void> _refreshArtist() async {
@@ -150,6 +163,15 @@ mixin ArtistData<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     artist,
     () => ref.read(setPlaybackProvider.notifier).playArtist(artist),
   );
+
+  Future<void> onArtistShufflePressed() => _playSet(artist, () {
+    final playback = ref.read(setPlaybackProvider.notifier);
+    return playback.shufflePlay(artist, () => playback.artistSongs(artist.id));
+  });
+
+  Future<void> onTopSongPressed(LibraryItem song) => ref
+      .read(playbackProvider.notifier)
+      .play(song, topSongs, artist, sourceId: artist.id);
 
   Future<void> _playSet(
     LibraryItem setItem,
