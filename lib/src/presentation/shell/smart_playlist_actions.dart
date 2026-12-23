@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/download_actions_provider.dart';
 import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
@@ -8,26 +9,21 @@ import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 
 enum KeepDownload { keep, remove }
 
-const keepDownloadTitle = 'Keep the download?';
+String get keepDownloadTitle => S.current.keepTheDownloadQuestion;
 
 String keepDownloadMessage(String name) =>
-    '"On opening" playlists change on every open, so their downloads '
-    "can't be updated. You can keep the songs of \"$name\" "
-    'that are on this device now, or remove them.';
+    S.current.keepOnOpeningDownloadNote(name);
 
 String deleteSmartPlaylistMessage({required bool downloaded}) => downloaded
-    ? 'Its rules and its downloads on this device are deleted. '
-          'The songs stay in your library.'
-    : 'Its rules are deleted. The songs stay in your library.';
+    ? S.current.deleteSmartPlaylistDownloadedNote
+    : S.current.deleteSmartPlaylistNote;
 
-const saveSmartAsPlaylistNote =
-    'Saves the current songs as a normal playlist on your server. '
-    'It does not change when this smart playlist updates.';
+String get saveSmartAsPlaylistNote => S.current.saveAsPlaylistNote;
 
 String? saveAsPlaylistFailure(SaveAsPlaylistResult result) => switch (result) {
   SaveAsPlaylistResult.saved => null,
-  SaveAsPlaylistResult.empty => 'This playlist has no songs yet.',
-  SaveAsPlaylistResult.failed => "Couldn't save the playlist to your server.",
+  SaveAsPlaylistResult.empty => S.current.playlistNoSongsYet,
+  SaveAsPlaylistResult.failed => S.current.couldNotSavePlaylistToServer,
 };
 
 Future<SmartPlaylist?> storedSmartPlaylist(

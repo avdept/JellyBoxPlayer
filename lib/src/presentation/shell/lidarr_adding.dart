@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
@@ -39,22 +40,24 @@ LidarrEntityStatus? watchLidarrStatus(WidgetRef ref, LidarrTarget target) =>
 
 String lidarrButtonLabel(LidarrTarget target, LidarrEntityStatus? status) =>
     switch (status?.state) {
-      null || LidarrEntityState.notAdded => 'Add to Lidarr',
+      null || LidarrEntityState.notAdded => S.current.addToLidarr,
       LidarrEntityState.added => switch (target) {
-        LidarrArtistTarget() => 'Already in Lidarr',
-        LidarrAlbumTarget() => 'In Lidarr, not monitored',
+        LidarrArtistTarget() => S.current.alreadyInLidarr,
+        LidarrAlbumTarget() => S.current.inLidarrNotMonitored,
       },
-      LidarrEntityState.monitored => 'Monitored',
-      LidarrEntityState.downloading =>
-        'Adding ${((status?.progress ?? 0) * 100).round()}%',
-      LidarrEntityState.downloaded => 'Added',
+      LidarrEntityState.monitored => S.current.lidarrMonitored,
+      LidarrEntityState.downloading => S.current.lidarrAddingPercent(
+        ((status?.progress ?? 0) * 100).round(),
+      ),
+      LidarrEntityState.downloaded => S.current.added,
     };
 
 int? lidarrSearchableAlbumId(LidarrEntityStatus? status) =>
     status?.state == LidarrEntityState.monitored ? status?.albumId : null;
 
-String describeLidarrError(Object error) =>
-    error is LidarrException ? error.message : 'Lidarr request failed: $error';
+String describeLidarrError(Object error) => error is LidarrException
+    ? error.message
+    : S.current.lidarrRequestFailed('$error');
 
 Future<String> searchLidarrAgain(
   WidgetRef ref,
@@ -63,7 +66,7 @@ Future<String> searchLidarrAgain(
 ) async {
   try {
     await ref.read(lidarrAdderProvider).searchAlbum(albumId);
-    return 'Lidarr is searching for "$title"';
+    return S.current.lidarrIsSearchingFor(title);
   } on Object catch (error) {
     return describeLidarrError(error);
   }
@@ -136,7 +139,7 @@ mixin LidarrAdding<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   String get monitoredArtistName =>
       addPlan?.albums.elementAtOrNull(selectedCandidate)?.artist?.name ??
-      'this artist';
+      S.current.thisArtist;
 
   LidarrEntityStatus? get existingStatus {
     final plan = addPlan;
@@ -178,7 +181,7 @@ mixin LidarrAdding<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             ?album.artist?.name,
             ?album.albumType,
             if (album.releaseDate case final date?) '${date.year}',
-            if (album.isAdded) 'already in Lidarr',
+            if (album.isAdded) S.current.alreadyInLidarrLower,
           ].join(' · '),
         ),
       for (final artist in plan.artists)
@@ -186,7 +189,7 @@ mixin LidarrAdding<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           title: artist.name,
           subtitle: [
             ?artist.disambiguation,
-            if (artist.isAdded) 'already in Lidarr',
+            if (artist.isAdded) S.current.alreadyInLidarrLower,
           ].join(' · '),
         ),
     ];
@@ -195,33 +198,34 @@ mixin LidarrAdding<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   String statusLine(LidarrEntityStatus status) {
     final title = target.title;
     return switch (status.state) {
-      LidarrEntityState.monitored => 'Lidarr monitors "$title"',
-      LidarrEntityState.downloading =>
-        'Lidarr adds "$title" at ${((status.progress ?? 0) * 100).round()}%',
-      LidarrEntityState.downloaded => 'Lidarr added "$title"',
-      LidarrEntityState.added || LidarrEntityState.notAdded =>
-        'Lidarr has "$title" but does not monitor it',
+      LidarrEntityState.monitored => S.current.lidarrMonitorsTitle(title),
+      LidarrEntityState.downloading => S.current.lidarrAddsTitleAt(
+        title,
+        ((status.progress ?? 0) * 100).round(),
+      ),
+      LidarrEntityState.downloaded => S.current.lidarrAddedTitle(title),
+      LidarrEntityState.added ||
+      LidarrEntityState.notAdded => S.current.lidarrHasTitleNotMonitored(title),
     };
   }
 
   String placementSummary(AsyncValue<LidarrPlacement?> placement) {
     final value = placement.valueOrNull;
     return switch (placement) {
-      AsyncError() => 'Could not read the Lidarr root folders.',
-      AsyncData() when value == null =>
-        'Choose a root folder for Lidarr in Settings first.',
+      AsyncError() => S.current.couldNotReadLidarrRootFolders,
+      AsyncData() when value == null => S.current.chooseLidarrRootFolderFirst,
       AsyncData() => [
-        'Root folder: ${value!.rootFolder.label}',
-        'Quality: ${value.qualityProfile?.name ?? '?'}',
-        'Metadata: ${value.metadataProfile?.name ?? '?'}',
+        S.current.lidarrRootFolderValue(value!.rootFolder.label),
+        S.current.lidarrQualityValue(value.qualityProfile?.name ?? '?'),
+        S.current.lidarrMetadataValue(value.metadataProfile?.name ?? '?'),
         switch (target) {
-          LidarrArtistTarget() => 'All albums will be monitored',
+          LidarrArtistTarget() => S.current.allAlbumsWillBeMonitored,
           LidarrAlbumTarget() when artistIsNew && monitorArtist =>
-            'All albums will be monitored',
-          LidarrAlbumTarget() => 'Only this album will be monitored',
+            S.current.allAlbumsWillBeMonitored,
+          LidarrAlbumTarget() => S.current.onlyThisAlbumWillBeMonitored,
         },
       ].join(' · '),
-      _ => 'Reading Lidarr settings…',
+      _ => S.current.readingLidarrSettings,
     };
   }
 
@@ -284,8 +288,8 @@ mixin LidarrAdding<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           ? plan.albums[selectedCandidate].title
           : plan.artists[selectedCandidate].name;
       lidarrFinished(switch (outcome) {
-        LidarrAddOutcome.added => 'Added "$name" to Lidarr',
-        LidarrAddOutcome.alreadyAdded => '"$name" is already in Lidarr',
+        LidarrAddOutcome.added => S.current.addedToLidarr(name),
+        LidarrAddOutcome.alreadyAdded => S.current.nameAlreadyInLidarr(name),
       });
     } on Object catch (error) {
       _fail(error);
@@ -303,7 +307,7 @@ mixin LidarrAdding<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       await ref.read(lidarrAdderProvider).monitorAlbum(albumId, search: search);
       _trackSubmit('monitored');
       if (!mounted) return;
-      lidarrFinished('Lidarr now monitors "${target.title}"');
+      lidarrFinished(S.current.lidarrNowMonitors(target.title));
     } on Object catch (error) {
       _fail(error);
     }

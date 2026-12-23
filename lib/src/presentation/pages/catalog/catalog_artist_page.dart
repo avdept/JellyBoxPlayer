@@ -177,8 +177,9 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
         const SizedBox(height: 12),
         Text(
           [
-            if (_artist.fans > 0) '${formatCatalogFans(_artist.fans)} fans',
-            'Not in your library',
+            if (_artist.fans > 0)
+              S.current.fansCount(formatCatalogFans(_artist.fans)),
+            S.current.notInYourLibrary,
           ].join(' · '),
           style: TextStyle(fontSize: _device.isMobile ? 14 : 16, color: faded),
         ),

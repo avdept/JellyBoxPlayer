@@ -157,12 +157,12 @@ class SettingsEntries extends ConsumerWidget {
           actions: [
             AdaptiveDialogAction(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('No'),
+              child: Text(S.current.no),
             ),
             AdaptiveDialogAction(
               onPressed: () => Navigator.of(context).pop(true),
               isDestructiveAction: true,
-              child: const Text('Yes'),
+              child: Text(S.current.yes),
             ),
           ],
         ),
@@ -214,7 +214,7 @@ class SettingsEntries extends ConsumerWidget {
         onPressed: () => _openChangelog(context, scope.device),
         style: settingsButtonStyle(),
         icon: const Icon(Icons.history),
-        label: const Text('Changelog'),
+        label: Text(S.current.changelog),
       ),
     ],
     SettingSlot.version => [_versionLabel(context)],
@@ -271,7 +271,7 @@ List<SettingEntry> _classicLook(
     const CustomEntry(SettingSlot.colorTheme),
     settingChoice(
       watch,
-      'App font',
+      S.current.appFont,
       AppSetting.appFont,
       appFontProvider,
       const {
@@ -285,19 +285,19 @@ List<SettingEntry> _classicLook(
     if (desktop)
       settingChoice(
         watch,
-        'Sidebar and player',
+        S.current.sidebarAndPlayer,
         AppSetting.panelStyle,
         panelStyleProvider,
-        const {
-          PanelStyle.hard: 'Hard edges',
-          PanelStyle.floating: 'Floating',
-          PanelStyle.infiniteFloating: 'Infinite floating',
+        {
+          PanelStyle.hard: S.current.hardEdges,
+          PanelStyle.floating: S.current.floating,
+          PanelStyle.infiniteFloating: S.current.infiniteFloating,
         },
       ),
     if (desktop && panelStyle.isFloating && FloatingPanels.maxRadius >= 1)
       settingRange(
         watch,
-        'Corner rounding',
+        S.current.cornerRounding,
         AppSetting.panelRadius,
         panelRadiusProvider,
         min: 0,
@@ -306,42 +306,42 @@ List<SettingEntry> _classicLook(
     if (desktop && panelStyle.isFloating && AppColors.from(context).isLight)
       settingChoice(
         watch,
-        'Shadow',
+        S.current.shadow,
         AppSetting.panelShadow,
         panelShadowProvider,
-        const {
-          PanelShadow.none: 'None',
-          PanelShadow.min: 'Minimal',
-          PanelShadow.normal: 'Normal',
+        {
+          PanelShadow.none: S.current.none,
+          PanelShadow.min: S.current.minimal,
+          PanelShadow.normal: S.current.normal,
         },
       ),
     if (desktop && panelStyle == PanelStyle.infiniteFloating)
       settingToggle(
         watch,
         AppSetting.panelTranslucent,
-        'Make panels semi-transparent',
+        S.current.panelTranslucentSetting,
       ),
     settingToggle(
       watch,
       AppSetting.artworkAccent,
-      'Match button colours to the current track',
+      S.current.artworkAccentSetting,
     ),
     settingToggle(
       watch,
       AppSetting.nowPlayingHalo,
-      'Enable halo effect for currently playing media',
+      S.current.nowPlayingHaloSetting,
     ),
     if (watch(holidaySeasonProvider))
       settingToggle(
         watch,
         AppSetting.seasonalEffects,
-        'Holiday touches (snow, Santa hat, snowman, greetings)',
+        S.current.seasonalEffectsSetting,
       ),
     if (scope.device.isMobile)
       settingToggle(
         watch,
         AppSetting.albumArtTint,
-        'Tint album pages with cover art colours',
+        S.current.albumArtTintSetting,
       ),
   ];
 }
@@ -349,78 +349,86 @@ List<SettingEntry> _classicLook(
 List<SettingEntry> _classicPlayer(Watch watch, SettingsScope scope) {
   final keepScreenOn = settingChoice(
     watch,
-    'Keep the screen on',
+    S.current.keepTheScreenOn,
     AppSetting.keepScreenOn,
     keepScreenOnProvider,
     keepScreenOnLabels,
   );
   final animationSpeed = settingChoice(
     watch,
-    'Animation speed',
+    S.current.animationSpeed,
     AppSetting.animationSpeed,
     animationSpeedProvider,
     animationSpeedLabels,
   );
   if (scope.device.isMobile) {
     return [
-      const SettingsHeader('Landscape player'),
+      SettingsHeader(S.current.playerBar),
+      settingToggle(
+        watch,
+        AppSetting.miniPlayerSeekLocked,
+        S.current.lockTheProgressBar,
+      ),
+      SettingsNote(S.current.lockTheProgressBarNote),
+      SettingsHeader(S.current.landscapePlayer),
       keepScreenOn,
       animationSpeed,
     ];
   }
   return [
-    const SettingsHeader('Studio Mode'),
+    SettingsHeader(S.current.studioMode),
     if (supportsWindowFullscreen)
       settingToggle(
         watch,
         AppSetting.studioModeFullscreen,
-        'Make player full screen when Studio Mode enabled',
+        S.current.studioModeFullscreenSetting,
       ),
     settingToggle(
       watch,
       AppSetting.studioModeVideoCovers,
-      'Use video covers when available',
+      S.current.useVideoCoversSetting,
     ),
     settingToggle(
       watch,
       AppSetting.studioModePinnedControls,
-      'Always show controls',
+      S.current.alwaysShowControls,
     ),
     settingToggle(
       watch,
       AppSetting.studioModeCoverOverVideo,
-      'Show cover art over video background',
+      S.current.coverOverVideoSetting,
     ),
     settingToggle(
       watch,
       AppSetting.studioModeRememberLyrics,
-      'Remember lyrics mode',
+      S.current.rememberLyricsMode,
     ),
     settingChoice(
       watch,
-      'Background',
+      S.current.background,
       AppSetting.studioModeBackground,
       studioBackgroundProvider,
-      const {
-        StudioBackground.aurora: 'Aurora',
-        StudioBackground.fluid: 'Fluid',
+      {
+        StudioBackground.aurora: S.current.aurora,
+        StudioBackground.fluid: S.current.fluid,
+        StudioBackground.mosaic: S.current.mosaic,
       },
     ),
     settingChoice(
       watch,
-      'Show lyrics',
+      S.current.showLyrics,
       AppSetting.studioModeLyricsPlacement,
       studioLyricsPlacementProvider,
-      const {
-        StudioLyricsPlacement.right: 'Right side',
-        StudioLyricsPlacement.left: 'Left side',
-        StudioLyricsPlacement.separate: 'Separate page',
+      {
+        StudioLyricsPlacement.right: S.current.rightSide,
+        StudioLyricsPlacement.left: S.current.leftSide,
+        StudioLyricsPlacement.separate: S.current.separatePage,
       },
     ),
     animationSpeed,
     if (supportsKeepScreenOn) ...[
       keepScreenOn,
-      const SettingsNote('Applies while Studio Mode is open.'),
+      SettingsNote(S.current.studioModeKeepScreenOnNote),
     ],
   ];
 }
@@ -446,7 +454,7 @@ class _DeviceNameRow extends ConsumerWidget {
               const Icon(Icons.devices_outlined, size: 18),
               Flexible(
                 child: Text(
-                  'Device name: $name',
+                  S.current.deviceNameLabel(name),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -459,7 +467,7 @@ class _DeviceNameRow extends ConsumerWidget {
                   height: 30,
                 ),
                 visualDensity: VisualDensity.compact,
-                tooltip: 'Rename this device',
+                tooltip: S.current.renameThisDevice,
                 color: Theme.of(
                   context,
                 ).colorScheme.onPrimary.withValues(alpha: 0.7),
@@ -469,7 +477,7 @@ class _DeviceNameRow extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(left: 26),
             child: Text(
-              'Name of this device in the continuity device picker.',
+              S.current.deviceNameNote,
               style: TextStyle(fontSize: 12, height: 1.3, color: muted),
             ),
           ),

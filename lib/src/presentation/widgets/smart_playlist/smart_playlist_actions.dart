@@ -35,17 +35,17 @@ Future<bool> deleteSmartPlaylist(
       final confirmed = await showAppDialog<bool>(
         context,
         builder: (context) => AlertDialog.adaptive(
-          title: Text('Delete "${playlist.name}"?'),
+          title: Text(S.current.deleteNameQuestion(playlist.name)),
           content: Text(deleteSmartPlaylistMessage(downloaded: downloaded)),
           actions: [
             AdaptiveDialogAction(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
+              child: Text(S.current.cancel),
             ),
             AdaptiveDialogAction(
               onPressed: () => Navigator.of(context).pop(true),
               isDestructiveAction: true,
-              child: const Text('Delete'),
+              child: Text(S.current.delete),
             ),
           ],
         ),
@@ -60,7 +60,7 @@ Future<bool> confirmEveryTimeRefresh(
   WidgetRef ref,
   SmartPlaylist playlist,
 ) async {
-  const title = keepDownloadTitle;
+  final title = keepDownloadTitle;
   final message = keepDownloadMessage(playlist.name);
   return allowLiveRefresh(
     ref,
@@ -81,24 +81,24 @@ Future<bool> confirmEveryTimeRefresh(
               builder: (context) =>
                   Theme.of(context).platform == TargetPlatform.macOS
                   ? CupertinoAlertDialog(
-                      title: const Text(title),
+                      title: Text(title),
                       content: Text(message),
                       actions: [
                         CupertinoDialogAction(
                           onPressed: () => Navigator.of(context).pop(),
-                          child: const Text('Cancel'),
+                          child: Text(S.current.cancel),
                         ),
                         CupertinoDialogAction(
                           onPressed: () =>
                               Navigator.of(context).pop(KeepDownload.keep),
                           isDefaultAction: true,
-                          child: const Text('Keep download'),
+                          child: Text(S.current.keepDownload),
                         ),
                         CupertinoDialogAction(
                           onPressed: () =>
                               Navigator.of(context).pop(KeepDownload.remove),
                           isDestructiveAction: true,
-                          child: const Text('Remove download'),
+                          child: Text(S.current.removeDownload),
                         ),
                       ],
                     )

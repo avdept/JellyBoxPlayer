@@ -1,1 +1,1 @@
-enum StudioBackground { aurora, fluid }
+enum StudioBackground { aurora, fluid, mosaic }

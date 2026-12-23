@@ -119,7 +119,7 @@ class SmartRuleRow extends ConsumerWidget {
     ],
     RuleValueKind.range => [
       ..._number(rule.number, 'n', (v) => rule.copyWith(number: () => v)),
-      const Text('and'),
+      Text(S.current.smartBetweenAnd),
       ..._number(rule.upper, 'u', (v) => rule.copyWith(upper: () => v)),
       ..._recentWindow(),
     ],
@@ -149,13 +149,13 @@ class SmartRuleRow extends ConsumerWidget {
         numeric: true,
         onChanged: (text) => onChanged(update(parseRuleNumber(rule, text))),
       ),
-      if (ruleNumberInMinutes(rule)) const Text('min'),
+      if (ruleNumberInMinutes(rule)) Text(S.current.smartMinutesUnit),
     ];
   }
 
   List<Widget> _recentWindow() {
     if (!ruleCountsRecentPlays(rule)) return const [];
-    return [const Text('times in the last'), ..._period()];
+    return [Text(S.current.smartTimesInTheLast), ..._period()];
   }
 
   List<Widget> _period() {

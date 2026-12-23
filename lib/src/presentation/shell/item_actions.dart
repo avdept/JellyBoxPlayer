@@ -217,6 +217,7 @@ class ItemActionDialogs {
   const ItemActionDialogs({
     required this.notifier,
     this.pickPlaylist,
+    this.addToPlaylists,
     this.editCover,
     this.editSmartRules,
     this.saveSmartAsPlaylist,
@@ -225,6 +226,8 @@ class ItemActionDialogs {
 
   final void Function(String message) Function(BuildContext context) notifier;
   final Future<LibraryItem?> Function(BuildContext context)? pickPlaylist;
+  final Future<void> Function(BuildContext context, LibraryItem item)?
+  addToPlaylists;
   final Future<void> Function(BuildContext context, LibraryItem playlist)?
   editCover;
   final ItemPlaylistDialog? editSmartRules;
@@ -288,7 +291,9 @@ List<ItemAction> itemActions(
               ? actions.finishedListening()
               : null,
         ContextMenuEntry.addToPlaylist =>
-          dialogs.pickPlaylist == null ? null : actions.addToPlaylist(),
+          dialogs.pickPlaylist == null && dialogs.addToPlaylists == null
+              ? null
+              : actions.addToPlaylist(),
         ContextMenuEntry.playNext => actions.playNext(),
         ContextMenuEntry.addToQueue => actions.addToQueue(),
         ContextMenuEntry.instantMix => actions.instantMix(),
@@ -454,6 +459,7 @@ class _ItemActions {
     label: S.current.addToPlaylist,
     run: () async {
       if (_guardOffline()) return;
+      if (dialogs.addToPlaylists case final add?) return add(context, item);
       final playlist = await dialogs.pickPlaylist!(context);
       if (playlist == null || !_mounted) return;
       final actions = ref.read(libraryActionsProvider);

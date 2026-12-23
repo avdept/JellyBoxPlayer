@@ -775,7 +775,15 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       scope: ContextMenuScope.nowPlaying,
       onLike: _onLikeCurrent,
     );
-    await showContextMenuSheet(context, actions: actions);
+    await showContextMenuSheet(
+      context,
+      actions: actions,
+      header: ContextMenuRating.of(
+        ref,
+        song,
+        onChanged: (rating) => _onRateCurrent(song, rating),
+      ),
+    );
   }
 
   void _showArtworkMenu(Offset position) {
@@ -784,6 +792,12 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     showContextMenu(
       context,
       position: position,
+      header: ContextMenuRating.of(
+        ref,
+        song,
+        dense: true,
+        onChanged: (rating) => _onRateCurrent(song, rating),
+      ),
       actions: contextMenuActions(
         context,
         ref,

@@ -41,6 +41,46 @@ final AutoDisposeFutureProvider<LibraryItem?> onRepeatCardProvider =
       return count >= onRepeatMinimumSongs ? playlist : null;
     });
 
+const onRepeatHighlightWindow = Duration(days: 7);
+
+typedef OnRepeatTopSong = ({LibraryItem song, int plays});
+
+typedef OnRepeatHighlight = ({
+  int songs,
+  int weekSongs,
+  OnRepeatTopSong? weekTop,
+  OnRepeatTopSong? monthTop,
+});
+
+final AutoDisposeFutureProvider<OnRepeatHighlight> onRepeatHighlightProvider =
+    FutureProvider.autoDispose((ref) async {
+      ref
+        ..watch(currentUserProvider)
+        ..watch(playHistoryChangedProvider);
+      final history = ref.watch(playHistoryDatabaseProvider);
+      Future<int> tracked(Duration window) => history.trackedSongCount(
+        window: window,
+        minPlays: onRepeatMinimumPlays,
+      );
+      Future<OnRepeatTopSong?> top(Duration window) async {
+        final row = (await history.topPlayed(
+          window: window,
+          limit: 1,
+        )).firstOrNull;
+        if (row == null) return null;
+        final song = (await history.playedSongsByIds([row.songId]))[row.songId];
+        return song == null ? null : (song: song, plays: row.playCount);
+      }
+
+      final songs = await tracked(onRepeatWindow);
+      return (
+        songs: songs > onRepeatSongsLimit ? onRepeatSongsLimit : songs,
+        weekSongs: await tracked(onRepeatHighlightWindow),
+        weekTop: await top(onRepeatHighlightWindow),
+        monthTop: await top(onRepeatWindow),
+      );
+    });
+
 Future<OnRepeatSnapshot> onRepeatSnapshotOf(Ref ref) async {
   final history = ref.read(playHistoryDatabaseProvider);
   final top = await history.topPlayed(

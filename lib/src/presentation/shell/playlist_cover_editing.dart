@@ -3,10 +3,12 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/core/enums/app_font.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/mood_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/providers/diagnostics_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
@@ -30,10 +32,10 @@ String coverFontFamily(AppFont font) => switch (font) {
 
 String coverPlacementLabel(CoverTitlePlacement placement) =>
     switch (placement) {
-      CoverTitlePlacement.none => 'Hidden',
-      CoverTitlePlacement.top => 'Top',
-      CoverTitlePlacement.center => 'Centre',
-      CoverTitlePlacement.bottom => 'Bottom',
+      CoverTitlePlacement.none => S.current.coverTitleHidden,
+      CoverTitlePlacement.top => S.current.coverTitleTop,
+      CoverTitlePlacement.center => S.current.coverTitleCentre,
+      CoverTitlePlacement.bottom => S.current.coverTitleBottom,
     };
 
 double snapCoverTitleScale(double value) =>
@@ -85,14 +87,16 @@ mixin PlaylistCoverEditing<T extends ConsumerStatefulWidget>
     super.initState();
     final stored = ref
         .read(playlistCoversProvider.notifier)
-        .designOf(coverPlaylist.id);
+        .designOf(coverPlaylist.coverKey);
     hasCustom = stored != null;
     design =
         stored ??
-        PlaylistCoverDesign.initial(
-          coverPlaylist.name,
-          seed: coverPlaylist.id.hashCode,
-        );
+        (coverPlaylist.isMood
+            ? moodCoverDesign(coverPlaylist.name)
+            : PlaylistCoverDesign.initial(
+                coverPlaylist.name,
+                seed: coverPlaylist.id.hashCode,
+              ));
     titleController = TextEditingController(text: design.title);
     unawaited(_loadArtworkPalette());
   }
@@ -130,7 +134,9 @@ mixin PlaylistCoverEditing<T extends ConsumerStatefulWidget>
       if (!mounted || palette == null) return;
       setState(() {
         artworkPalette = palette;
-        if (!hasCustom && !_touched) design = design.copyWith(palette: palette);
+        if (!hasCustom && !_touched && !coverPlaylist.isMood) {
+          design = design.copyWith(palette: palette);
+        }
       });
     } on Object {
       return;
@@ -156,7 +162,7 @@ mixin PlaylistCoverEditing<T extends ConsumerStatefulWidget>
     try {
       await ref
           .read(playlistCoversProvider.notifier)
-          .save(coverPlaylist.id, design);
+          .save(coverPlaylist.coverKey, design);
       if (mounted) onCoverDone();
     } on Object catch (failure, stackTrace) {
       unawaited(
@@ -171,7 +177,7 @@ mixin PlaylistCoverEditing<T extends ConsumerStatefulWidget>
       if (!mounted) return;
       setState(() {
         busy = false;
-        error = 'Could not save the cover: $failure';
+        error = S.current.couldNotSaveCover('$failure');
       });
     }
   }
@@ -180,7 +186,7 @@ mixin PlaylistCoverEditing<T extends ConsumerStatefulWidget>
     setState(() => busy = true);
     await ref
         .read(playlistCoversProvider.notifier)
-        .remove(coverPlaylist.id)
+        .remove(coverPlaylist.coverKey)
         .catchError((Object _) {});
     if (mounted) onCoverDone();
   }

@@ -92,6 +92,7 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
           ? () => showLongPressContextMenuSheet(
               context,
               actions: widget.optionsBuilder!(context),
+              header: ContextMenuRating.of(ref, widget.album),
             )
           : null,
       onTap: (widget.onTap != null)
@@ -102,6 +103,7 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
               context,
               position: details.globalPosition,
               actions: widget.optionsBuilder!(context),
+              header: ContextMenuRating.of(ref, widget.album, dense: true),
             )
           : null,
       behavior: HitTestBehavior.opaque,

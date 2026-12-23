@@ -8,6 +8,10 @@
   "@aboutSettingsSummary": {
     "description": "Short summary line under the About entry in the Settings list, naming what that section contains."
   },
+  "accentColour": "Accent colour",
+  "@accentColour": {
+    "description": "Title of the accent colour picker."
+  },
   "accounts": "Accounts",
   "@accounts": {
     "description": "Group header in Settings > Servers above the list of saved server accounts. Keep short."
@@ -40,6 +44,10 @@
   "@addFolder": {
     "description": "Button that opens a folder picker to choose a music folder to upload."
   },
+  "addGroup": "Add group",
+  "@addGroup": {
+    "description": "Link that adds a group of rules in the smart playlist editor."
+  },
   "addNew": "Add new",
   "@addNew": {
     "description": "Tile in the add-profile dialog to add a server not in the list (keep short)."
@@ -55,6 +63,10 @@
   "addRemoteAddress": "Add remote address",
   "@addRemoteAddress": {
     "description": "Button in Settings > Servers > Addresses (and in the offline notice) that adds a second server address used when away from home."
+  },
+  "addRule": "Add rule",
+  "@addRule": {
+    "description": "Link that adds a rule in the smart playlist editor."
   },
   "addServer": "Add server",
   "@addServer": {
@@ -115,6 +127,10 @@
   "@addedToYourLibrary": {
     "description": "Status of an imported album that was copied into the server library."
   },
+  "adding": "Adding…",
+  "@adding": {
+    "description": "Button label or status while an item is being added."
+  },
   "address": "Address",
   "@address": {
     "description": "Label of a text field for a network address (IP or URL)."
@@ -142,6 +158,19 @@
   "addresses": "Addresses",
   "@addresses": {
     "description": "Group header in Settings > Servers above the home and remote server addresses. Keep short."
+  },
+  "afterSongsCount": "{count, plural, one{after 1 song} other{after {count} songs}}",
+  "@afterSongsCount": {
+    "description": "Sleep timer option. {count} is the number of songs.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "afterThisSong": "after this song",
+  "@afterThisSong": {
+    "description": "Sleep timer option: stop when the current song ends."
   },
   "airplayAndBluetooth": "AirPlay & Bluetooth",
   "@airplayAndBluetooth": {
@@ -188,9 +217,26 @@
       }
     }
   },
+  "albumsInYourLibrary": "{count, plural, one{1 album in your library} other{{count} albums in your library}}",
+  "@albumsInYourLibrary": {
+    "description": "Line on an artist page. {count} is the number of albums.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "allAlbumsWillBeMonitored": "All albums will be monitored",
   "@allAlbumsWillBeMonitored": {
     "description": "Part of the Lidarr add summary line."
+  },
+  "allDone": "All done",
+  "@allDone": {
+    "description": "Status on the downloads page when nothing is downloading."
+  },
+  "allFilter": "All",
+  "@allFilter": {
+    "description": "Tab that shows every kind of item, next to tabs such as Albums and Songs. Keep short."
   },
   "allLibraries": "All libraries",
   "@allLibraries": {
@@ -215,6 +261,10 @@
   "alreadyInLidarrLower": "already in Lidarr",
   "@alreadyInLidarrLower": {
     "description": "Lower-case fragment in a ' · '-separated details line under a Lidarr search result (e.g. 'Artist · Album · 2020 · already in Lidarr')."
+  },
+  "alreadyInThisPlaylist": "Already in this playlist",
+  "@alreadyInThisPlaylist": {
+    "description": "Accessibility status of a playlist row in the add to playlist dialog."
   },
   "always": "Always",
   "@always": {
@@ -376,6 +426,10 @@
   "@browse": {
     "description": "Name of the Browse page (library tabs: albums, artists, songs...) in the main navigation and the CarPlay tab bar. Keep short."
   },
+  "browseGenres": "Browse genres",
+  "@browseGenres": {
+    "description": "Heading above the genre tiles on the search page."
+  },
   "browseTabs": "Browse tabs",
   "@browseTabs": {
     "description": "Group header in Settings > Interface above checkboxes that choose which tabs appear on the Browse page. Keep short."
@@ -403,6 +457,14 @@
   "cancel": "Cancel",
   "@cancel": {
     "description": "\"Cancel\" button in dialogs, forms and the CarPlay sort menu. Verb. Keep short."
+  },
+  "cancelAll": "Cancel all",
+  "@cancelAll": {
+    "description": "Link that cancels every running download."
+  },
+  "cancelPairing": "Cancel pairing",
+  "@cancelPairing": {
+    "description": "Link that cancels a pending companion pairing."
   },
   "cancelled": "Cancelled",
   "@cancelled": {
@@ -479,6 +541,10 @@
   "@changelog": {
     "description": "Button in Settings > About that opens the list of changes in each app version. Keep short."
   },
+  "checkConnectionAndTryAgain": "Check your connection and try again.",
+  "@checkConnectionAndTryAgain": {
+    "description": "Body shown when a search request failed."
+  },
   "checkedSongs": "{count, plural, one{Checked 1 song…} other{Checked {count} songs…}}",
   "@checkedSongs": {
     "description": "Progress text in the smart playlist editor preview. {count} is how many songs were scanned so far.",
@@ -492,6 +558,10 @@
   "@checking": {
     "description": "Progress text while checking whether an entered address answers."
   },
+  "checkingDownloadedPlaylists": "Checking downloaded playlists for changes.",
+  "@checkingDownloadedPlaylists": {
+    "description": "Notice after starting a manual download sync."
+  },
   "checkingYourLibrary": "Checking your library…",
   "@checkingYourLibrary": {
     "description": "Progress text in the smart playlist editor preview while the library is scanned."
@@ -504,6 +574,10 @@
   "@chooseALibrary": {
     "description": "Title of the TV screen where the user picks which music library to browse."
   },
+  "chooseAllForOtherResults": "Choose \"all\" to see the other results.",
+  "@chooseAllForOtherResults": {
+    "description": "Hint on desktop when the chosen search filter has no results."
+  },
   "chooseLidarrRootFolderFirst": "Choose a root folder for Lidarr in Settings first.",
   "@chooseLidarrRootFolderFirst": {
     "description": "Shown when no Lidarr root folder (storage location) is chosen in the app settings."
@@ -515,6 +589,14 @@
   "christmasEveGreeting": "Hi, it's Alex, the developer of JellyBox. I hope tonight is calm, warm and full of good music. Thank you for having JellyBox with you.",
   "@christmasEveGreeting": {
     "description": "Message of the Christmas Eve greeting card on the home page, written personally by the app's developer Alex."
+  },
+  "classicLook": "Classic look",
+  "@classicLook": {
+    "description": "Menu entry that switches back to the default skin."
+  },
+  "clear": "Clear",
+  "@clear": {
+    "description": "Link that clears a list, such as recent searches. Keep short."
   },
   "clearImageCache": "Clear image cache",
   "@clearImageCache": {
@@ -532,13 +614,25 @@
   "@clearQueue": {
     "description": "Tooltip on the button in the queue sidebar that removes all songs from the play queue. Keep short."
   },
+  "clearSearch": "Clear search",
+  "@clearSearch": {
+    "description": "Accessibility label of the button that empties the search field."
+  },
   "close": "Close",
   "@close": {
     "description": "\"Close\": tooltip on close buttons, and on desktop an option for what the window close button does (quit the app vs hide to tray). Verb. Keep short."
   },
+  "closeFilter": "Close filter",
+  "@closeFilter": {
+    "description": "Accessibility label of the button that closes the list filter."
+  },
   "closeLyrics": "Close lyrics",
   "@closeLyrics": {
     "description": "Tooltip on the button that closes the full-screen lyrics view. Keep short."
+  },
+  "closeMenu": "Close menu",
+  "@closeMenu": {
+    "description": "Accessibility label of the shaded area that closes an open menu."
   },
   "closePlayer": "Close player",
   "@closePlayer": {
@@ -555,6 +649,10 @@
   "code": "Code",
   "@code": {
     "description": "Label of the field where the user types the code shown on the TV."
+  },
+  "codeCopied": "Code copied",
+  "@codeCopied": {
+    "description": "Confirmation after the pairing code was copied."
   },
   "codeExpiredStartAgain": "The code expired. Start again.",
   "@codeExpiredStartAgain": {
@@ -791,6 +889,18 @@
   "@cornerRounding": {
     "description": "Slider label in Settings > Interface for how rounded the corners of floating panels are. Keep short."
   },
+  "couldNotAddNameToPlaylist": "Could not add \"{name}\" to \"{playlist}\"",
+  "@couldNotAddNameToPlaylist": {
+    "description": "Notice in the add to playlist dialog. {name} is the item, {playlist} the playlist name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
   "couldNotAddToPlaylist": "Could not add \"{name}\" to playlist",
   "@couldNotAddToPlaylist": {
     "description": "Snackbar when adding an item to a playlist fails. {name} is the album, song or playlist name.",
@@ -824,9 +934,21 @@
   "@couldNotLoadSection": {
     "description": "Error inside a home page row (carousel) when its items failed to load; shown with a Retry button."
   },
+  "couldNotLoadSongs": "Couldn't load the songs.",
+  "@couldNotLoadSongs": {
+    "description": "Shown when the song list of a page failed to load."
+  },
+  "couldNotLoadTapToRetry": "Couldn't load · tap to retry",
+  "@couldNotLoadTapToRetry": {
+    "description": "Shown in place of a home section that failed to load; tapping retries."
+  },
   "couldNotLoadThisAlbum": "Could not load this album.",
   "@couldNotLoadThisAlbum": {
     "description": "Error on the album page when the album failed to load from the server."
+  },
+  "couldNotLoadThisGenre": "Couldn't load this genre.",
+  "@couldNotLoadThisGenre": {
+    "description": "Shown when a genre page failed to load."
   },
   "couldNotLoadThisList": "Could not load this list",
   "@couldNotLoadThisList": {
@@ -879,6 +1001,10 @@
       }
     }
   },
+  "couldNotReadDownloads": "Couldn't read your downloads.",
+  "@couldNotReadDownloads": {
+    "description": "Shown when the downloads list failed to load."
+  },
   "couldNotReadLidarrRootFolders": "Could not read the Lidarr root folders.",
   "@couldNotReadLidarrRootFolders": {
     "description": "Error in the Add to Lidarr sheet. 'Root folder' is a Lidarr term for where music is stored."
@@ -888,6 +1014,15 @@
     "description": "Error in Lidarr settings. {error} is the technical error text.",
     "placeholders": {
       "error": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotReadSongsOf": "Could not read the songs of \"{name}\"",
+  "@couldNotReadSongsOf": {
+    "description": "Notice in the add to playlist dialog. {name} is the album, artist or playlist name.",
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }
@@ -953,6 +1088,10 @@
   "@couldNotTakeOver": {
     "description": "Subtitle of a device in the Play on picker when moving playback to it failed (continuity / Jellybox Link)."
   },
+  "cover": "Cover",
+  "@cover": {
+    "description": "Accessibility label of a cover image."
+  },
   "coverColours": "Colours",
   "@coverColours": {
     "description": "Section label in the playlist cover editor: choose the colour palette."
@@ -1001,6 +1140,10 @@
   "@create": {
     "description": "Primary button that creates a new item, e.g. a smart playlist (keep short)."
   },
+  "createAKey": "Create a key",
+  "@createAKey": {
+    "description": "Link that opens the page where an API key is created."
+  },
   "createGithubIssue": "Create a GitHub issue",
   "@createGithubIssue": {
     "description": "Entry title in Settings > Support that opens GitHub to report a problem. GitHub is a product name; \"issue\" means a bug report."
@@ -1020,6 +1163,10 @@
   "createPlaylist": "Create playlist",
   "@createPlaylist": {
     "description": "Submit button of the Create playlist form (and the form's action). Verb phrase. Keep short."
+  },
+  "currentMarker": "Current",
+  "@currentMarker": {
+    "description": "Marker beside the account that is currently active."
   },
   "currentOnlineDevices": "Current online devices: {count}",
   "@currentOnlineDevices": {
@@ -1071,6 +1218,10 @@
   "delete": "Delete",
   "@delete": {
     "description": "Destructive confirm button in a delete dialog (keep short)."
+  },
+  "deleteDownloadQuestion": "Delete download?",
+  "@deleteDownloadQuestion": {
+    "description": "Title of the confirmation before removing a download."
   },
   "deleteDownloadedNameQuestion": "Delete downloaded \"{name}\"?",
   "@deleteDownloadedNameQuestion": {
@@ -1205,6 +1356,18 @@
   "@donateSubtitle": {
     "description": "Subtitle under Donate in Settings > Support; the developer speaks in first person."
   },
+  "donateIntro": "Hey, I'm Alex, the developer behind JellyBox. I work on it every day to ship new features and improvements. If you ever wondered how to say thank you, a single coffee says more than anything else.",
+  "@donateIntro": {
+    "description": "Text of the Donate dialog; the developer speaks in first person."
+  },
+  "buyMeACoffee": "Buy me a coffee",
+  "@buyMeACoffee": {
+    "description": "Button in the Donate dialog that opens the Buy Me a Coffee page. Keep short."
+  },
+  "githubSponsors": "GitHub Sponsors",
+  "@githubSponsors": {
+    "description": "Button in the Donate dialog that opens the GitHub Sponsors page. Keep short."
+  },
   "done": "Done",
   "@done": {
     "description": "Button that closes a finished flow. Keep short."
@@ -1225,6 +1388,10 @@
   "@downloadQualityNote": {
     "description": "Help note under Download quality: songs above the limit are converted (transcoded) by the server; affects new downloads only."
   },
+  "downloadSettings": "Download settings",
+  "@downloadSettings": {
+    "description": "Link that opens the download settings."
+  },
   "downloadSyncNote": "Downloaded playlists follow your server: new songs are downloaded and removed songs are deleted. Otherwise this only happens on Wi-Fi.",
   "@downloadSyncNote": {
     "description": "Help note under the \"Update downloaded playlists on cellular\" setting explaining that downloaded playlists mirror server changes, normally only on Wi-Fi."
@@ -1236,6 +1403,32 @@
   "downloadTo": "Download to",
   "@downloadTo": {
     "description": "Dropdown label in Settings > Connection (Android): storage where downloads are saved (internal storage or SD card). Keep short."
+  },
+  "downloaded": "Downloaded",
+  "@downloaded": {
+    "description": "State label of an item stored on this device."
+  },
+  "downloadedToThisDevice": "Downloaded to this device",
+  "@downloadedToThisDevice": {
+    "description": "Caption after a size figure on the downloads page, as in \"12 GB downloaded to this device\"."
+  },
+  "downloadingCount": "Downloading {count}",
+  "@downloadingCount": {
+    "description": "Status on the downloads page. {count} is the number of running downloads.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadingPercent": "Downloading {percent}",
+  "@downloadingPercent": {
+    "description": "Accessibility status of an item being downloaded. {percent} is the progress such as \"40%\".",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
   },
   "downloads": "Downloads",
   "@downloads": {
@@ -1460,9 +1653,21 @@
       }
     }
   },
+  "findInThisList": "Find in this list",
+  "@findInThisList": {
+    "description": "Hint of the filter field on a song list."
+  },
+  "finishConnecting": "Finish connecting",
+  "@finishConnecting": {
+    "description": "Button that completes a pending Last.fm authorization."
+  },
   "finishedListening": "Finished listening",
   "@finishedListening": {
     "description": "Context menu item on a \"Jump back in\" item that marks it as finished and removes the resume point."
+  },
+  "flippingCoversBehindPlayerSetting": "Show flipping covers behind the player",
+  "@flippingCoversBehindPlayerSetting": {
+    "description": "Switch in Settings > Player: show a dimmed wall of album covers, whose tiles flip over one at a time, behind the now playing screen."
   },
   "floating": "Floating",
   "@floating": {
@@ -1475,6 +1680,14 @@
   "fluid": "Fluid",
   "@fluid": {
     "description": "Name of one animated background style for Studio Mode (full-screen player), in a dropdown. Keep short."
+  },
+  "forget": "Forget",
+  "@forget": {
+    "description": "Action that removes a manually added device. Keep short."
+  },
+  "forgetDevice": "Forget device",
+  "@forgetDevice": {
+    "description": "Accessibility label of the forget action on a device row."
   },
   "forgetMixesDebug": "Forget mixes, restart to re-sync (debug)",
   "@forgetMixesDebug": {
@@ -1525,6 +1738,10 @@
   "@genre": {
     "description": "Field name in the smart playlist rule editor and sort menu."
   },
+  "genreMix": "Genre mix",
+  "@genreMix": {
+    "description": "Menu entry that starts a mix from the genre of the current song."
+  },
   "genres": "Genres",
   "@genres": {
     "description": "\"Genres\": browse tab and search category. Keep short."
@@ -1541,6 +1758,10 @@
   "@getTokenFromListenBrainz": {
     "description": "Link text in the ListenBrainz connect form that opens the page with the user's token. listenbrainz.org is a website address; do not translate it."
   },
+  "getYourToken": "Get your token",
+  "@getYourToken": {
+    "description": "Link that opens the page where a scrobbling token is issued."
+  },
   "gigabytesLabel": "{count} GB",
   "@gigabytesLabel": {
     "description": "Size option such as cache limit. {count} is a number of gigabytes. Use your language's abbreviation for GB.",
@@ -1553,6 +1774,10 @@
   "goOffline": "Go offline",
   "@goOffline": {
     "description": "Tooltip on the offline toggle button; turns on offline mode (only downloads are used)."
+  },
+  "goOnline": "Go online",
+  "@goOnline": {
+    "description": "Menu entry that leaves manual offline mode."
   },
   "goToAlbum": "Go to album",
   "@goToAlbum": {
@@ -1578,6 +1803,14 @@
   "@hardEdges": {
     "description": "Panel style option in Settings > Interface: panels sit edge to edge without gaps or rounded corners. Keep short."
   },
+  "hideTitlesOnCustomCovers": "Hide titles on tiles with a custom cover",
+  "@hideTitlesOnCustomCovers": {
+    "description": "Setting: tiles of playlists that have their own cover image show only the cover, without the name over it."
+  },
+  "history": "History",
+  "@history": {
+    "description": "Title of the tab that lists what was played recently and most often."
+  },
   "hide": "Hide",
   "@hide": {
     "description": "Desktop window close-button option: hide the window (the app keeps running). Verb. Keep short."
@@ -1597,6 +1830,10 @@
   "hideLyrics": "Hide lyrics",
   "@hideLyrics": {
     "description": "Tooltip on the lyrics button in the player when lyrics are showing. Verb. Keep short."
+  },
+  "hideLyricsAndQueue": "Hide lyrics and queue",
+  "@hideLyricsAndQueue": {
+    "description": "Accessibility label of the side panel toggle on now playing."
   },
   "hideQueue": "Hide queue",
   "@hideQueue": {
@@ -1645,6 +1882,10 @@
   "homeSettingsSummary": "Rows and pins on the home page",
   "@homeSettingsSummary": {
     "description": "Short summary line under the Home entry in the Settings list."
+  },
+  "hour": "Hour",
+  "@hour": {
+    "description": "Label of a slider in the sleep timer dialog that picks the hour of the time when playback stops. Keep short."
   },
   "hoursAgo": "{count} h ago",
   "@hoursAgo": {
@@ -1695,6 +1936,37 @@
   "inLidarrNotMonitored": "In Lidarr, not monitored",
   "@inLidarrNotMonitored": {
     "description": "Button label on an album page: the album exists in Lidarr but Lidarr is not set to download it."
+  },
+  "inMinutesCount": "{count, plural, one{in 1 minute} other{in {count} minutes}}",
+  "@inMinutesCount": {
+    "description": "Sleep timer option. {count} is the number of minutes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inNamed": "In {name}",
+  "@inNamed": {
+    "description": "Caption after a size figure. {name} is a downloads tab name such as Albums.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inNamedOnThisDevice": "In {name} on this device",
+  "@inNamedOnThisDevice": {
+    "description": "Caption after a size figure. {name} is a downloads tab name such as Albums.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inUse": "In use",
+  "@inUse": {
+    "description": "Marker beside the server address that is currently used."
   },
   "inYourLibrary": "In your library",
   "@inYourLibrary": {
@@ -1785,6 +2057,10 @@
   "@jellyboxWillReconnect": {
     "description": "Text under \"You're offline\" on the TV offline screen."
   },
+  "join": "Join",
+  "@join": {
+    "description": "Action that adds a speaker to a group. Keep short."
+  },
   "joinDiscord": "Join Discord",
   "@joinDiscord": {
     "description": "Entry title in Settings > Support that opens the community Discord server. Keep short."
@@ -1800,6 +2076,19 @@
   "jumpBackIn": "Jump back in",
   "@jumpBackIn": {
     "description": "Home page section title listing albums and playlists the user can resume where they left off."
+  },
+  "jumpToALetter": "Jump to a letter",
+  "@jumpToALetter": {
+    "description": "Accessibility label of the button that opens the A–Z index."
+  },
+  "jumpToLetter": "Jump to {letter}",
+  "@jumpToLetter": {
+    "description": "Accessibility label of a letter in the A–Z index. {letter} is the letter.",
+    "placeholders": {
+      "letter": {
+        "type": "String"
+      }
+    }
   },
   "kbpsLabel": "{kbps} kbps",
   "@kbpsLabel": {
@@ -1842,6 +2131,10 @@
   "language": "Language",
   "@language": {
     "description": "Dropdown label in Settings > Interface for choosing the app language. Keep short."
+  },
+  "largerLyrics": "Larger lyrics",
+  "@largerLyrics": {
+    "description": "Accessibility label of the lyrics text size toggle."
   },
   "lastDayOfYear": "Last day of {year}",
   "@lastDayOfYear": {
@@ -1894,9 +2187,21 @@
   "@lastFmRejectedSession": {
     "description": "Error when Last.fm no longer accepts the stored session; the user must reconnect."
   },
+  "lastFmWaitingForAllow": "Waiting for you to allow JellyBox on Last.fm.",
+  "@lastFmWaitingForAllow": {
+    "description": "Status while Last.fm authorization is pending. Last.fm and JellyBox are product names."
+  },
   "lastPlayed": "Last played",
   "@lastPlayed": {
     "description": "Field name in the smart playlist rule editor and sort menu."
+  },
+  "layout": "Layout",
+  "@layout": {
+    "description": "Label of a dropdown in Settings > Player that picks between two visual arrangements of the now playing screen. Keep short."
+  },
+  "leave": "Leave",
+  "@leave": {
+    "description": "Action that removes a speaker from a group. Keep short."
   },
   "leaveGroup": "Leave group",
   "@leaveGroup": {
@@ -1937,6 +2242,15 @@
   "library": "Library",
   "@library": {
     "description": "\"Library\" folder title in Android Auto (browse the music collection). Noun. Keep short."
+  },
+  "libraryNamed": "Library: {name}",
+  "@libraryNamed": {
+    "description": "Menu entry that shows the current library and opens the library picker. {name} is the library name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "lidarrAddedTitle": "Lidarr added \"{title}\"",
   "@lidarrAddedTitle": {
@@ -2093,6 +2407,10 @@
   "@likedSongsNotDownloaded": {
     "description": "Empty-state text on the Liked songs page when offline and the liked songs are not downloaded."
   },
+  "limitSongsPerArtist": "Limit songs per artist",
+  "@limitSongsPerArtist": {
+    "description": "Checkbox in the smart playlist editor."
+  },
   "link": "Link",
   "@link": {
     "description": "Submit button that links a TV to the account. Verb. Keep short."
@@ -2149,6 +2467,10 @@
   "@linkTvNote": {
     "description": "Instructions in the Link a TV form. 'Settings' and 'Connect' refer to the TV app's own menu items; Jellybox Link is a product name."
   },
+  "linking": "Linking…",
+  "@linking": {
+    "description": "Button label while a device is being linked."
+  },
   "list": "List",
   "@list": {
     "description": "Layout option in Settings > Interface: show items as a list of rows (vs cards). Noun. Keep short."
@@ -2164,6 +2486,10 @@
   "loading": "Loading…",
   "@loading": {
     "description": "Placeholder shown in CarPlay while content loads. Keep short."
+  },
+  "loadingPreview": "Loading preview",
+  "@loadingPreview": {
+    "description": "Status under a catalogue track while its preview loads."
   },
   "lockTheProgressBar": "Lock the progress bar",
   "@lockTheProgressBar": {
@@ -2269,6 +2595,14 @@
   "@lyrics": {
     "description": "\"Lyrics\": group header in Settings > Player and tooltip on the lyrics button in the player. Noun. Keep short."
   },
+  "lyricsAndQueue": "Lyrics and queue",
+  "@lyricsAndQueue": {
+    "description": "Accessibility label of the side panel toggle on now playing."
+  },
+  "lyricsAndQueueBesidePlayerSetting": "Show lyrics and queue beside the player",
+  "@lyricsAndQueueBesidePlayerSetting": {
+    "description": "Setting label in the Tiles skin."
+  },
   "lyricsBlur": "Blur of other lines",
   "@lyricsBlur": {
     "description": "Dropdown label in Settings > Player > Lyrics: how much the lyric lines other than the current one are blurred. Keep short."
@@ -2310,6 +2644,10 @@
       }
     }
   },
+  "menu": "Menu",
+  "@menu": {
+    "description": "Label of the button that opens the side menu."
+  },
   "merryChristmasEve": "Merry Christmas Eve",
   "@merryChristmasEve": {
     "description": "Title of a seasonal greeting card shown on the home page on 24 December."
@@ -2329,6 +2667,10 @@
   "minimize": "Minimize",
   "@minimize": {
     "description": "Desktop window close-button option: minimise the window instead of closing. Verb. Keep short."
+  },
+  "minute": "Minute",
+  "@minute": {
+    "description": "Label of a slider in the sleep timer dialog that picks the minute of the time when playback stops. Keep short."
   },
   "minutes": "Minutes",
   "@minutes": {
@@ -2369,6 +2711,10 @@
         "type": "int"
       }
     }
+  },
+  "mix": "Mix",
+  "@mix": {
+    "description": "Label above an automatically built mix of songs."
   },
   "mixNoLongerAvailable": "This mix is no longer available",
   "@mixNoLongerAvailable": {
@@ -2428,6 +2774,14 @@
       }
     }
   },
+  "moreOptions": "More options",
+  "@moreOptions": {
+    "description": "Accessibility label of the three dot button that opens a menu."
+  },
+  "mosaic": "Mosaic",
+  "@mosaic": {
+    "description": "Name of one animated background style for Studio Mode (full-screen player), in a dropdown: a wall of album covers whose tiles flip over. Keep short."
+  },
   "mostPlayedLast30Days": "Most played in the last 30 days",
   "@mostPlayedLast30Days": {
     "description": "Subtitle of the \"On repeat\" playlist: the user's most played songs in the last 30 days."
@@ -2439,6 +2793,10 @@
   "multiUserSetting": "Enable multi-user usage",
   "@multiUserSetting": {
     "description": "Checkbox label in Settings > Servers: allow several users/accounts on this device."
+  },
+  "music": "Music",
+  "@music": {
+    "description": "Label under the app name on the home screen."
   },
   "musicBrainzArtist": "MusicBrainz artist",
   "@musicBrainzArtist": {
@@ -2464,6 +2822,10 @@
   "@mute": {
     "description": "Tooltip on the volume button that mutes sound. Verb. Keep short."
   },
+  "muted": "Muted",
+  "@muted": {
+    "description": "Shown on the volume indicator when the volume is zero."
+  },
   "myNewPlaylist": "My new playlist",
   "@myNewPlaylist": {
     "description": "Default name pre-filled in the Create playlist form."
@@ -2475,6 +2837,15 @@
   "nameAlreadyInLidarr": "\"{name}\" is already in Lidarr",
   "@nameAlreadyInLidarr": {
     "description": "Snackbar when the album or artist already exists in Lidarr. {name} is its name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nameGroup": "{name} group",
+  "@nameGroup": {
+    "description": "Accessibility label of a speaker group action. {name} is the action, such as Join or Leave.",
     "placeholders": {
       "name": {
         "type": "String"
@@ -2493,6 +2864,15 @@
   "nameRadio": "{name} Radio",
   "@nameRadio": {
     "description": "Name of a genre radio queue. {name} is the genre name, e.g. \"Jazz Radio\".",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nameWillBeRemovedFromDevice": "\"{name}\" will be removed from this device.",
+  "@nameWillBeRemovedFromDevice": {
+    "description": "Body of the confirmation before removing a download. {name} is the album or playlist name.",
     "placeholders": {
       "name": {
         "type": "String"
@@ -2541,9 +2921,17 @@
   "@newYearsEveGreeting": {
     "description": "Message of the New Year's Eve greeting card on the home page, written personally by the app's developer Alex."
   },
+  "newestFirst": "Newest first",
+  "@newestFirst": {
+    "description": "Sort direction label for date sorts."
+  },
   "newestRelease": "Newest release",
   "@newestRelease": {
     "description": "Artist page section heading above the artist's most recent album."
+  },
+  "next": "Next",
+  "@next": {
+    "description": "Accessibility label of the next song button."
   },
   "no": "No",
   "@no": {
@@ -2553,9 +2941,21 @@
   "@noAlbums": {
     "description": "Empty-state text when an artist or genre has no albums (TV)."
   },
+  "noAlbumsFound": "No albums found.",
+  "@noAlbumsFound": {
+    "description": "Shown on a catalogue artist page without albums."
+  },
   "noAlbumsFoundInFiles": "No albums found in these files.",
   "@noAlbumsFoundInFiles": {
     "description": "Shown when the uploaded files contain no recognisable albums."
+  },
+  "noAlbumsInThisGenre": "No albums in this genre.",
+  "@noAlbumsInThisGenre": {
+    "description": "Shown on an empty genre page."
+  },
+  "noAlbumsInYourLibrary": "No albums in your library.",
+  "@noAlbumsInYourLibrary": {
+    "description": "Shown on an artist page with no albums."
   },
   "noCastOrDlnaDevicesFound": "No Cast or DLNA devices found on this network.",
   "@noCastOrDlnaDevicesFound": {
@@ -2578,6 +2978,15 @@
   "@noDlnaDevicesFound": {
     "description": "Empty state in the Play on picker (platforms without Chromecast) when no DLNA devices were found."
   },
+  "noDownloadedNamedYet": "No downloaded {name} yet.",
+  "@noDownloadedNamedYet": {
+    "description": "Shown on an empty downloads tab. {name} is the tab name in lowercase, such as albums.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "noDownloads": "No downloads",
   "@noDownloads": {
     "description": "Empty-state text in the CarPlay Downloads tab. Keep short."
@@ -2589,6 +2998,10 @@
   "noFavouritesYet": "You haven't favourited anything yet.",
   "@noFavouritesYet": {
     "description": "Empty-state text on the Favourites page."
+  },
+  "noIcon": "No icon",
+  "@noIcon": {
+    "description": "Accessibility label of the option that removes the icon from a playlist cover."
   },
   "noLibrariesFound": "No libraries found :(",
   "@noLibrariesFound": {
@@ -2619,9 +3032,29 @@
   "@noMusicLibrariesFound": {
     "description": "Shown on the TV library picker when the server has no music libraries."
   },
+  "noNamedForQuery": "No {name} for “{query}”",
+  "@noNamedForQuery": {
+    "description": "Shown when a search filter has no results. {name} is the filter name in lowercase, such as albums. {query} is the search text.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "query": {
+        "type": "String"
+      }
+    }
+  },
   "noOtherDevicesOnJellyboxLink": "No other devices are signed in to Jellybox Link.",
   "@noOtherDevicesOnJellyboxLink": {
     "description": "Shown in the TV \"Play on\" dialog when no other devices are available."
+  },
+  "noPlaylistsYet": "No playlists yet.",
+  "@noPlaylistsYet": {
+    "description": "Shown in the add to playlist dialog when the user has no playlists."
+  },
+  "noPreview": "No preview",
+  "@noPreview": {
+    "description": "Accessibility status of a catalogue track without a preview."
   },
   "noResults": "No results",
   "@noResults": {
@@ -2639,6 +3072,14 @@
   "noServerAnsweredAtAddress": "No Jellyfin, Emby or Subsonic server answered at this address.",
   "@noServerAnsweredAtAddress": {
     "description": "Login page error when nothing that looks like a supported media server responds at the address the user typed. Keep the product names as they are."
+  },
+  "noSongs": "No songs.",
+  "@noSongs": {
+    "description": "Shown when a list has no songs."
+  },
+  "noSongsDownloadedOnTheirOwn": "No songs downloaded on their own yet.",
+  "@noSongsDownloadedOnTheirOwn": {
+    "description": "Shown on the songs tab of the downloads page when it is empty."
   },
   "noSongsFoundFor": "No songs found for \"{name}\"",
   "@noSongsFoundFor": {
@@ -2689,9 +3130,17 @@
   "@notFoundOnMusicBrainz": {
     "description": "Match status: no MusicBrainz match, so the album uses the tags from the uploaded files."
   },
+  "notInThisPlaylist": "Not in this playlist",
+  "@notInThisPlaylist": {
+    "description": "Accessibility status of a playlist row in the add to playlist dialog."
+  },
   "notInYourLibrary": "Not in your library",
   "@notInYourLibrary": {
     "description": "Artist page: heading and album card subtitle for albums by this artist that exist in the public catalogue but are not on the user's server."
+  },
+  "notLikedAnythingYet": "You haven't liked anything yet.",
+  "@notLikedAnythingYet": {
+    "description": "Shown on the empty favourites page."
   },
   "notNow": "Not now",
   "@notNow": {
@@ -2714,6 +3163,10 @@
         "type": "String"
       }
     }
+  },
+  "nothingDownloadedYet": "Nothing downloaded yet.",
+  "@nothingDownloadedYet": {
+    "description": "Shown on the empty downloads page."
   },
   "nothingFound": "Nothing found",
   "@nothingFound": {
@@ -2808,6 +3261,10 @@
       }
     }
   },
+  "notifications": "Notifications",
+  "@notifications": {
+    "description": "Menu entry that opens the changelog and news."
+  },
   "nowPlaying": "Now playing",
   "@nowPlaying": {
     "description": "Navigation item that opens the full-screen player (TV side rail). Keep short."
@@ -2840,6 +3297,10 @@
   "@offlineLibraryNotice": {
     "description": "Notice on browse/home pages (also TV) while offline."
   },
+  "offlineMode": "Offline mode",
+  "@offlineMode": {
+    "description": "Status label while manual offline mode is on."
+  },
   "offlineModeToggleNote": "Adds a button on the home page that stops all streaming, downloads and caching. Only downloaded songs play while it is on.",
   "@offlineModeToggleNote": {
     "description": "Help note under the offline mode toggle setting explaining what the home page button does."
@@ -2868,6 +3329,10 @@
   "@ok": {
     "description": "\"OK\" button that closes a dialog. Keep short."
   },
+  "oldestFirst": "Oldest first",
+  "@oldestFirst": {
+    "description": "Sort direction label for date sorts."
+  },
   "onClose": "On close",
   "@onClose": {
     "description": "Dropdown label in Settings > General (desktop): what happens when the window close button is clicked. Keep short."
@@ -2884,6 +3349,14 @@
   "onRepeat": "On repeat",
   "@onRepeat": {
     "description": "Name of the automatic playlist of the songs the user played most in the last 30 days (\"songs I have on repeat\"), shown as a playlist title. Not the repeat playback mode. Keep short."
+  },
+  "onYourNetwork": "On your network",
+  "@onYourNetwork": {
+    "description": "Header above companions found on the local network."
+  },
+  "online": "Online",
+  "@online": {
+    "description": "Connection status label, opposite of Offline."
   },
   "onlyThisAlbumWillBeMonitored": "Only this album will be monitored",
   "@onlyThisAlbumWillBeMonitored": {
@@ -2921,6 +3394,10 @@
   "@openOnIphoneToStart": {
     "description": "Message in CarPlay when the user is not signed in: open the app on the iPhone first. JellyBox is the app name; iPhone is a product name."
   },
+  "openSettings": "Open settings",
+  "@openSettings": {
+    "description": "Button that opens the settings page."
+  },
   "orUseAccountOnThisTv": "Or use an account already on this TV:",
   "@orUseAccountOnThisTv": {
     "description": "Label above buttons for Jellybox Link accounts already signed in on this TV (other profiles)."
@@ -2928,6 +3405,10 @@
   "original": "Original",
   "@original": {
     "description": "Streaming/download quality option: original file quality, no conversion. Keep short."
+  },
+  "originalOrder": "Original order",
+  "@originalOrder": {
+    "description": "Sort option that keeps a playlist in its stored order."
   },
   "other": "Other",
   "@other": {
@@ -2978,6 +3459,10 @@
   "@pasteListenBrainzToken": {
     "description": "Instructions in the ListenBrainz connect form. ListenBrainz is a product name; \"user token\" is ListenBrainz's term for the access key."
   },
+  "pause": "Pause",
+  "@pause": {
+    "description": "Accessibility label of the pause button."
+  },
   "perAlbum": "Per album",
   "@perAlbum": {
     "description": "Volume normalisation option: level volume per album (keeps differences between songs on an album). Keep short."
@@ -3006,6 +3491,10 @@
   "@pickYourColors": {
     "description": "Login page label above the colour theme picker."
   },
+  "pin": "Pin",
+  "@pin": {
+    "description": "Action that pins an item."
+  },
   "pinToHome": "Pin to home",
   "@pinToHome": {
     "description": "Mobile context menu item that pins the item to the home page."
@@ -3013,6 +3502,10 @@
   "pinToSidebar": "Pin to sidebar",
   "@pinToSidebar": {
     "description": "Desktop context menu item that pins the item to the sidebar."
+  },
+  "pinToStart": "Pin to start",
+  "@pinToStart": {
+    "description": "Button on an artist page that pins the artist to the home screen."
   },
   "pinned": "Pinned",
   "@pinned": {
@@ -3152,6 +3645,28 @@
   "@playlistOrder": {
     "description": "Sort option on a playlist page: the order defined in the playlist. Keep short."
   },
+  "playedTimesThisWeek": "{count, plural, one{Played once this week} other{Played {count} times this week}}",
+  "@playedTimesThisWeek": {
+    "description": "Line under a song title on the On Repeat tile: how many times the song was played in the last 7 days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playedTimesLast30Days": "{count, plural, one{Played once in the last 30 days} other{Played {count} times in the last 30 days}}",
+  "@playedTimesLast30Days": {
+    "description": "Line under a song title on the On Repeat tile: how many times the song was played in the last 30 days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onRepeatThisWeek": "On repeat this week",
+  "@onRepeatThisWeek": {
+    "description": "Line under a song count (e.g. \"12 songs\") on the On Repeat tile: songs played more than once in the last 7 days."
+  },
   "playlists": "Playlists",
   "@playlists": {
     "description": "\"Playlists\": browse tab, CarPlay/Android Auto tab/folder, search category. Keep short."
@@ -3188,6 +3703,10 @@
   "preview": "Preview",
   "@preview": {
     "description": "Small badge on a track of a catalogue album that has a short audio preview, and the context menu item that plays it."
+  },
+  "previous": "Previous",
+  "@previous": {
+    "description": "Accessibility label of the previous song button."
   },
   "privacy": "Privacy",
   "@privacy": {
@@ -3241,6 +3760,14 @@
   "@random": {
     "description": "Sort option: random order (CarPlay sort menu). Keep short."
   },
+  "randomOrder": "Random order",
+  "@randomOrder": {
+    "description": "Status line on a browse list sorted randomly."
+  },
+  "rate": "Rate",
+  "@rate": {
+    "description": "Label above the five stars in a song menu. Verb. Keep short."
+  },
   "rating": "Rating",
   "@rating": {
     "description": "Sort option on a playlist page: sort by star rating. Noun. Keep short."
@@ -3280,6 +3807,10 @@
   "rebuildMixesDebug": "Rebuild mixes (debug)",
   "@rebuildMixesDebug": {
     "description": "Developer-only tooltip on the home page (debug builds): regenerate the daily mixes."
+  },
+  "recent": "Recent",
+  "@recent": {
+    "description": "Heading above recent searches."
   },
   "recentReleases": "Recent releases",
   "@recentReleases": {
@@ -3348,6 +3879,14 @@
   "releaseTypeSingle": "Single",
   "@releaseTypeSingle": {
     "description": "Release type shown under a catalog album: a single."
+  },
+  "releaseDate": "Release date",
+  "@releaseDate": {
+    "description": "Sort option for albums: order by release date."
+  },
+  "released": "Released",
+  "@released": {
+    "description": "Label of the release date in album details."
   },
   "rememberLyricsMode": "Remember lyrics mode",
   "@rememberLyricsMode": {
@@ -3421,6 +3960,15 @@
   "removeMix": "Remove mix",
   "@removeMix": {
     "description": "Context menu item that deletes a saved instant mix."
+  },
+  "removeNamed": "Remove {name}",
+  "@removeNamed": {
+    "description": "Accessibility label of the button that removes a tag. {name} is the tag text.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "removeProfileMessage": "Their servers are signed out on this device and their downloads are deleted.",
   "@removeProfileMessage": {
@@ -3506,9 +4054,17 @@
       }
     }
   },
+  "resync": "Resync",
+  "@resync": {
+    "description": "Button that syncs everything again with Jellybox Link."
+  },
   "retry": "Retry",
   "@retry": {
     "description": "\"Retry\" button after a load failure. Verb. Keep short."
+  },
+  "reverseOrder": "Reverse order",
+  "@reverseOrder": {
+    "description": "Accessibility label of the button that flips the sort direction."
   },
   "right": "Right",
   "@right": {
@@ -3618,6 +4174,10 @@
   "@ruleYes": {
     "description": "Smart playlist rule operator for a yes/no field."
   },
+  "rules": "Rules",
+  "@rules": {
+    "description": "Heading above the rules in the smart playlist editor."
+  },
   "save": "Save",
   "@save": {
     "description": "\"Save\" submit button in forms. Verb. Keep short."
@@ -3643,6 +4203,10 @@
       }
     }
   },
+  "saving": "Saving…",
+  "@saving": {
+    "description": "Button label while a save is running."
+  },
   "scanAgain": "Scan again",
   "@scanAgain": {
     "description": "Tooltip on the button in the output device picker that searches the network for devices again. Keep short."
@@ -3663,13 +4227,34 @@
   "@searchAgain": {
     "description": "Button or tooltip that repeats a search. Keep short."
   },
+  "searchFailed": "Search failed",
+  "@searchFailed": {
+    "description": "Title shown when a search request failed."
+  },
   "searchFailedTryAgain": "Search failed. Try again.",
   "@searchFailedTryAgain": {
     "description": "Error in search results when the search request failed."
   },
+  "searchHintArtistsAlbumsSongs": "Artists, albums, songs",
+  "@searchHintArtistsAlbumsSongs": {
+    "description": "Hint in the search field."
+  },
   "seasonalEffectsSetting": "Holiday touches (snow, Santa hat, snowman, greetings)",
   "@seasonalEffectsSetting": {
     "description": "Checkbox label in Settings > Interface: show holiday decorations (snow, Santa hat, snowman, greetings)."
+  },
+  "seeAll": "See all",
+  "@seeAll": {
+    "description": "Link that opens the full list of a section."
+  },
+  "seeAllCount": "See all {count}",
+  "@seeAllCount": {
+    "description": "Link that opens the full list of a search section. {count} is the number of results.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "seeLess": "See less",
   "@seeLess": {
@@ -3723,6 +4308,15 @@
   "serverAlreadyAdded": "This server is already added.",
   "@serverAlreadyAdded": {
     "description": "Error when adding a server account that already exists in the app."
+  },
+  "serverNamed": "Server: {name}",
+  "@serverNamed": {
+    "description": "Entry in the library picker that switches to another server. {name} is the server name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "serverNotAccessible": "Server is not accessible. Check the server URL and your connection.",
   "@serverNotAccessible": {
@@ -3861,6 +4455,10 @@
       }
     }
   },
+  "shareList": "Share list",
+  "@shareList": {
+    "description": "Link in the cast picker that shares the list of found devices with the developer."
+  },
   "shareWhatJellyboxFound": "Share what JellyBox found?",
   "@shareWhatJellyboxFound": {
     "description": "Title of the dialog asking to send the discovered device list to the developer. JellyBox is the app name."
@@ -3868,6 +4466,10 @@
   "sharedSecret": "Shared secret",
   "@sharedSecret": {
     "description": "Label and placeholder of the Last.fm API shared secret field."
+  },
+  "show": "Show",
+  "@show": {
+    "description": "Generic action that reveals something. Keep short."
   },
   "showAlbumsAs": "Show albums as",
   "@showAlbumsAs": {
@@ -3943,6 +4545,14 @@
   "@showRecentlyPlayedRow": {
     "description": "TV setting (switch): show the \"Recently played\" row on the home page."
   },
+  "showTheCode": "Show the code",
+  "@showTheCode": {
+    "description": "Link that shows the pairing code again."
+  },
+  "shown": "Shown",
+  "@shown": {
+    "description": "State label of an option that is visible, opposite of hidden."
+  },
   "shuffle": "Shuffle",
   "@shuffle": {
     "description": "Android Auto button label for shuffle when it is off (tap to turn on). Keep short."
@@ -3995,6 +4605,10 @@
   "@singles": {
     "description": "Section heading on the artist page for singles. Keep short."
   },
+  "skin": "Skin",
+  "@skin": {
+    "description": "Label of the setting that picks the app skin."
+  },
   "skip": "Skip",
   "@skip": {
     "description": "Button: do not import this album. Keep short."
@@ -4011,6 +4625,10 @@
   "@sleepTimerAt": {
     "description": "Word in the sleep timer form before a clock time (\"stop at 23:30\"). Lowercase, part of a sentence built from controls. Keep short."
   },
+  "sleepTimerOn": "Sleep timer on",
+  "@sleepTimerOn": {
+    "description": "Accessibility label of the sleep timer button while a timer runs."
+  },
   "sleepTimerStopIn": "Stop in",
   "@sleepTimerStopIn": {
     "description": "Title of the sleep timer form (\"stop in N minutes / N tracks / at time\"). Keep short."
@@ -4022,6 +4640,10 @@
   "slow": "Slow",
   "@slow": {
     "description": "Animation speed option (Slow / Medium / Fast). Keep short."
+  },
+  "smallerLyrics": "Smaller lyrics",
+  "@smallerLyrics": {
+    "description": "Accessibility label of the lyrics text size toggle."
   },
   "smartAddGroup": "Group",
   "@smartAddGroup": {
@@ -4120,6 +4742,10 @@
   "smartOrder": "Order",
   "@smartOrder": {
     "description": "Section label in the smart playlist editor: sort order of the songs."
+  },
+  "smartPlaylist": "Smart playlist",
+  "@smartPlaylist": {
+    "description": "Label of a playlist that is built from rules."
   },
   "smartPlaylistCycle": "A playlist in these rules already uses this one.",
   "@smartPlaylistCycle": {
@@ -4228,13 +4854,50 @@
   "@sort": {
     "description": "Tooltip on the sort button. Verb/noun. Keep short."
   },
+  "sortAToZ": "A to Z",
+  "@sortAToZ": {
+    "description": "Sort direction label: names ascending. Shown lowercase in the Tiles skin."
+  },
   "sortBy": "Sort by",
   "@sortBy": {
     "description": "Title of the sort menu (CarPlay, TV browse page). Keep short."
   },
+  "sortFirstToLast": "First to last",
+  "@sortFirstToLast": {
+    "description": "Sort direction label: playlist order as stored."
+  },
+  "sortLastToFirst": "Last to first",
+  "@sortLastToFirst": {
+    "description": "Sort direction label: playlist order reversed."
+  },
+  "sortZToA": "Z to A",
+  "@sortZToA": {
+    "description": "Sort direction label: names descending."
+  },
+  "sortedByField": "By {field} · {direction}",
+  "@sortedByField": {
+    "description": "Status line on a browse list. {field} is the sort field name, {direction} a direction label such as \"A to Z\".",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "direction": {
+        "type": "String"
+      }
+    }
+  },
   "soundsLike": "Sounds like",
   "@soundsLike": {
     "description": "Search category label for songs that sound similar to the query (AudioMuse-AI sonic search). Keep short."
+  },
+  "starsCount": "{count, plural, one{1 star} other{{count} stars}}",
+  "@starsCount": {
+    "description": "A star rating. {count} is the number of stars.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "startAlbumMix": "Start album mix",
   "@startAlbumMix": {
@@ -4256,9 +4919,17 @@
   "@startSongMix": {
     "description": "Context menu action on a song: start a mix of songs similar to this one. Keep short."
   },
+  "starting": "Starting…",
+  "@starting": {
+    "description": "Button label while playback is starting."
+  },
   "stopDownload": "Stop download",
   "@stopDownload": {
     "description": "Tooltip on the download button while a download is in progress: cancel it. Keep short."
+  },
+  "stopPlaying": "Stop playing",
+  "@stopPlaying": {
+    "description": "Title of the sleep timer choices; followed by options such as \"in 15 minutes\"."
   },
   "stopPreview": "Stop preview",
   "@stopPreview": {
@@ -4267,6 +4938,10 @@
   "stopTimer": "Stop timer",
   "@stopTimer": {
     "description": "Button in the sleep timer form that cancels a running timer. Keep short."
+  },
+  "storage": "Storage",
+  "@storage": {
+    "description": "Heading above the storage figures on the downloads page."
   },
   "storageFreeOfTotal": "{free} free of {total}.",
   "@storageFreeOfTotal": {
@@ -4340,6 +5015,10 @@
   "@supportSettingsSummary": {
     "description": "Short summary line under the Support entry in the Settings list. Discord and GitHub are product names."
   },
+  "swipeOrTapAllForOtherResults": "Swipe or tap \"all\" to see the other results.",
+  "@swipeOrTapAllForOtherResults": {
+    "description": "Hint on a phone when the chosen search filter has no results."
+  },
   "switchProfile": "Switch profile",
   "@switchProfile": {
     "description": "Button/menu item that opens the profile picker to change user (TV). Keep short."
@@ -4359,6 +5038,14 @@
   "syncEverythingAgain": "Sync everything again",
   "@syncEverythingAgain": {
     "description": "Button that forces a full resync with Jellybox Link."
+  },
+  "syncNow": "Sync now",
+  "@syncNow": {
+    "description": "Link that checks downloaded playlists for changes now."
+  },
+  "synced": "Synced",
+  "@synced": {
+    "description": "Marker on the lyrics view when the lyrics follow the music."
   },
   "syncingEverythingAgain": "Syncing everything again. This can take a minute.",
   "@syncingEverythingAgain": {
@@ -4392,9 +5079,17 @@
   "@theAudioDbArtist": {
     "description": "Label of an external link to the artist on TheAudioDB. Keep short."
   },
+  "thirtySecondPreview": "30 second preview",
+  "@thirtySecondPreview": {
+    "description": "Status under a catalogue track that has a preview."
+  },
   "thisActionNeedsAConnection": "This action needs a connection",
   "@thisActionNeedsAConnection": {
     "description": "Snackbar when the user tries something that needs the server while offline."
+  },
+  "thisArtist": "this artist",
+  "@thisArtist": {
+    "description": "Used inside the Lidarr monitoring notice when the artist name is unknown."
   },
   "thisDevice": "This device",
   "@thisDevice": {
@@ -4404,13 +5099,29 @@
   "@thisTv": {
     "description": "Device row in the TV \"Play on\" dialog meaning the TV itself."
   },
+  "time": "Time",
+  "@time": {
+    "description": "Tab in the sleep timer dialog: stop playback at a chosen clock time. Keep short."
+  },
   "title": "Title",
   "@title": {
     "description": "Sort option: sort songs by title (song name). Noun. Keep short."
   },
+  "topResult": "Top result",
+  "@topResult": {
+    "description": "Heading above the best search match."
+  },
+  "topTracks": "Top tracks",
+  "@topTracks": {
+    "description": "Heading above an artist's most popular songs."
+  },
   "trackArtists": "Track artists",
   "@trackArtists": {
     "description": "Option of artistOnAlbums: show the artists of the album's individual tracks instead of the album artist. Keep short."
+  },
+  "trackInfo": "Track info",
+  "@trackInfo": {
+    "description": "Menu entry that shows details of the current song."
   },
   "tracksCount": "{count, plural, one{1 track} other{{count} tracks}}",
   "@tracksCount": {
@@ -4437,6 +5148,10 @@
   "tryAgain": "Try again",
   "@tryAgain": {
     "description": "\"Try again\" button after a failure (TV link dialog, Companion album import). Keep short."
+  },
+  "tryFewerLetters": "Try fewer letters, or check the spelling.",
+  "@tryFewerLetters": {
+    "description": "Body shown when a search has no results."
   },
   "tunnel": "Tunnel",
   "@tunnel": {
@@ -4508,6 +5223,10 @@
   "@typeCodeOnYourPhone": {
     "description": "Detail text under the \"Connect\" Jellybox Link row in TV settings: connecting works by entering a code on a phone."
   },
+  "typeToSearchLibrary": "Type to search your library.",
+  "@typeToSearchLibrary": {
+    "description": "Shown on the empty search page."
+  },
   "unavailableTrack": "Unavailable track",
   "@unavailableTrack": {
     "description": "Placeholder title for a song in another device's queue that this server could not find."
@@ -4516,6 +5235,10 @@
   "@unknownAlbum": {
     "description": "Fallback title for an imported album without a title tag."
   },
+  "unlike": "Unlike",
+  "@unlike": {
+    "description": "Accessibility label of the button that removes a like."
+  },
   "unmute": "Unmute",
   "@unmute": {
     "description": "Tooltip on the volume button when sound is muted. Verb. Keep short."
@@ -4523,6 +5246,10 @@
   "unpair": "Unpair",
   "@unpair": {
     "description": "Button that removes the pairing with the companion plugin. Keep short."
+  },
+  "unpin": "Unpin",
+  "@unpin": {
+    "description": "Action that removes a pinned item."
   },
   "unpinFromHome": "Unpin from home",
   "@unpinFromHome": {
@@ -4549,6 +5276,10 @@
   "@upNext": {
     "description": "Title of the play queue shown in Android Auto."
   },
+  "upTo": "Up to",
+  "@upTo": {
+    "description": "Prefix before a star rating limit in a smart playlist rule, as in \"Up to 3 stars\"."
+  },
   "updateAvailable": "JellyBox {version} is available",
   "@updateAvailable": {
     "description": "Banner text when a new app version exists. {version} is the version number; JellyBox is the app name.",
@@ -4561,6 +5292,15 @@
   "updatedJustNow": "just now",
   "@updatedJustNow": {
     "description": "Smart playlist bar: when the songs were last recalculated, less than a minute ago."
+  },
+  "updatedWhen": "Updated {when}",
+  "@updatedWhen": {
+    "description": "When a smart playlist was last refreshed. {when} is a relative time such as \"2 hours ago\".",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
   },
   "updatedYesterday": "yesterday",
   "@updatedYesterday": {
@@ -4656,6 +5396,10 @@
       }
     }
   },
+  "volume": "Volume",
+  "@volume": {
+    "description": "Accessibility label of the volume slider."
+  },
   "volumeNormalization": "Volume normalization",
   "@volumeNormalization": {
     "description": "Dropdown label in Settings > Player for volume normalisation (levelling loudness between songs). Keep short."
@@ -4708,6 +5452,10 @@
   "@window": {
     "description": "Group header in Settings > General (desktop) above app window options. Keep short."
   },
+  "working": "Working…",
+  "@working": {
+    "description": "Button label while a request is running."
+  },
   "year": "Year",
   "@year": {
     "description": "Field name in the smart playlist rule editor and sort menu."
@@ -4715,6 +5463,10 @@
   "yes": "Yes",
   "@yes": {
     "description": "\"Yes\" button in confirmation dialogs. Keep short."
+  },
+  "youAreOffline": "You're offline.",
+  "@youAreOffline": {
+    "description": "Shown in place of a list that needs a connection."
   },
   "youMayAlsoLike": "You may also like",
   "@youMayAlsoLike": {

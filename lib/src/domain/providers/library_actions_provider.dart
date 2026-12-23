@@ -14,7 +14,20 @@ import 'package:jplayer/src/domain/providers/home_sections_provider.dart';
 import 'package:jplayer/src/domain/providers/item_list_providers.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
+import 'package:jplayer/src/domain/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
+
+final sessionRatingsProvider = StateProvider<Map<String, int>>((ref) {
+  ref.watch(currentUserProvider);
+  return const {};
+});
+
+int shownRating(WidgetRef ref, LibraryItem item) =>
+    ref.watch(sessionRatingsProvider)[item.id] ?? item.userData.rating;
+
+bool canRateFromMenu(WidgetRef ref, LibraryItem item) =>
+    (item.kind == ItemKind.song || item.kind == ItemKind.album) &&
+    ref.read(ratingsEnabledProvider);
 
 typedef PlaylistAddResult = ({int added, bool failed});
 
@@ -58,6 +71,9 @@ class LibraryActions {
 
   Future<LibraryItem> rate(LibraryItem item, int rating) async {
     await _ref.read(mediaServerClientProvider).setRating(item.id, rating);
+    _ref
+        .read(sessionRatingsProvider.notifier)
+        .update((ratings) => {...ratings, item.id: rating});
     return item.copyWith(userData: item.userData.copyWith(rating: rating));
   }
 

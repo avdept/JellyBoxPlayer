@@ -36,7 +36,9 @@ class JellyboxCloudSettings extends ConsumerWidget {
 
   void _resync(BuildContext context, WidgetRef ref) {
     unawaited(
-      ref.read(cloudProvider.notifier).track(const {'k': 'resync'}),
+      ref.read(cloudProvider.notifier).track({
+        'k': S.current.resync.toLowerCase(),
+      }),
     );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(S.of(context).syncingEverythingAgain)),
@@ -120,7 +122,7 @@ class _ServerConnectionRow extends ConsumerWidget {
             spacing: 8,
             children: [
               Icon(icon, size: 18),
-              Text('Connection: ${info.label}'),
+              Text(S.current.connectionStatus(info.label)),
             ],
           ),
           Padding(

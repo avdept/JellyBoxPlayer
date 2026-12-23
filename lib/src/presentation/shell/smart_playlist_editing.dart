@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_evaluator.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_presets.dart';
@@ -35,18 +36,16 @@ bool smartSortStartsDescending(SmartSortField field) =>
     field != SmartSortField.album;
 
 String smartPreviewCount(SmartResult preview) {
-  final count = preview.truncated
-      ? 'At least ${preview.matched} songs match'
-      : '${preview.matched} songs match';
-  final kept = preview.songs.length == preview.matched
-      ? ''
-      : ', ${preview.songs.length} kept';
-  return '$count$kept';
+  final kept = preview.songs.length;
+  return switch ((preview.truncated, kept == preview.matched)) {
+    (true, true) => S.current.smartAtLeastMatch(preview.matched),
+    (false, true) => S.current.smartMatch(preview.matched),
+    (true, false) => S.current.smartAtLeastMatchKept(preview.matched, kept),
+    (false, false) => S.current.smartMatchKept(preview.matched, kept),
+  };
 }
 
-const smartPreviewTruncatedNote =
-    'These rules cover a large part of the library, so only part '
-    'of it was checked. Add a genre, artist or date rule to narrow it.';
+String get smartPreviewTruncatedNote => S.current.smartPreviewTruncatedNote;
 
 mixin SmartPlaylistEditing<T extends ConsumerStatefulWidget>
     on ConsumerState<T> {
@@ -365,11 +364,11 @@ mixin SmartPlaylistEditing<T extends ConsumerStatefulWidget>
       }
       if (mounted) onSaved(saved);
     } on SmartPlaylistCycle {
-      _fail('A playlist in these rules already uses this one.');
+      _fail(S.current.smartPlaylistCycle);
     } on InvalidSmartRules {
-      _fail('Some rules are incomplete.');
+      _fail(S.current.smartRulesIncomplete);
     } on Object catch (failure) {
-      _fail("Couldn't save: $failure");
+      _fail(S.current.couldNotSaveError('$failure'));
     }
   }
 

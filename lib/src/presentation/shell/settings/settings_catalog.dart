@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/discord/discord_presence_handler.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
@@ -28,18 +29,21 @@ class SettingsScope {
     this.skins = const {},
     this.skinId = '',
     this.landscapePlayer = false,
+    this.lyricsBlur = true,
   });
 
   factory SettingsScope.of(
     BuildContext context,
     WidgetRef ref, {
     bool landscapePlayer = false,
+    bool lyricsBlur = true,
   }) => SettingsScope(
     device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
     cellular: deviceHasCellular,
     skins: ref.watch(skinChoicesProvider),
     skinId: ref.watch(activeSkinProvider).id,
     landscapePlayer: landscapePlayer,
+    lyricsBlur: lyricsBlur,
   );
 
   final DeviceType device;
@@ -47,37 +51,39 @@ class SettingsScope {
   final Map<String, String> skins;
   final String skinId;
   final bool landscapePlayer;
+  final bool lyricsBlur;
 }
 
-const browseTabLabels = <ItemList, String>{
-  ItemList.albums: 'Albums',
-  ItemList.artists: 'Artists',
-  ItemList.songs: 'Songs',
-  ItemList.playlists: 'Playlists',
-  ItemList.genres: 'Genres',
+Map<ItemList, String> get browseTabLabels => <ItemList, String>{
+  ItemList.albums: S.current.albums,
+  ItemList.artists: S.current.artists,
+  ItemList.songs: S.current.songs,
+  ItemList.playlists: S.current.playlists,
+  ItemList.genres: S.current.genres,
 };
 
-const animationSpeedLabels = <AnimationSpeed, String>{
-  AnimationSpeed.none: 'None',
-  AnimationSpeed.slow: 'Slow',
-  AnimationSpeed.medium: 'Medium',
-  AnimationSpeed.fast: 'Fast',
+Map<AnimationSpeed, String> get animationSpeedLabels =>
+    <AnimationSpeed, String>{
+      AnimationSpeed.none: S.current.none,
+      AnimationSpeed.slow: S.current.slow,
+      AnimationSpeed.medium: S.current.medium,
+      AnimationSpeed.fast: S.current.fast,
+    };
+
+Map<KeepScreenOn, String> get keepScreenOnLabels => <KeepScreenOn, String>{
+  KeepScreenOn.never: S.current.never,
+  KeepScreenOn.charging: S.current.whileCharging,
+  KeepScreenOn.always: S.current.always,
 };
 
-const keepScreenOnLabels = <KeepScreenOn, String>{
-  KeepScreenOn.never: 'Never',
-  KeepScreenOn.charging: 'While charging',
-  KeepScreenOn.always: 'Always',
-};
-
-const _streamQualityLabels = <StreamQuality, String>{
-  StreamQuality.original: 'Original',
-  StreamQuality.kbps320: '320 kbps',
-  StreamQuality.kbps256: '256 kbps',
-  StreamQuality.kbps192: '192 kbps',
-  StreamQuality.kbps128: '128 kbps',
-  StreamQuality.kbps96: '96 kbps',
-  StreamQuality.kbps64: '64 kbps',
+Map<StreamQuality, String> get _streamQualityLabels => <StreamQuality, String>{
+  StreamQuality.original: S.current.original,
+  StreamQuality.kbps320: S.current.kbpsLabel(320),
+  StreamQuality.kbps256: S.current.kbpsLabel(256),
+  StreamQuality.kbps192: S.current.kbpsLabel(192),
+  StreamQuality.kbps128: S.current.kbpsLabel(128),
+  StreamQuality.kbps96: S.current.kbpsLabel(96),
+  StreamQuality.kbps64: S.current.kbpsLabel(64),
 };
 
 ToggleEntry settingToggle(
@@ -140,80 +146,106 @@ List<SettingEntry> settingsCatalog(
   SettingsSection.connection => _connection(watch, scope),
   SettingsSection.home => _home(watch),
   SettingsSection.interface => _interface(watch, scope),
-  SettingsSection.player => _player(watch),
+  SettingsSection.player => _player(watch, scope),
   SettingsSection.integrations => _integrations(watch),
   SettingsSection.support => const [CustomEntry(SettingSlot.support)],
   SettingsSection.about => _about(watch),
 };
 
+const _languageEndonyms = <String, String>{
+  'de': 'Deutsch',
+  'en': 'English',
+  'fr': 'Français',
+};
+
+String _selectedLanguage(Watch watch) {
+  final value = watch(appSettingsProvider)[AppSetting.appLanguage];
+  final known = {
+    'system',
+    for (final locale in S.delegate.supportedLocales) locale.toString(),
+  };
+  return value is String && known.contains(value) ? value : 'system';
+}
+
 List<SettingEntry> _general(Watch watch) => [
+  ChoiceEntry<String>(
+    label: S.current.language,
+    value: _selectedLanguage(watch),
+    options: {
+      'system': S.current.system,
+      for (final locale in S.delegate.supportedLocales)
+        locale.toString():
+            _languageEndonyms[locale.toString()] ?? locale.toString(),
+    },
+    onPicked: (ref, value) => ref
+        .read(appSettingsProvider.notifier)
+        .setValue(AppSetting.appLanguage, value),
+  ),
   if (CloseBehavior.supported) ...[
-    const SettingsHeader('Window'),
+    SettingsHeader(S.current.window),
     settingChoice(
       watch,
-      'On close',
+      S.current.onClose,
       AppSetting.closeAction,
       closeActionProvider,
-      const {
-        CloseAction.close: 'Close',
-        CloseAction.hideToTray: 'Hide to tray',
-        CloseAction.hide: 'Hide',
-        CloseAction.minimize: 'Minimize',
+      {
+        CloseAction.close: S.current.close,
+        CloseAction.hideToTray: S.current.hideToTray,
+        CloseAction.hide: S.current.hide,
+        CloseAction.minimize: S.current.minimize,
       },
     ),
   ],
-  const SettingsHeader('Casting'),
+  SettingsHeader(S.current.casting),
   settingToggle(
     watch,
     AppSetting.manualDlnaDevices,
-    'Allow adding DLNA devices via direct URL',
+    S.current.manualDlnaDevicesSetting,
   ),
-  const SettingsNote(
-    'Adds an option to the cast picker to add a DLNA device by its '
-    'address, for networks where devices are not found automatically, '
-    'such as Tailscale or another VPN.',
+  SettingsNote(
+    S.current.manualDlnaDevicesNote,
   ),
 ];
 
 List<SettingEntry> _servers(Watch watch, SettingsScope scope) => [
-  const SettingsHeader('Accounts'),
+  SettingsHeader(S.current.accounts),
   const CustomEntry(SettingSlot.serverAccounts),
-  settingToggle(watch, AppSetting.multiUser, 'Enable multi-user usage'),
+  settingToggle(watch, AppSetting.multiUser, S.current.multiUserSetting),
   if (watch(settingProvider(AppSetting.multiUser))) ...[
     settingToggle(
       watch,
       AppSetting.loginToLastProfile,
-      'Login to last profile',
+      S.current.loginToLastProfile,
     ),
     ActionEntry(
       id: SettingAction.whoIsListening,
-      label: "Who's listening?",
+      label: S.current.whosListening,
       run: (context, ref) async {
         context.go(Routes.profiles.path);
         return null;
       },
     ),
   ],
-  const SettingsHeader('Addresses'),
+  SettingsHeader(S.current.addresses),
   const CustomEntry(SettingSlot.serverAddresses),
-  const SettingsHeader('Libraries'),
+  SettingsHeader(S.current.libraries),
   settingToggle(
     watch,
     AppSetting.allLibrariesChoice,
-    'Show "All libraries" in library selector',
+    S.current.allLibrariesChoiceSetting,
   ),
   if (watch(serverCapabilitiesProvider.select((c) => c.multiLibrarySelection)))
     settingToggle(
       watch,
       AppSetting.multiLibrarySelection,
-      'Allow multi-library selection',
+      S.current.multiLibrarySelectionSetting,
     ),
   if (!scope.device.isDesktop)
     ActionEntry(
       id: SettingAction.logOut,
       label: watch(accountsProvider).length > 1
-          ? 'Log out of all servers'
-          : 'Log out',
+          ? S.current.logOutOfAllServers
+          : S.current.logOut,
       run: (context, ref) async {
         await ref.read(authProvider.notifier).logout();
         return null;
@@ -230,29 +262,29 @@ List<SettingEntry> _connection(Watch watch, SettingsScope scope) => [
       settingToggle(
         watch,
         AppSetting.hideContinuityInCastPicker,
-        'Hide continuity from cast selector',
+        S.current.hideContinuityInCastPickerSetting,
       ),
     if (!scope.device.isDesktop)
       settingToggle(
         watch,
         AppSetting.carTakesQueue,
-        "Continue the other device's queue here when the car connects",
+        S.current.carTakesQueueSetting,
       ),
   ],
-  const SettingsHeader('Network'),
+  SettingsHeader(S.current.network),
   settingToggle(
     watch,
     AppSetting.offlineModeToggle,
-    'Show offline mode toggle',
+    S.current.offlineModeToggleSetting,
   ),
-  const SettingsNote(
-    'Adds a button on the home page that stops all '
-    'streaming, downloads and caching. Only downloaded '
-    'songs play while it is on.',
+  SettingsNote(
+    S.current.offlineModeToggleNote,
   ),
   settingChoice(
     watch,
-    scope.cellular ? 'Streaming quality on Wi-Fi' : 'Streaming quality',
+    scope.cellular
+        ? S.current.streamingQualityOnWifi
+        : S.current.streamingQuality,
     AppSetting.streamQualityWifi,
     streamQualityWifiProvider,
     _streamQualityLabels,
@@ -260,206 +292,205 @@ List<SettingEntry> _connection(Watch watch, SettingsScope scope) => [
   if (scope.cellular)
     settingChoice(
       watch,
-      'Streaming quality on cellular',
+      S.current.streamingQualityOnCellular,
       AppSetting.streamQualityCellular,
       streamQualityCellularProvider,
       _streamQualityLabels,
     ),
-  const SettingsNote(
-    'Songs above the limit are converted by your server. '
-    'Changes apply from the next song.',
+  SettingsNote(
+    S.current.streamingQualityLimitNote,
   ),
   settingChoice(
     watch,
-    'Conversion format',
+    S.current.conversionFormat,
     AppSetting.transcodeCodec,
     transcodeCodecProvider,
-    const {
-      TranscodeCodec.automatic: 'Automatic',
+    {
+      TranscodeCodec.automatic: S.current.automatic,
       TranscodeCodec.opus: 'Opus',
     },
   ),
   SettingsNote(
     Platform.isIOS || Platform.isMacOS
-        ? 'Format your server converts downloaded and cached songs '
-              'to. Opus sounds better than AAC or MP3 at the same '
-              'bitrate. Streaming stays AAC on this device, at 1.5x the '
-              'bitrate to make up for it.'
-        : 'Format your server converts songs to, for streaming and '
-              'downloads. Opus sounds better than AAC or MP3 at the '
-              'same bitrate. Songs that need to stay lossless are not '
-              'affected.',
+        ? S.current.conversionFormatNoteApple
+        : S.current.conversionFormatNote,
   ),
-  const SettingsHeader('Cache'),
+  SettingsHeader(S.current.cache),
   settingChoice(
     watch,
-    'Cache limit',
+    S.current.cacheLimit,
     AppSetting.forwardCacheLimit,
     forwardCacheLimitProvider,
-    const {
-      ForwardCacheLimit.off: 'Off',
-      ForwardCacheLimit.mb500: '500 MB',
-      ForwardCacheLimit.gb1: '1 GB',
-      ForwardCacheLimit.gb2: '2 GB',
-      ForwardCacheLimit.gb4: '4 GB',
-      ForwardCacheLimit.gb8: '8 GB',
+    {
+      ForwardCacheLimit.off: S.current.off,
+      ForwardCacheLimit.mb500: S.current.megabytesLabel(500),
+      ForwardCacheLimit.gb1: S.current.gigabytesLabel(1),
+      ForwardCacheLimit.gb2: S.current.gigabytesLabel(2),
+      ForwardCacheLimit.gb4: S.current.gigabytesLabel(4),
+      ForwardCacheLimit.gb8: S.current.gigabytesLabel(8),
     },
     action: ActionEntry(
       id: SettingAction.purgeCache,
-      label: 'Empty cache',
+      label: S.current.emptyCache,
       confirm: (
-        title: 'Empty the cache?',
-        message: 'Tracks cached ahead for offline playback will be deleted.',
+        title: S.current.emptyCacheQuestion,
+        message: S.current.emptyCacheWarning,
       ),
       run: (context, ref) async {
         await ref.read(forwardCacheProvider.notifier).purge();
-        return 'Cache emptied';
+        return S.current.cacheEmptied;
       },
     ),
   ),
   if (watch(forwardCacheLimitProvider).isEnabled)
     settingChoice(
       watch,
-      'Cache ahead',
+      S.current.cacheAhead,
       AppSetting.forwardCacheWindow,
       forwardCacheWindowProvider,
-      const {
-        ForwardCacheWindow.min10: '10 min',
-        ForwardCacheWindow.min15: '15 min',
-        ForwardCacheWindow.min30: '30 min',
-        ForwardCacheWindow.min45: '45 min',
-        ForwardCacheWindow.min60: '60 min',
+      {
+        ForwardCacheWindow.min10: S.current.minutesAbbreviated(10),
+        ForwardCacheWindow.min15: S.current.minutesAbbreviated(15),
+        ForwardCacheWindow.min30: S.current.minutesAbbreviated(30),
+        ForwardCacheWindow.min45: S.current.minutesAbbreviated(45),
+        ForwardCacheWindow.min60: S.current.minutesAbbreviated(60),
       },
     ),
   ActionEntry(
     id: SettingAction.clearImageCache,
-    label: 'Clear image cache',
+    label: S.current.clearImageCache,
     confirm: (
-      title: 'Clear the image cache?',
-      message:
-          'Artwork will be downloaded again from your server as you browse.',
+      title: S.current.clearImageCacheQuestion,
+      message: S.current.clearImageCacheWarning,
     ),
     run: (context, ref) async {
       await ArtworkCache.instance.emptyCache();
       PaintingBinding.instance.imageCache
         ..clear()
         ..clearLiveImages();
-      return 'Image cache cleared';
+      return S.current.imageCacheCleared;
     },
   ),
-  const SettingsHeader('Downloads'),
+  SettingsHeader(S.current.downloads),
   if (Platform.isAndroid) const CustomEntry(SettingSlot.downloadLocation),
   settingChoice(
     watch,
-    'Download quality',
+    S.current.downloadQuality,
     AppSetting.downloadQuality,
     downloadQualityProvider,
     _streamQualityLabels,
   ),
-  const SettingsNote(
-    'Songs above the limit are converted by your server '
-    'before they are saved. Applies to new downloads only.',
+  SettingsNote(
+    S.current.downloadQualityNote,
   ),
   if (scope.cellular) ...[
     settingToggle(
       watch,
       AppSetting.downloadSyncOnCellular,
-      'Update downloaded playlists on cellular',
+      S.current.downloadSyncOnCellularSetting,
     ),
-    const SettingsNote(
-      'Downloaded playlists follow your server: new songs '
-      'are downloaded and removed songs are deleted. '
-      'Otherwise this only happens on Wi-Fi.',
+    SettingsNote(
+      S.current.downloadSyncNote,
     ),
   ],
-  const SettingsHeader('Sync'),
+  SettingsHeader(S.current.sync),
   settingChoice(
     watch,
-    'Content update interval',
+    S.current.contentUpdateInterval,
     AppSetting.contentUpdateInterval,
     contentUpdateIntervalProvider,
-    const {
-      ContentUpdateInterval.min1: '1 minute',
-      ContentUpdateInterval.min5: '5 minutes',
-      ContentUpdateInterval.min15: '15 minutes',
-      ContentUpdateInterval.min30: '30 minutes',
-      ContentUpdateInterval.never: 'Never',
+    {
+      ContentUpdateInterval.min1: S.current.minutesCount(1),
+      ContentUpdateInterval.min5: S.current.minutesCount(5),
+      ContentUpdateInterval.min15: S.current.minutesCount(15),
+      ContentUpdateInterval.min30: S.current.minutesCount(30),
+      ContentUpdateInterval.never: S.current.never,
     },
     action: ActionEntry(
       id: SettingAction.refreshContent,
-      label: 'Refresh now',
+      label: S.current.refreshNow,
       run: (context, ref) async {
         ref.read(homeActionsProvider).refreshSections();
-        return 'Home page refreshed';
+        return S.current.homePageRefreshed;
       },
     ),
   ),
-  const SettingsNote(
-    'How often the home page refreshes and downloaded '
-    'playlists check your server for changes.',
+  SettingsNote(
+    S.current.contentUpdateIntervalNote,
   ),
 ];
 
 List<SettingEntry> _home(Watch watch) => [
-  const SettingsHeader('Rows'),
+  SettingsHeader(S.current.rows),
   settingToggle(
     watch,
     AppSetting.generatedPlaylistsDisabled,
-    'Disable auto-generated playlists',
+    S.current.disableAutoGeneratedPlaylists,
   ),
-  settingToggle(watch, AppSetting.favouritesHidden, 'Hide favourites'),
+  settingToggle(watch, AppSetting.favouritesHidden, S.current.hideFavourites),
   settingToggle(
     watch,
     AppSetting.recentlyPlayedHidden,
-    'Hide recently played',
+    S.current.hideRecentlyPlayed,
   ),
-  const SettingsHeader('Recent releases'),
+  SettingsHeader(S.current.recentReleases),
   settingToggle(
     watch,
     AppSetting.recentReleasesHidden,
-    'Hide recent releases',
+    S.current.hideRecentReleases,
   ),
-  const SettingsNote(
-    'Albums ordered by release year, so new music stays visible '
-    'when older albums are added to the library.',
+  SettingsNote(
+    S.current.recentReleasesNote,
   ),
   settingToggle(
     watch,
     AppSetting.recentReleasesTinted,
-    'Colour cards from cover art',
+    S.current.recentReleasesTintedSetting,
   ),
-  const SettingsHeader('Pins'),
-  settingToggle(watch, AppSetting.pinsEnabled, 'Enable pins'),
+  SettingsHeader(S.current.moods),
+  SettingsNote(S.current.moodsNote),
+  settingToggle(
+    watch,
+    AppSetting.moodsWithPlaylists,
+    S.current.showMoodsUnderPlaylists,
+  ),
+  settingToggle(
+    watch,
+    AppSetting.moodCoversAuto,
+    S.current.generateMoodCovers,
+  ),
+  SettingsHeader(S.current.pins),
+  settingToggle(watch, AppSetting.pinsEnabled, S.current.enablePins),
   settingChoice(
     watch,
-    'Pins longevity',
+    S.current.pinsLongevity,
     AppSetting.pinLongevity,
     pinLongevityProvider,
-    const {
-      PinLongevity.days7: '7 days',
-      PinLongevity.days14: '14 days',
-      PinLongevity.days30: '30 days',
-      PinLongevity.infinite: 'Infinite',
+    {
+      PinLongevity.days7: S.current.daysCount(7),
+      PinLongevity.days14: S.current.daysCount(14),
+      PinLongevity.days30: S.current.daysCount(30),
+      PinLongevity.infinite: S.current.infinite,
     },
   ),
-  const SettingsNote('Auto expire pins to keep it always fresh.'),
+  SettingsNote(S.current.pinsLongevityNote),
 ];
 
 List<SettingEntry> _interface(Watch watch, SettingsScope scope) {
   final visibleTabs = watch(visibleBrowseTabsProvider);
   final hiddenCovers = watch(hiddenAnimatedCoversProvider).length;
   return [
-    const SettingsHeader('Navigation'),
+    SettingsHeader(S.current.navigation),
     settingChoice(
       watch,
-      'Default start page',
+      S.current.defaultStartPage,
       AppSetting.defaultStartPage,
       defaultStartPageProvider,
-      const {StartPage.home: 'Home', StartPage.browse: 'Browse'},
+      {StartPage.home: S.current.home, StartPage.browse: S.current.browse},
     ),
     settingChoice(
       watch,
-      'Default browse tab',
+      S.current.defaultBrowseTab,
       AppSetting.defaultBrowseTab,
       defaultBrowseTabProvider,
       {for (final tab in visibleTabs) tab: browseTabLabels[tab]!},
@@ -467,12 +498,12 @@ List<SettingEntry> _interface(Watch watch, SettingsScope scope) {
     settingToggle(
       watch,
       AppSetting.letterRuler,
-      'Show A–Z index on browse lists sorted by name',
+      S.current.letterRulerSetting,
     ),
-    const SettingsHeader('Browse tabs'),
+    SettingsHeader(S.current.browseTabs),
     for (final tab in ItemList.values)
       ToggleEntry(
-        label: 'Enable ${browseTabLabels[tab]} tab',
+        label: S.current.enableBrowseTab(browseTabLabels[tab]!),
         value: visibleTabs.contains(tab),
         onChanged: visibleTabs.contains(tab) && visibleTabs.length == 1
             ? null
@@ -480,23 +511,23 @@ List<SettingEntry> _interface(Watch watch, SettingsScope scope) {
                   .read(appSettingsProvider.notifier)
                   .setBrowseTabVisible(tab, visible: value),
       ),
-    const SettingsHeader('Artist page'),
+    SettingsHeader(S.current.artistPage),
     settingToggle(
       watch,
       AppSetting.artistPopularHidden,
-      'Hide popular songs and newest release',
+      S.current.artistPopularHiddenSetting,
     ),
     settingChoice(
       watch,
-      'Show albums as',
+      S.current.showAlbumsAs,
       AppSetting.artistAlbumLayout,
       artistAlbumLayoutProvider,
-      const {BrowseLayout.cards: 'Cards', BrowseLayout.rows: 'List'},
+      {BrowseLayout.cards: S.current.cards, BrowseLayout.rows: S.current.list},
     ),
-    const SettingsHeader('Look'),
+    SettingsHeader(S.current.look),
     if (scope.skins.length > 1)
       ChoiceEntry<String>(
-        label: 'Skin',
+        label: S.current.skin,
         value: scope.skinId,
         options: scope.skins,
         onPicked: (ref, id) => ref
@@ -504,96 +535,108 @@ List<SettingEntry> _interface(Watch watch, SettingsScope scope) {
             .setValue(AppSetting.uiSkin, id),
       ),
     const CustomEntry(SettingSlot.skinLook),
-    settingToggle(watch, AppSetting.ratingsHidden, 'Hide song ratings'),
-    const SettingsHeader('Live cover art'),
+    settingToggle(watch, AppSetting.ratingsHidden, S.current.hideSongRatings),
+    settingToggle(
+      watch,
+      AppSetting.qualityBadgesShown,
+      S.current.showQualityBadges,
+    ),
+    SettingsNote(S.current.showQualityBadgesNote),
+    SettingsHeader(S.current.liveCoverArt),
     settingToggle(
       watch,
       AppSetting.animatedCoversAlbum,
-      'Show on album page',
+      S.current.showOnAlbumPage,
     ),
     if (!scope.device.isDesktop)
       settingToggle(
         watch,
         AppSetting.animatedCoversNowPlaying,
-        'Show on Playing now',
+        S.current.showOnPlayingNow,
       ),
     if (scope.device.isMobile && scope.landscapePlayer)
       settingToggle(
         watch,
         AppSetting.animatedCoversLandscape,
-        'Show in landscape mode',
+        S.current.showInLandscapeMode,
       ),
     if (hiddenCovers > 0)
       ActionEntry(
         id: SettingAction.showHiddenCovers,
         label: hiddenCovers == 1
-            ? 'Show 1 hidden live cover'
-            : 'Show $hiddenCovers hidden live covers',
+            ? S.current.showHiddenLiveCovers(1)
+            : S.current.showHiddenLiveCovers(hiddenCovers),
         run: (context, ref) async {
           await ref.read(hiddenAnimatedCoversProvider.notifier).showAll();
           return null;
         },
       ),
     if (TvMode.isChoosable) ...[
-      const SettingsHeader('TV'),
+      SettingsHeader(S.current.tv),
       settingChoice(
         watch,
-        'TV mode',
+        S.current.tvMode,
         AppSetting.tvMode,
         tvModePreferenceProvider,
-        const {
-          TvModePreference.auto: 'Auto',
-          TvModePreference.enabled: 'Enabled',
-          TvModePreference.disabled: 'Disabled',
+        {
+          TvModePreference.auto: S.current.auto,
+          TvModePreference.enabled: S.current.enabled,
+          TvModePreference.disabled: S.current.disabled,
         },
       ),
-      const SettingsNote(
-        'Auto turns it on in Plasma Bigscreen. Restart JellyBox to apply.',
+      SettingsNote(
+        S.current.tvModeNote,
       ),
     ],
   ];
 }
 
-List<SettingEntry> _player(Watch watch) => [
-  const SettingsHeader('Playback'),
-  settingToggle(watch, AppSetting.infinitePlayback, 'Infinite playback'),
-  const SettingsNote(
-    'When the queue is about to end, adds songs similar to what '
-    'you have been playing. Paused while repeat is on.',
+List<SettingEntry> _player(Watch watch, SettingsScope scope) => [
+  SettingsHeader(S.current.playback),
+  settingToggle(watch, AppSetting.infinitePlayback, S.current.infinitePlayback),
+  SettingsNote(
+    S.current.infinitePlaybackNote,
   ),
   settingChoice(
     watch,
-    'Volume normalization',
+    S.current.volumeNormalization,
     AppSetting.volumeNormalization,
     volumeNormalizationProvider,
-    const {
-      VolumeNormalization.off: 'Off',
-      VolumeNormalization.track: 'Per song',
-      VolumeNormalization.album: 'Per album',
+    {
+      VolumeNormalization.off: S.current.off,
+      VolumeNormalization.track: S.current.perSong,
+      VolumeNormalization.album: S.current.perAlbum,
     },
   ),
-  const SettingsNote(
-    'Turns loud songs down so everything plays at a similar volume. '
-    'Uses the loudness your server measured: Jellyfin 10.9 or newer, '
-    'or ReplayGain tags on Navidrome. Per album keeps the volume '
-    'differences inside an album. This device only, not when casting.',
+  SettingsNote(
+    S.current.volumeNormalizationNote,
   ),
-  const CustomEntry(SettingSlot.skinPlayer),
-  const SettingsHeader('Lyrics'),
   settingChoice(
     watch,
-    'Lyrics text alignment',
+    S.current.artistOnAlbums,
+    AppSetting.artistDisplay,
+    artistDisplayProvider,
+    {
+      ArtistDisplay.artist: S.current.trackArtists,
+      ArtistDisplay.albumArtist: S.current.albumArtistField,
+    },
+  ),
+  const CustomEntry(SettingSlot.skinPlayer),
+  SettingsHeader(S.current.lyrics),
+  settingChoice(
+    watch,
+    S.current.lyricsTextAlignment,
     AppSetting.lyricsAlignment,
     lyricsAlignmentProvider,
-    const {
-      LyricsAlignment.left: 'Left',
-      LyricsAlignment.center: 'Middle',
-      LyricsAlignment.right: 'Right',
+    {
+      LyricsAlignment.left: S.current.left,
+      LyricsAlignment.center: S.current.middle,
+      LyricsAlignment.right: S.current.right,
     },
   ),
   settingRange(
     watch,
-    'Lyrics text size',
+    S.current.lyricsTextSize,
     AppSetting.lyricsTextSize,
     lyricsTextSizeProvider,
     min: lyricsTextSizeMin,
@@ -601,25 +644,25 @@ List<SettingEntry> _player(Watch watch) => [
     step: 10,
     suffix: '%',
   ),
-  settingChoice(
-    watch,
-    'Blur of other lines',
-    AppSetting.lyricsBlur,
-    lyricsBlurProvider,
-    const {
-      LyricsBlur.off: 'Disabled',
-      LyricsBlur.medium: 'Medium',
-      LyricsBlur.hard: 'Hard',
-    },
-  ),
+  if (scope.lyricsBlur)
+    settingChoice(
+      watch,
+      S.current.lyricsBlur,
+      AppSetting.lyricsBlur,
+      lyricsBlurProvider,
+      {
+        LyricsBlur.off: S.current.disabled,
+        LyricsBlur.medium: S.current.medium,
+        LyricsBlur.hard: S.current.hard,
+      },
+    ),
   settingToggle(
     watch,
     AppSetting.lrclibLyrics,
-    'Find missing lyrics on LRCLIB',
+    S.current.lrclibLyricsSetting,
   ),
-  const SettingsNote(
-    'When your server has no lyrics for a song, looks '
-    'them up on lrclib.net, a free public lyrics library.',
+  SettingsNote(
+    S.current.lrclibLyricsNote,
   ),
 ];
 
@@ -641,19 +684,17 @@ List<SettingEntry> _integrations(Watch watch) {
       settingToggle(
         watch,
         AppSetting.discordRichPresence,
-        'Share what I am listening to on Discord',
+        S.current.discordPresenceSetting,
         onEnabled: () => Telemetry.integrationConnected('discord'),
       ),
       if (watch(settingProvider(AppSetting.discordRichPresence))) ...[
         settingToggle(
           watch,
           AppSetting.discordAlbumArt,
-          'Show album covers on Discord',
+          S.current.discordAlbumArtSetting,
         ),
-        const SettingsNote(
-          'Covers are looked up on MusicBrainz by album and '
-          'artist, so they can differ from the artwork on '
-          'your server.',
+        SettingsNote(
+          S.current.discordAlbumArtNote,
         ),
       ],
     ],
@@ -661,7 +702,7 @@ List<SettingEntry> _integrations(Watch watch) {
     settingToggle(
       watch,
       AppSetting.fanartArtistBackgrounds,
-      'Show fanart.tv backgrounds on artist pages',
+      S.current.fanartArtistBackgroundsSetting,
     ),
     if (watch(settingProvider(AppSetting.fanartArtistBackgrounds)))
       const CustomEntry(SettingSlot.fanart),
@@ -671,15 +712,15 @@ List<SettingEntry> _integrations(Watch watch) {
       settingToggle(
         watch,
         AppSetting.lidarrHideAddButton,
-        'Hide "Add to Lidarr"',
+        S.current.lidarrHideAddButtonSetting,
       ),
     ],
     if (catalog != null) ...[
-      const SettingsHeader('Discover'),
+      SettingsHeader(S.current.discover),
       settingToggle(
         watch,
         AppSetting.catalogDiscovery,
-        'Discover music on ${catalog.brand.name}',
+        S.current.discoverMusicOn(catalog.brand.name),
       ),
       SettingsNote(catalog.brand.description),
     ],
@@ -687,18 +728,16 @@ List<SettingEntry> _integrations(Watch watch) {
 }
 
 List<SettingEntry> _about(Watch watch) => [
-  const SettingsHeader('Privacy'),
+  SettingsHeader(S.current.privacy),
   settingToggle(
     watch,
     AppSetting.telemetryOptOut,
-    'Opt out of analytics and crash reports',
+    S.current.telemetryOptOutSetting,
   ),
-  const SettingsNote(
-    'Jellybox counts app launches and sends crash reports to '
-    'help fix bugs. Nothing about your library or listening '
-    'is collected.',
+  SettingsNote(
+    S.current.telemetryNote,
   ),
-  const SettingsHeader('App'),
+  SettingsHeader(S.current.app),
   const CustomEntry(SettingSlot.changelog),
   if (kDebugMode) ...[
     ActionEntry(
@@ -711,7 +750,7 @@ List<SettingEntry> _about(Watch watch) => [
     ),
     ActionEntry(
       id: SettingAction.queueCache,
-      label: 'Queue cache',
+      label: S.current.queueCache,
       run: (context, ref) async {
         context.open(const QueueCacheDestination());
         return null;

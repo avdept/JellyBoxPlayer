@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 
-const needsConnectionMessage = 'This action needs a connection';
+String get needsConnectionMessage => S.current.thisActionNeedsAConnection;
 
 Future<void> likePlayingSong(
   WidgetRef ref,

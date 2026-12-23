@@ -189,11 +189,23 @@ class SubsonicClient implements MediaServerClient {
 
     if (query.sort == ItemSort.rating) return _albumsByRating(query);
 
+    final byYear = query.sort == ItemSort.releaseDate;
+    final newestFirst = query.direction == SortDirection.descending;
     final albums = await _api.getAlbumList2(
-      type: subsonicAlbumListType(query.sort),
+      type: byYear ? subsonicByYearListType : subsonicAlbumListType(query.sort),
       size: query.limit,
       offset: query.startIndex,
       musicFolderId: query.libraryId,
+      fromYear: !byYear
+          ? null
+          : newestFirst
+          ? _now().year
+          : subsonicEarliestReleaseYear,
+      toYear: !byYear
+          ? null
+          : newestFirst
+          ? subsonicEarliestReleaseYear
+          : _now().year,
     );
     return subsonicOpenPage(
       [for (final album in albums) album.toLibraryItem()],

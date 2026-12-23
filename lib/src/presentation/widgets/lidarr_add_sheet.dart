@@ -65,10 +65,7 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet>
           const SizedBox(height: 12),
           if (confirmingMonitor) ...[
             Text(
-              'Monitoring the artist tells Lidarr to monitor every album '
-              'by $monitoredArtistName, '
-              'not only this one. Lidarr will also keep adding new '
-              'releases as they come out.',
+              S.current.monitorArtistNote(monitoredArtistName),
               style: TextStyle(fontSize: 14, color: muted),
             ),
             const SizedBox(height: 8),
@@ -176,13 +173,13 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet>
             const SizedBox(height: 16),
             if (unmonitoredId != null)
               ModalFormActions(
-                submitLabel: 'Monitor',
+                submitLabel: S.current.monitor,
                 onSubmit: () => unawaited(monitorExisting(unmonitoredId)),
                 busy: submitting,
               )
             else if (canAdd)
               ModalFormActions(
-                submitLabel: 'Add',
+                submitLabel: S.current.add,
                 onSubmit: placement.valueOrNull == null ? () {} : requestAdd,
                 busy: submitting || placement.isLoading,
               ),

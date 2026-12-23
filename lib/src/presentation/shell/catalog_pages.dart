@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
 
@@ -6,11 +7,11 @@ export 'package:jplayer/src/domain/providers/catalog_preview_provider.dart'
     show catalogPreviewProvider;
 export 'package:jplayer/src/domain/providers/catalog_provider.dart';
 
-const Map<CatalogReleaseType, String> catalogReleaseLabels = {
-  CatalogReleaseType.album: 'Albums',
-  CatalogReleaseType.ep: 'EPs',
-  CatalogReleaseType.single: 'Singles',
-  CatalogReleaseType.compilation: 'Compilations',
+Map<CatalogReleaseType, String> get catalogReleaseLabels => {
+  CatalogReleaseType.album: S.current.albums,
+  CatalogReleaseType.ep: S.current.eps,
+  CatalogReleaseType.single: S.current.singles,
+  CatalogReleaseType.compilation: S.current.compilations,
 };
 
 typedef CatalogReleaseSection = ({

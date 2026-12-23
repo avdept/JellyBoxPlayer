@@ -199,7 +199,7 @@ class ColorThemePicker extends ConsumerWidget {
   final bool centered;
   final bool scrollable;
 
-  static const Map<ColorTheme, String> labels = {
+  static Map<ColorTheme, String> get labels => {
     ColorTheme.oxblood: 'Oxblood',
     ColorTheme.midnightBrass: 'Midnight Brass',
     ColorTheme.champagne: 'Champagne',
@@ -207,7 +207,7 @@ class ColorThemePicker extends ConsumerWidget {
     ColorTheme.copperNoir: 'Copper Noir',
     ColorTheme.plumVelvet: 'Plum Velvet',
     ColorTheme.inkAndIce: 'Ink & Ice',
-    ColorTheme.original: 'Original',
+    ColorTheme.original: S.current.original,
     ColorTheme.leica: 'Leica',
     ColorTheme.classicBlue: 'Classic Blue',
     ColorTheme.hermes: 'Hermès',

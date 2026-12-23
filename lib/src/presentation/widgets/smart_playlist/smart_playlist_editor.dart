@@ -82,7 +82,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor>
   Widget build(BuildContext context) {
     final sections = [
       if (creating) ..._presets(),
-      _label('Name'),
+      _label(S.current.name),
       AppTextInput(
         controller: nameController,
         fontSize: 16,
@@ -108,7 +108,9 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor>
       const SizedBox(height: 16),
       _previewSection(),
     ];
-    final title = creating ? 'New smart playlist' : 'Edit smart playlist';
+    final title = creating
+        ? S.current.newSmartPlaylist
+        : S.current.editSmartPlaylist;
     if (!widget.inSheet) {
       return SmartModalTheme(
         child: Padding(
@@ -201,8 +203,8 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor>
       Wrap(
         spacing: 8,
         children: [
-          SmartAddButton(label: 'Rule', onPressed: addRule),
-          SmartAddButton(label: 'Group', onPressed: addGroup),
+          SmartAddButton(label: S.current.smartAddRule, onPressed: addRule),
+          SmartAddButton(label: S.current.smartAddGroup, onPressed: addGroup),
         ],
       ),
     ];
@@ -250,7 +252,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor>
               value: sort.descending,
               values: const [true, false],
               label: (descending) =>
-                  descending ? 'Highest first' : 'Lowest first',
+                  descending ? S.current.highestFirst : S.current.lowestFirst,
               onChanged: (descending) =>
                   setSortDescending(descending: descending),
             ),
@@ -266,9 +268,9 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor>
             for (final option in SmartLimit.values)
               SmartChoiceChip(
                 label: switch (option) {
-                  SmartLimit.none => 'No limit',
-                  SmartLimit.songs => 'Songs',
-                  SmartLimit.minutes => 'Minutes',
+                  SmartLimit.none => S.current.noLimit,
+                  SmartLimit.songs => S.current.songs,
+                  SmartLimit.minutes => S.current.minutes,
                 },
                 selected: option == limit,
                 onSelected: () => pickLimit(option),
@@ -293,7 +295,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor>
         children: [
           AppCheckbox(
             value: perArtist,
-            label: const Text('At most'),
+            label: Text(S.current.smartAtMost),
             onChanged: (on) => setPerArtist(on: on),
           ),
           if (perArtist)
@@ -314,7 +316,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor>
     final colors = AppColors.from(context);
     final secondary = TextStyle(fontSize: 13, color: colors.secondaryText);
     if (!hasRules) {
-      return Text('Add a rule to see which songs match.', style: secondary);
+      return Text(S.current.smartAddRuleToPreview, style: secondary);
     }
     if (!rules.isValid) {
       return Text(
@@ -413,7 +415,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor>
                     dimension: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Text(creating ? 'Create' : 'Save'),
+                : Text(creating ? S.current.create : S.current.save),
           ),
         ],
       ),

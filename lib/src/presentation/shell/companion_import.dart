@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/constants.dart';
 import 'package:jplayer/src/core/companion/companion_client.dart';
 import 'package:jplayer/src/core/companion/companion_files.dart';
@@ -70,7 +71,7 @@ Future<bool> queuePathsForCompanion(WidgetRef ref, List<String> paths) async {
   if (items.isEmpty) return false;
   final title = paths.length == 1
       ? p.basename(paths.single)
-      : '${paths.length} items';
+      : S.current.itemsCount(paths.length);
   unawaited(
     ref.read(companionImportProvider.notifier).send(items, title: title),
   );
@@ -96,7 +97,7 @@ Future<bool> queuePickedFilesForCompanion(WidgetRef ref) async {
   if (items.isEmpty) return false;
   final title = items.length == 1
       ? items.single.relativePath
-      : '${items.length} files';
+      : S.current.filesCount(items.length);
   unawaited(
     ref.read(companionImportProvider.notifier).send(items, title: title),
   );
@@ -117,26 +118,25 @@ bool companionBatchCanDismiss(UploadBatch batch, CompanionJob? job) =>
 String companionAlbumDetails(CompanionAlbum album) => [
   if (album.artist.isNotEmpty) album.artist,
   if (album.year.isNotEmpty) album.year,
-  if (album.trackCount == 1) '1 track',
-  if (album.trackCount > 1) '${album.trackCount} tracks',
+  if (album.trackCount == 1) S.current.tracksCount(1),
+  if (album.trackCount > 1) S.current.tracksCount(album.trackCount),
 ].join(' · ');
 
 String companionIgnoredLabel(int count) =>
-    count == 1 ? '1 file was not used.' : '$count files were not used.';
+    count == 1 ? S.current.filesNotUsed(1) : S.current.filesNotUsed(count);
 
 String companionMatchLabel(CompanionMatch match) => switch (match) {
-  CompanionMatch.exact => 'Found on MusicBrainz',
-  CompanionMatch.check =>
-    'Possible MusicBrainz match, check it on the companion page',
-  CompanionMatch.pending => 'Looking it up on MusicBrainz…',
+  CompanionMatch.exact => S.current.foundOnMusicBrainz,
+  CompanionMatch.check => S.current.possibleMusicBrainzMatch,
+  CompanionMatch.pending => S.current.lookingItUpOnMusicBrainz,
   CompanionMatch.none ||
-  CompanionMatch.error => 'Not found on MusicBrainz, tags from the files',
+  CompanionMatch.error => S.current.notFoundOnMusicBrainz,
 };
 
 String companionAlbumStateLabel(String state) => switch (state) {
-  CompanionAlbumState.queued => 'Waiting…',
-  CompanionAlbumState.processing => 'Converting…',
-  CompanionAlbumState.placing => 'Copying into your library…',
+  CompanionAlbumState.queued => S.current.waiting,
+  CompanionAlbumState.processing => S.current.converting,
+  CompanionAlbumState.placing => S.current.copyingIntoLibrary,
   _ => '',
 };
 

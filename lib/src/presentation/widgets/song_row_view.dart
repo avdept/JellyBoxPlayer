@@ -144,11 +144,21 @@ class SongRowView extends ConsumerWidget {
       ),
     );
 
+    Widget? ratingHeader({required bool dense}) =>
+        ratingsSupported && onRatingChanged != null
+        ? ContextMenuRating(
+            item: song,
+            dense: dense,
+            onChanged: (rating) => onRatingChanged!(song, rating),
+          )
+        : null;
+
     return GestureDetector(
       onLongPress: (!isDesktop && optionsBuilder != null)
           ? () => showLongPressContextMenuSheet(
               context,
               actions: optionsBuilder!(context),
+              header: ratingHeader(dense: false),
             )
           : null,
       onSecondaryTapUp: optionsBuilder != null
@@ -156,6 +166,7 @@ class SongRowView extends ConsumerWidget {
               context,
               position: details.globalPosition,
               actions: optionsBuilder!(context),
+              header: ratingHeader(dense: true),
             )
           : null,
       child: SimpleListTile(

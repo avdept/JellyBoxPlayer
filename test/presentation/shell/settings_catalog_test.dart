@@ -145,6 +145,23 @@ void main() {
     );
   });
 
+  test('lyrics blur is offered only where lyrics can blur', () {
+    List<SettingEntry> player({required bool lyricsBlur}) => settingsCatalog(
+      container.read,
+      SettingsSection.player,
+      SettingsScope(device: desktop, cellular: false, lyricsBlur: lyricsBlur),
+    );
+
+    expect(
+      player(lyricsBlur: true).whereType<ChoiceEntry<LyricsBlur>>(),
+      hasLength(1),
+    );
+    expect(
+      player(lyricsBlur: false).whereType<ChoiceEntry<LyricsBlur>>(),
+      isEmpty,
+    );
+  });
+
   test('no section lists a setting twice', () {
     for (final section in SettingsSection.values) {
       for (final device in [desktop, phone]) {

@@ -2,11 +2,17 @@ import 'package:faker_dart/faker_dart.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/data/backend/media_server_client.dart';
+import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../../app_wrapper.dart';
 import '../../provider_container.dart';
+
+class _MockClient extends Mock implements MediaServerClient {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -38,6 +44,61 @@ void main() {
       ),
     );
   }
+
+  testWidgets('on a phone, the long-press menu rates the album', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(400, 900)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = _MockClient();
+    when(() => client.setRating(any(), any())).thenAnswer((_) async {});
+    await tester.pumpWidget(
+      createTestApp(
+        providerContainer: createProviderContainer(
+          overrides: [
+            ratingsEnabledProvider.overrideWithValue(true),
+            mediaServerClientProvider.overrideWithValue(client),
+          ],
+        ),
+        home: Center(
+          child: SizedBox(
+            width: 200,
+            height: 260,
+            child: AlbumView(
+              album: mockAlbum,
+              optionsBuilder: (context) => [
+                ContextMenuAction(
+                  entry: ContextMenuEntry.play,
+                  icon: const Icon(Icons.play_arrow),
+                  label: const Text('Play'),
+                  run: () async {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(Duration.zero);
+    await tester.longPress(find.byType(AlbumView));
+    await tester.pumpAndSettle();
+
+    final stars = tester.getRect(find.byType(RatingStars));
+    await tester.tapAt(stars.centerLeft + Offset(stars.width * 0.7, 0));
+    await tester.pump();
+    verify(() => client.setRating(mockAlbum.id, 4)).called(1);
+
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byType(AlbumView));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<RatingStars>(find.byType(RatingStars)).rating,
+      4,
+    );
+  });
 
   double playButtonOpacity(WidgetTester tester) => tester
       .widget<AnimatedOpacity>(

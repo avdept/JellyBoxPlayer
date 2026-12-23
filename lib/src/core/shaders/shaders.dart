@@ -7,6 +7,6 @@ export 'shader_config.dart';
 
 ShaderConfig? studioShaderFor(StudioBackground background) =>
     switch (background) {
-      StudioBackground.aurora => null,
+      StudioBackground.aurora || StudioBackground.mosaic => null,
       StudioBackground.fluid => FluidShader.config,
     };

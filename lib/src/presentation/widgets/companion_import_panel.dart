@@ -245,8 +245,10 @@ class _BatchView extends ConsumerWidget {
               children: [
                 LinearProgressIndicator(value: batch.progress),
                 Text(
-                  'Uploading ${companionSizeLabel(batch.sentBytes)} of '
-                  '${companionSizeLabel(batch.totalBytes)}',
+                  S.current.uploadingProgress(
+                    companionSizeLabel(batch.sentBytes),
+                    companionSizeLabel(batch.totalBytes),
+                  ),
                   style: TextStyle(fontSize: 13, color: muted),
                 ),
               ],
@@ -522,7 +524,7 @@ class CompanionDropOverlay extends StatelessWidget {
                 color: theme.colorScheme.primary,
               ),
               Text(
-                'Drop to add to your library',
+                S.current.dropToAddToLibrary,
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: theme.colorScheme.onPrimary,
                 ),
