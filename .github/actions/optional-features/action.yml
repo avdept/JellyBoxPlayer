@@ -60,6 +60,7 @@ runs:
         fi
         # pubspec_overrides.yaml replaces the dependency_overrides section of
         # pubspec.yaml, so the vendored audio_session and audio_service forks
-        # must be repeated.
-        printf 'dependency_overrides:\n%s  audio_session:\n    path: ./packages/audio_session\n  audio_service:\n    path: ./packages/audio_service\n' \
+        # must be repeated. private_skins asks for just_audio_background by
+        # name only, so the vendored fork is pinned here too.
+        printf 'dependency_overrides:\n%s  audio_session:\n    path: ./packages/audio_session\n  audio_service:\n    path: ./packages/audio_service\n  just_audio_background:\n    path: ./packages/just_audio_background\n' \
           "$entries" > "$overrides"
