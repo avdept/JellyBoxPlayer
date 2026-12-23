@@ -1,3 +1,11 @@
+## 0.18.19+jellybox.3 (LOCAL FORK)
+
+* PATCH (macOS): `stopService` clears the cached now-playing fields and reports
+  the stopped state; the fields are published again as soon as the command
+  center is registered, so a paused track shows after a stop. Elapsed time is
+  extrapolated from `updateTime`, so late artwork no longer rewinds the
+  progress shown in Control Center. iOS is unchanged.
+
 ## 0.18.19+jellybox.2 (LOCAL FORK)
 
 * PATCH (Android): the session queue published to controllers starts at the

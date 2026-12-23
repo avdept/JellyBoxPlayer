@@ -48,7 +48,7 @@ As this is a solo-maintained open-source project, response times may occasionall
 - The JellyBox client applications (iOS, macOS, Android, and desktop builds) and all code in this repository
 - Handling and storage of Jellyfin server credentials and access tokens on-device
 - Network communication between JellyBox and a Jellyfin server (e.g. TLS handling, certificate validation)
-- Vulnerabilities in the bundled native components in this repository (`mediakeys_proxy`, `native_route_picker`, the vendored `just_audio_background` package)
+- Vulnerabilities in the bundled native components in this repository (`native_route_picker`, the vendored `just_audio_background` package)
 - Crash-reporting/telemetry data handling (Sentry integration)
 
 ### Out of scope

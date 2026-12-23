@@ -167,7 +167,7 @@ Future<void> main() async {
   if (Platform.isIOS) CarPlayHandler.initialize(container, carContent);
   SiriHandler.initialize(container, carContent);
   if (Platform.isAndroid) AndroidAutoHandler.initialize(container, carContent);
-  RemoteOutputSession.initialize(container);
+  if (Platform.isAndroid) RemoteOutputSession.initialize(container);
   AndroidOutputRoute.initialize(container);
   NowPlayingWidgetSync.initialize(container);
   WidgetCommands.initialize(container, carContent);
@@ -236,6 +236,9 @@ Future<void> main() async {
   if (Platform.isWindows) await SmtcHandler.initialize(container);
 
   container.read(cloudProvider.notifier);
+  if (Platform.isMacOS || Platform.isLinux) {
+    RemoteOutputSession.initialize(container);
+  }
 
   DiscordPresenceHandler.initialize(container);
   ScrobbleHandler.initialize(

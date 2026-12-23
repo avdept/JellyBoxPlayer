@@ -17,7 +17,6 @@ import flutter_volume_controller
 import in_app_review
 import just_audio
 import media_kit_video
-import mediakeys_proxy
 import native_route_picker
 import package_info_plus
 import screen_retriever_macos
@@ -44,7 +43,6 @@ func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
   InAppReviewPlugin.register(with: registry.registrar(forPlugin: "InAppReviewPlugin"))
   JustAudioPlugin.register(with: registry.registrar(forPlugin: "JustAudioPlugin"))
   MediaKitVideoPlugin.register(with: registry.registrar(forPlugin: "MediaKitVideoPlugin"))
-  MediakeysProxyPlugin.register(with: registry.registrar(forPlugin: "MediakeysProxyPlugin"))
   NativeRoutePickerPlugin.register(with: registry.registrar(forPlugin: "NativeRoutePickerPlugin"))
   FPPPackageInfoPlusPlugin.register(with: registry.registrar(forPlugin: "FPPPackageInfoPlusPlugin"))
   ScreenRetrieverMacosPlugin.register(with: registry.registrar(forPlugin: "ScreenRetrieverMacosPlugin"))

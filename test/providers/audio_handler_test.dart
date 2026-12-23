@@ -10,6 +10,19 @@ class _MockAudioPlayer extends Mock implements AudioPlayer {}
 
 class _MockSequenceState extends Mock implements SequenceState {}
 
+class _RemoteHandler extends BaseAudioHandler {
+  final calls = <String>[];
+
+  @override
+  Future<void> play() async => calls.add('play');
+
+  @override
+  Future<void> pause() async => calls.add('pause');
+
+  @override
+  Future<void> skipToNext() async => calls.add('next');
+}
+
 void main() {
   late _MockAudioPlayer player;
   late StreamController<PlaybackEvent> events;
@@ -48,6 +61,64 @@ void main() {
     when(() => player.position).thenReturn(position);
     events.add(PlaybackEvent(updatePosition: position));
   }
+
+  group('DesktopAudioHandler', () {
+    late DesktopAudioHandler desktop;
+    late _RemoteHandler remote;
+
+    setUp(() {
+      desktop = DesktopAudioHandler()..local = handler;
+      remote = _RemoteHandler()
+        ..mediaItem.add(const MediaItem(id: 'r', title: 'On the speaker'))
+        ..playbackState.add(
+          PlaybackState(
+            playing: true,
+            processingState: AudioProcessingState.ready,
+          ),
+        );
+    });
+
+    test(
+      '- keeps showing the speaker while the local player goes idle',
+      () async {
+        desktop.remote = remote;
+        when(() => player.playing).thenReturn(false);
+        when(() => player.processingState).thenReturn(ProcessingState.idle);
+        playerStates.add(PlayerState(false, ProcessingState.idle));
+        await pumpEventQueue();
+
+        expect(desktop.mediaItem.value?.title, 'On the speaker');
+        expect(desktop.playbackState.value.playing, isTrue);
+
+        desktop.remote = null;
+        await pumpEventQueue();
+        expect(
+          desktop.playbackState.value.processingState,
+          AudioProcessingState.idle,
+        );
+      },
+    );
+
+    test('- sends media keys to the speaker', () async {
+      desktop.remote = remote;
+      await pumpEventQueue();
+
+      await desktop.click();
+      await desktop.skipToNext();
+
+      expect(remote.calls, ['pause', 'next']);
+      verifyNever(() => player.seekToNext());
+    });
+
+    test('- a player that starts late does not take over', () async {
+      final late = DesktopAudioHandler()
+        ..remote = remote
+        ..local = handler;
+      await pumpEventQueue();
+
+      expect(late.mediaItem.value?.title, 'On the speaker');
+    });
+  });
 
   test('- coalesces position-only events while playing', () async {
     for (var ms = 0; ms <= 100; ms += 20) {

@@ -13,6 +13,10 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 var _audioServiceInitialized = false;
 
+final desktopAudioHandlerProvider = Provider<DesktopAudioHandler>(
+  (ref) => DesktopAudioHandler(),
+);
+
 final playerProvider = Provider<AudioPlayer>((ref) {
   final player = AudioPlayer(
     audioLoadConfiguration: const AudioLoadConfiguration(
@@ -39,8 +43,9 @@ final playerProvider = Provider<AudioPlayer>((ref) {
   }
   if (!isMobile && !_audioServiceInitialized) {
     _audioServiceInitialized = true;
+    final handler = ref.read(desktopAudioHandlerProvider);
     AudioService.init(
-      builder: () => JellyBoxAudioHandler(player),
+      builder: () => handler..local = JellyBoxAudioHandler(player),
       config: const AudioServiceConfig(
         androidNotificationChannelId: 'com.ryanheise.bg_demo.channel.audio',
         androidNotificationChannelName: 'Audio playback',
