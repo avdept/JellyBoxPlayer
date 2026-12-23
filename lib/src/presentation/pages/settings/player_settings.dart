@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
@@ -82,6 +84,11 @@ class PlayerSettings extends ConsumerWidget {
           label: S.of(context).infinitePlayback,
         ),
         SettingNote(S.of(context).infinitePlaybackNote),
+        if (Platform.isAndroid)
+          SettingCheckbox(
+            setting: AppSetting.duckForOtherSounds,
+            label: S.of(context).duckForOtherSounds,
+          ),
         SettingsEnumDropdown<VolumeNormalization>(
           label: S.of(context).volumeNormalization,
           setting: AppSetting.volumeNormalization,

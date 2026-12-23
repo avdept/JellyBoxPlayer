@@ -808,6 +808,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "dropToAddToLibrary": MessageLookupByLibrary.simpleMessage(
       "Drop to add to your library",
     ),
+    "duckForOtherSounds": MessageLookupByLibrary.simpleMessage(
+      "Lower volume for other sounds",
+    ),
     "edit": MessageLookupByLibrary.simpleMessage("Edit"),
     "editCover": MessageLookupByLibrary.simpleMessage("Edit cover"),
     "editRules": MessageLookupByLibrary.simpleMessage("Edit rules"),

@@ -1,3 +1,12 @@
+## 0.2.2+jellybox.2 (LOCAL FORK)
+
+* PATCH (Android): `AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK` no longer produces duck
+  events. just_audio does nothing when a duck begins (unless the usage is
+  `game`) but doubles the player volume when it ends. Android sends this focus
+  change when it does not duck by itself, which is the case with the "Lower
+  volume for other sounds" setting off. The "will pause when ducked"
+  configuration still produces pause events.
+
 ## 0.2.2+jellybox.1 (LOCAL FORK)
 
 * PATCH (Android): `requestAudioFocus` stores the request only when Android

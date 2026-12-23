@@ -1265,6 +1265,10 @@
   "@dropToAddToLibrary": {
     "description": "Overlay shown on desktop while dragging music files over the app window; dropping uploads them to the server through the JellyBox Companion plugin."
   },
+  "duckForOtherSounds": "Lower volume for other sounds",
+  "@duckForOtherSounds": {
+    "description": "Checkbox in Settings > Player, Android only: lower the music while another app plays a short sound such as a notification or navigation prompt. Keep short."
+  },
   "edit": "Edit",
   "@edit": {
     "description": "Small hint next to the selected server on the TV sign-in screen; selecting it lets you change the server. Keep short."
