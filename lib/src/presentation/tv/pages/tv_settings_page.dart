@@ -24,6 +24,9 @@ class TvSettingsPage extends ConsumerWidget {
       settingProvider(AppSetting.recentlyPlayedHidden),
     );
     final miniPlayer = ref.watch(settingProvider(AppSetting.tvMiniPlayer));
+    final infinitePlayback = ref.watch(
+      settingProvider(AppSetting.infinitePlayback),
+    );
     final rememberLyrics = ref.watch(
       settingProvider(AppSetting.tvRememberLyrics),
     );
@@ -55,6 +58,13 @@ class TvSettingsPage extends ConsumerWidget {
           autofocus: true,
           onChanged: (show) =>
               settings.setEnabled(AppSetting.tvMiniPlayer, value: show),
+        ),
+        const SizedBox(height: 8),
+        _TvSwitchRow(
+          label: S.of(context).infinitePlayback,
+          value: infinitePlayback,
+          onChanged: (enabled) =>
+              settings.setEnabled(AppSetting.infinitePlayback, value: enabled),
         ),
         const SizedBox(height: 8),
         _TvSwitchRow(
