@@ -69,7 +69,7 @@ class CompanionClient {
           );
 
   static const defaultPort = 4550;
-  static const int chunkSize = 16 * 1024 * 1024;
+  static const int chunkSize = 1024 * 1024;
   static const List<Duration> _retryDelays = [
     Duration(seconds: 1),
     Duration(seconds: 3),
@@ -88,11 +88,14 @@ class CompanionClient {
     if (!url.contains('://')) url = 'http://$url';
     final uri = Uri.tryParse(url);
     if (uri == null || uri.host.isEmpty) return '';
-    final port = uri.hasPort ? uri.port : defaultPort;
+    final typedPort = RegExp(r'://[^/?#]*:[0-9]+(?=[/?#]|$)').hasMatch(url);
+    final secure = uri.isScheme('https');
+    final port = typedPort || secure ? uri.port : defaultPort;
     final path = uri.path.endsWith('/')
         ? uri.path.substring(0, uri.path.length - 1)
         : uri.path;
-    return '${uri.scheme}://${uri.host}:$port$path';
+    final suffix = secure && port == 443 ? '' : ':$port';
+    return '${uri.scheme}://${uri.host}$suffix$path';
   }
 
   Map<String, String> get headers => {
@@ -316,10 +319,13 @@ class CompanionClient {
       ),
     );
     final location = response.headers.value('location');
-    if (location == null || location.isEmpty) {
+    final id = Uri.tryParse(
+      location ?? '',
+    )?.pathSegments.where((s) => s.isNotEmpty).lastOrNull;
+    if (id == null) {
       throw CompanionException(S.current.companionRejectedUpload);
     }
-    return Uri.parse(baseUrl).resolve(location).toString();
+    return _api('/uploads/$id');
   });
 
   Future<int> _patch(
