@@ -3716,6 +3716,26 @@
   "@profiles": {
     "description": "Section title in TV settings for user profiles."
   },
+  "progressBarInfrequent": "Infrequent (2/s)",
+  "@progressBarInfrequent": {
+    "description": "Option for how often the progress bar updates: 2 times a second. Keep short."
+  },
+  "progressBarLive": "Live",
+  "@progressBarLive": {
+    "description": "Option for how often the progress bar updates: it moves smoothly all the time. Keep short."
+  },
+  "progressBarMedium": "Medium (4/s)",
+  "@progressBarMedium": {
+    "description": "Option for how often the progress bar updates: 4 times a second. Keep short."
+  },
+  "progressBarUpdateFrequency": "Progress bar update frequency",
+  "@progressBarUpdateFrequency": {
+    "description": "Dropdown label in Settings > Interface, desktop only: how often the song progress bar is redrawn."
+  },
+  "progressBarUpdateFrequencyNote": "On computers with lower-end hardware, updating less often can reduce resource usage while music plays.",
+  "@progressBarUpdateFrequencyNote": {
+    "description": "Help note under Progress bar update frequency."
+  },
   "projectApiKey": "Project API key",
   "@projectApiKey": {
     "description": "Label and placeholder of the fanart.tv project API key field."

@@ -4,9 +4,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/seasonal_effects_provider.dart';
+import 'package:jplayer/src/domain/providers/seek_bar_progress_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/smooth_position.dart';
@@ -34,36 +36,28 @@ class _PositionSliderState extends ConsumerState<PositionSlider> {
     final snowman = ref.watch(
       seasonalEffectProvider(SeasonalEffect.snowman),
     );
-    if (widget._followsBar) {
-      final progress = ref.watch(barProgressProvider);
-      return Offstage(
-        offstage: progress.stopped,
-        child: SeekBar(
-          duration: progress.duration,
-          position: progress.position,
-          bufferedPosition: progress.buffered,
-          playing: ref.watch(barPlayingProvider),
-          snowman: snowman,
-          onChangeEnd: ref.read(barControlsProvider).seek,
-        ),
-      );
-    }
-
-    final playbackState = ref.watch(playbackProvider);
+    final live =
+        ref.watch(progressBarFrequencyProvider) == ProgressBarFrequency.live;
+    final progress = ref.watch(seekBarProgressProvider(widget._followsBar));
+    final playing = widget._followsBar
+        ? ref.watch(barPlayingProvider)
+        : ref.watch(
+            playbackProvider.select(
+              (state) => state.status == PlaybackStatus.playing,
+            ),
+          );
 
     return Offstage(
-      offstage: playbackState.status == PlaybackStatus.stopped,
+      offstage: progress.stopped,
       child: SeekBar(
-        duration: playbackState.totalDuration ?? Duration.zero,
-        // Workaround for a bug where negative positions are passed which triggers an assert that stops the debugger
-        // Tracked in #79
-        position: playbackState.position >= Duration.zero
-            ? playbackState.position
-            : Duration.zero,
-        bufferedPosition: playbackState.cacheProgress,
-        playing: playbackState.status == PlaybackStatus.playing,
+        duration: progress.duration,
+        position: progress.position,
+        bufferedPosition: progress.buffered,
+        playing: playing && live,
         snowman: snowman,
-        onChangeEnd: (value) => ref.read(playbackProvider.notifier).seek(value),
+        onChangeEnd: widget._followsBar
+            ? ref.read(barControlsProvider).seek
+            : ref.read(playbackProvider.notifier).seek,
       ),
     );
     // return GestureDetector(

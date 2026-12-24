@@ -51,6 +51,7 @@ export 'queue_sidebar_provider.dart';
 export 'review_prompt_provider.dart';
 export 'search_items_providers.dart';
 export 'seasonal_effects_provider.dart';
+export 'seek_bar_progress_provider.dart';
 export 'sound_search_provider.dart';
 export 'set_playback_provider.dart';
 export 'similar_albums_provider.dart';

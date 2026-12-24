@@ -542,6 +542,20 @@ List<SettingEntry> _interface(Watch watch, SettingsScope scope) {
       S.current.showQualityBadges,
     ),
     SettingsNote(S.current.showQualityBadgesNote),
+    if (scope.device.isDesktop && supportsWindowFullscreen) ...[
+      settingChoice(
+        watch,
+        S.current.progressBarUpdateFrequency,
+        AppSetting.progressBarFrequency,
+        progressBarFrequencyProvider,
+        {
+          ProgressBarFrequency.live: S.current.progressBarLive,
+          ProgressBarFrequency.medium: S.current.progressBarMedium,
+          ProgressBarFrequency.infrequent: S.current.progressBarInfrequent,
+        },
+      ),
+      SettingsNote(S.current.progressBarUpdateFrequencyNote),
+    ],
     SettingsHeader(S.current.liveCoverArt),
     settingToggle(
       watch,

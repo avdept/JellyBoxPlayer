@@ -103,6 +103,40 @@ void main() {
     expect(choice.valueLabel, 'Classic');
   });
 
+  test('the progress bar frequency is a desktop setting, live by default', () {
+    const label = 'Progress bar update frequency';
+    final choice = entries(
+      SettingsSection.interface,
+    ).whereType<ChoiceEntry<ProgressBarFrequency>>().single;
+    expect(choice.label, label);
+    expect(choice.valueLabel, 'Live');
+    expect(
+      labels(entries(SettingsSection.interface, device: phone)),
+      isNot(contains(label)),
+    );
+  });
+
+  test('the picked progress bar frequency survives a restart', () async {
+    container
+        .read(appSettingsProvider.notifier)
+        .setValue(
+          AppSetting.progressBarFrequency,
+          ProgressBarFrequency.infrequent.name,
+        );
+    await pumpEventQueue();
+
+    final prefs = await SharedPreferences.getInstance();
+    final restarted = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWith((ref) => prefs)],
+    );
+    addTearDown(restarted.dispose);
+    await restarted.read(sharedPreferencesProvider.future);
+    expect(
+      restarted.read(progressBarFrequencyProvider),
+      ProgressBarFrequency.infrequent,
+    );
+  });
+
   test('the last visible browse tab cannot be turned off', () {
     final settings = container.read(appSettingsProvider.notifier);
     for (final tab in ItemList.values.skip(1)) {

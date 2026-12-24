@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
-import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
+import 'package:jplayer/src/domain/providers/seek_bar_progress_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 
 class PlayerTime extends ConsumerWidget {
@@ -11,7 +11,7 @@ class PlayerTime extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final display = ref.watch(playerTimeDisplayProvider);
     final (seconds, duration) = ref.watch(
-      barProgressProvider.select(
+      seekBarProgressProvider(true).select(
         (progress) => (progress.position.inSeconds, progress.duration),
       ),
     );

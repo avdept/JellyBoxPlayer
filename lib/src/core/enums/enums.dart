@@ -21,6 +21,7 @@ export 'panel_style.dart';
 export 'pin_longevity.dart';
 export 'playback_status.dart';
 export 'player_time_display.dart';
+export 'progress_bar_frequency.dart';
 export 'start_page.dart';
 export 'stream_quality.dart';
 export 'transcode_codec.dart';
