@@ -1920,6 +1920,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Im JellyBox Cloud-Tarif dieses Servers ist kein Nutzerplatz für dein Konto frei. Bitte den Serverbesitzer, einen Platz freizugeben.",
     ),
     "releaseDate": MessageLookupByLibrary.simpleMessage("Erscheinungsdatum"),
+    "releaseNotes": MessageLookupByLibrary.simpleMessage("Versionshinweise"),
     "releaseTypeCompilation": MessageLookupByLibrary.simpleMessage(
       "Kompilation",
     ),
