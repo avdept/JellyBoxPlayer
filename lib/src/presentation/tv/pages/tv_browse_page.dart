@@ -7,6 +7,7 @@ import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/shell/item_actions.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -323,17 +324,24 @@ class _TvBrowsePageState extends ConsumerState<TvBrowsePage> {
   Widget _grid(ItemList view) {
     final display = ref.watch(artistDisplayProvider);
     final list = ref.watch(itemListProvider(view));
+    final smart = view == ItemList.playlists
+        ? ref.watch(smartPlaylistItemsProvider)
+        : const <LibraryItem>[];
     return list.when(
       data: (items) {
-        if (items.isEmpty) return _Message(S.of(context).nothingHereYetShort);
+        if (items.isEmpty && smart.isEmpty) {
+          return _Message(S.of(context).nothingHereYetShort);
+        }
         return TvCardGrid(
           key: ValueKey(view),
-          itemCount: items.length,
+          itemCount: smart.length + items.length,
           itemAt: (index) {
+            if (index < smart.length) return smart[index];
+            final position = index - smart.length;
             ref
                 .read(itemListProvider(view).notifier)
-                .touchPage(index ~/ items.pageSize);
-            return items.itemAt(index);
+                .touchPage(position ~/ items.pageSize);
+            return items.itemAt(position);
           },
           imageFor: _image,
           subtitleFor: view == ItemList.albums

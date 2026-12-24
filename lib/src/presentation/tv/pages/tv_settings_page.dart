@@ -32,6 +32,7 @@ class TvSettingsPage extends ConsumerWidget {
     );
     final lyricsTextSize = ref.watch(lyricsTextSizeProvider);
     final browseTab = ref.watch(defaultBrowseTabProvider);
+    final artistScopes = ref.watch(serverCapabilitiesProvider).artistScopes;
     final cloudAvailable = ref.watch(cloudAvailableProvider);
     final account = ref.watch(cloudProvider.select((state) => state.account));
     final deviceName = ref.watch(deviceNameProvider);
@@ -117,6 +118,23 @@ class TvSettingsPage extends ConsumerWidget {
           onChanged: (tab) =>
               settings.setValue(AppSetting.defaultBrowseTab, tab.name),
         ),
+        if (artistScopes.length > 1) ...[
+          const SizedBox(height: 8),
+          _TvChoiceRow<ArtistScope>(
+            label: S.of(context).artistsTab,
+            value: ref.watch(effectiveArtistScopeProvider),
+            options: [
+              for (final scope in ArtistScope.values)
+                if (artistScopes.contains(scope)) scope,
+            ],
+            labelFor: (scope) => switch (scope) {
+              ArtistScope.albumArtists => S.of(context).albumArtists,
+              ArtistScope.allArtists => S.of(context).artists,
+            },
+            onChanged: (scope) =>
+                settings.setValue(AppSetting.artistBrowseScope, scope.name),
+          ),
+        ],
         const SizedBox(height: 24),
         Text(S.of(context).profiles, style: TvTokens.sectionTitle),
         const SizedBox(height: 8),

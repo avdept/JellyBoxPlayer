@@ -306,6 +306,10 @@
   "@artists": {
     "description": "\"Artists\": browse tab, CarPlay/Android Auto tab or folder title, search category, and artist filter option. Keep short."
   },
+  "artistsTab": "Artists tab",
+  "@artistsTab": {
+    "description": "TV setting in the Browse group: whether the Artists tab lists artists or album artists. Options are artists and albumArtists. Keep short."
+  },
   "artistsYouDontTrack": "Artists you don't track",
   "@artistsYouDontTrack": {
     "description": "Heading in search results for artists found in an online catalogue that are not in the user's library."

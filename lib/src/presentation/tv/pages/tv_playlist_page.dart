@@ -7,10 +7,12 @@ import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/mood_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/shell/item_actions.dart';
 import 'package:jplayer/src/presentation/skin/skin.dart';
 import 'package:jplayer/src/presentation/tv/tv_tokens.dart';
 import 'package:jplayer/src/presentation/tv/widgets/widgets.dart';
+import 'package:jplayer/src/presentation/utils/smart_rule_labels.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/cover_mosaic.dart';
 import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
@@ -39,9 +41,13 @@ class _TvPlaylistPageState extends ConsumerState<TvPlaylistPage> {
   List<LibraryItem> _songs = const [];
   bool _loading = true;
   bool _failed = false;
+  bool _refreshing = false;
+  SmartSnapshot? _snapshot;
   MediaItem? _current;
 
   LibraryItem get playlist => widget.playlist;
+
+  bool get _isSmart => EphemeralPlaylistId.isSmart(playlist.id);
 
   @override
   void initState() {
@@ -83,13 +89,53 @@ class _TvPlaylistPageState extends ConsumerState<TvPlaylistPage> {
   }
 
   Future<List<LibraryItem>> _loadPlaylistSongs() async {
-    if (EphemeralPlaylistId.isSmart(playlist.id)) {
-      return ref.read(playlistSongsSourceProvider).songsOf(playlist.id);
+    if (_isSmart) {
+      final downloads = ref.read(playlistSongsSourceProvider);
+      final snapshot = await ref
+          .read(smartPlaylistRefresherProvider)
+          .contents(playlist.id);
+      if (snapshot == null) return downloads.downloadedSnapshot(playlist.id);
+      _snapshot = snapshot;
+      return snapshot.songs;
     }
     final songs = await ref
         .read(collectionSourceProvider)
         .playlistSongsPage(playlist.id);
     return [...songs]..sort((a, b) => a.indexNumber.compareTo(b.indexNumber));
+  }
+
+  Future<void> _refreshSmart() async {
+    setState(() => _refreshing = true);
+    try {
+      final snapshot = await ref
+          .read(smartPlaylistRefresherProvider)
+          .contents(playlist.id, force: true);
+      if (!mounted || snapshot == null) return;
+      setState(() {
+        _snapshot = snapshot;
+        _songs = snapshot.songs;
+        _failed = false;
+      });
+    } on Object catch (error) {
+      debugPrint('[TvPlaylistPage] could not refresh: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.of(context).couldNotRefreshShowingLastResult)),
+      );
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
+  String _playlistSubtitle() {
+    final label = S.of(context).playlist;
+    final snapshot = _snapshot;
+    if (snapshot == null) return label;
+    final updated = smartUpdatedLabel(
+      snapshot.refreshedAt,
+      now: DateTime.now(),
+    );
+    return '$label · $updated';
   }
 
   Future<void> _playAll() async {
@@ -169,7 +215,7 @@ class _TvPlaylistPageState extends ConsumerState<TvPlaylistPage> {
             ),
       title: playlist.name,
       subtitle: switch (widget.source) {
-        TvPlaylistSource.playlist => S.of(context).playlist,
+        TvPlaylistSource.playlist => _playlistSubtitle(),
         TvPlaylistSource.likedSongs => S.of(context).yourLikedSongs,
         TvPlaylistSource.onRepeat => S.of(context).yourMostPlayedLast30Days,
         TvPlaylistSource.generated => S.of(context).madeForYou,
@@ -189,6 +235,13 @@ class _TvPlaylistPageState extends ConsumerState<TvPlaylistPage> {
           icon: Icons.shuffle_rounded,
           onSelect: _songs.isEmpty ? null : () => unawaited(_shuffleAll()),
         ),
+        if (_isSmart)
+          TvButton(
+            label: S.of(context).refreshNow,
+            icon: Icons.refresh_rounded,
+            busy: _refreshing,
+            onSelect: _loading ? null : () => unawaited(_refreshSmart()),
+          ),
       ],
       body: _tracks(),
     );

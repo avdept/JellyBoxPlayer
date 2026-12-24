@@ -108,18 +108,6 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
     };
   }
 
-  AsyncValue<List<LibraryItem>> _items(HomeSection section) =>
-      section.id != HomeSectionId.playlists
-      ? section.items
-      : section.items.whenData(
-          (list) => [
-            for (final item in list)
-              if (EphemeralPlaylistId.parse(item.id)?.kind !=
-                  EphemeralPlaylistKind.smart)
-                item,
-          ],
-        );
-
   Widget _shelf(HomeSection section) {
     final display = ref.watch(artistDisplayProvider);
     if (section.id == HomeSectionId.recentReleases) {
@@ -137,7 +125,7 @@ class _TvHomePageState extends ConsumerState<TvHomePage> {
         section.id != HomeSectionId.moods;
     return TvShelf(
       title: section.title,
-      items: _items(section),
+      items: section.items,
       imageFor: _image,
       subtitleFor: hasArtist ? (item) => item.artistLine(display) : null,
       coverFor: !section.usesMixCover

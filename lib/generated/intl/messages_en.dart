@@ -441,6 +441,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "artistRating": MessageLookupByLibrary.simpleMessage("Artist rating"),
     "artists": MessageLookupByLibrary.simpleMessage("Artists"),
+    "artistsTab": MessageLookupByLibrary.simpleMessage("Artists tab"),
     "artistsYouDontTrack": MessageLookupByLibrary.simpleMessage(
       "Artists you don\'t track",
     ),
