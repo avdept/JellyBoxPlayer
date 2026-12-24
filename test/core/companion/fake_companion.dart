@@ -22,6 +22,7 @@ class FakeCompanion {
   final validTokens = <String>{};
   int failNextPatches = 0;
   int failPatchAfterBytes = 0;
+  String uploadOrigin = '';
   bool approved = false;
   bool pairingExpired = false;
   final _events = <HttpResponse>[];
@@ -114,7 +115,7 @@ class FakeCompanion {
       await r.drain<void>();
       r.response
         ..statusCode = 201
-        ..headers.set('location', '/api/v1/uploads/$id');
+        ..headers.set('location', '$uploadOrigin/api/v1/uploads/$id');
       return r.response.close();
     }
     if (path.startsWith('/api/v1/uploads/')) {

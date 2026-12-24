@@ -37,6 +37,33 @@ void main() {
     expect(CompanionClient.normalizeBaseUrl(' '), '');
   });
 
+  test('a reverse proxy on a standard port keeps that port', () {
+    const expected = {
+      'https://import.example.com': 'https://import.example.com',
+      'https://import.example.com:443/': 'https://import.example.com',
+      'https://example.com/import/': 'https://example.com/import',
+      'https://import.example.com:8443': 'https://import.example.com:8443',
+      'https://import.example.com:4550': 'https://import.example.com:4550',
+      'http://import.example.com:80': 'http://import.example.com:80',
+      'import.example.com:80': 'http://import.example.com:80',
+      'http://192.168.1.5': 'http://192.168.1.5:4550',
+    };
+    for (final MapEntry(key: typed, value: url) in expected.entries) {
+      expect(CompanionClient.normalizeBaseUrl(typed), url, reason: typed);
+      expect(CompanionClient.normalizeBaseUrl(url), url, reason: 'saved $url');
+    }
+  });
+
+  test('uploads stay on the paired address behind an https proxy', () async {
+    fake.uploadOrigin = 'http://wrong.invalid';
+    final id = await CompanionClient(
+      fake.url,
+      token: 'jbxd_t',
+    ).upload(bytesItem('Album/01.flac', [1, 2, 3]));
+
+    expect(fake.uploads[id], [1, 2, 3]);
+  });
+
   test(
     'a file bigger than a chunk arrives whole, in chunk-sized pieces',
     () async {
