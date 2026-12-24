@@ -47,6 +47,7 @@ enum AppSetting {
     syncs: true,
   ),
   animationSpeed('animation_speed', defaultValue: 'medium'),
+  progressBarFrequency('progress_bar_frequency', defaultValue: 'live'),
   seasonalEffects('seasonal_effects', defaultValue: true),
   seasonalGreetingDismissed('seasonal_greeting_dismissed', defaultValue: ''),
   seasonalConfettiShown('seasonal_confetti_shown', defaultValue: ''),
@@ -453,6 +454,15 @@ final animationSpeedProvider = Provider<AnimationSpeed>(
         AppSetting.animationSpeed,
       )] ??
       AnimationSpeed.medium,
+);
+
+final progressBarFrequencyProvider = Provider<ProgressBarFrequency>(
+  (ref) =>
+      ProgressBarFrequency.values.asNameMap()[_asString(
+        ref.watch(appSettingsProvider)[AppSetting.progressBarFrequency],
+        AppSetting.progressBarFrequency,
+      )] ??
+      ProgressBarFrequency.live,
 );
 
 final studioLyricsPlacementProvider = Provider<StudioLyricsPlacement>(

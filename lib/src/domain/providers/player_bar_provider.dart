@@ -25,6 +25,14 @@ class BarProgress {
     this.stopped = false,
   });
 
+  BarProgress.of(PlaybackState state)
+    : this(
+        position: state.position.isNegative ? Duration.zero : state.position,
+        duration: state.totalDuration ?? Duration.zero,
+        buffered: state.cacheProgress,
+        stopped: state.status == PlaybackStatus.stopped,
+      );
+
   final Duration position;
   final Duration duration;
   final Duration buffered;
@@ -132,25 +140,17 @@ final barPlayingProvider = Provider<bool>(
         ),
 );
 
-final AutoDisposeProvider<BarProgress>
-barProgressProvider = Provider.autoDispose<BarProgress>((ref) {
-  if (ref.watch(playingElsewhereProvider)) {
-    return BarProgress(
-      position: ref.watch(remotePositionProvider),
-      duration: ref.watch(remoteNowPlayingProvider)?.duration ?? Duration.zero,
-    );
-  }
-  return ref.watch(
-    playbackProvider.select(
-      (state) => BarProgress(
-        position: state.position.isNegative ? Duration.zero : state.position,
-        duration: state.totalDuration ?? Duration.zero,
-        buffered: state.cacheProgress,
-        stopped: state.status == PlaybackStatus.stopped,
-      ),
-    ),
-  );
-});
+final AutoDisposeProvider<BarProgress> barProgressProvider =
+    Provider.autoDispose<BarProgress>((ref) {
+      if (ref.watch(playingElsewhereProvider)) {
+        return BarProgress(
+          position: ref.watch(remotePositionProvider),
+          duration:
+              ref.watch(remoteNowPlayingProvider)?.duration ?? Duration.zero,
+        );
+      }
+      return ref.watch(playbackProvider.select(BarProgress.of));
+    });
 
 final barShuffleProvider = Provider<bool>(
   (ref) => ref.watch(playingElsewhereProvider)

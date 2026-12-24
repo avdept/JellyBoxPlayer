@@ -1842,6 +1842,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "previous": MessageLookupByLibrary.simpleMessage("Zurück"),
     "privacy": MessageLookupByLibrary.simpleMessage("Datenschutz"),
     "profiles": MessageLookupByLibrary.simpleMessage("Profile"),
+    "progressBarInfrequent": MessageLookupByLibrary.simpleMessage(
+      "Selten (2/s)",
+    ),
+    "progressBarLive": MessageLookupByLibrary.simpleMessage("Live"),
+    "progressBarMedium": MessageLookupByLibrary.simpleMessage("Mittel (4/s)"),
+    "progressBarUpdateFrequency": MessageLookupByLibrary.simpleMessage(
+      "Aktualisierung des Fortschrittsbalkens",
+    ),
+    "progressBarUpdateFrequencyNote": MessageLookupByLibrary.simpleMessage(
+      "Auf Computern mit schwächerer Hardware kann eine seltenere Aktualisierung den Ressourcenverbrauch während der Wiedergabe senken.",
+    ),
     "projectApiKey": MessageLookupByLibrary.simpleMessage(
       "Projekt-API-Schlüssel",
     ),

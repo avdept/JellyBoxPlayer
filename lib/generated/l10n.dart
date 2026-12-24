@@ -8367,6 +8367,60 @@ class S {
     );
   }
 
+  /// `Infrequent (2/s)`
+  String get progressBarInfrequent {
+    return Intl.message(
+      'Infrequent (2/s)',
+      name: 'progressBarInfrequent',
+      desc:
+          'Option for how often the progress bar updates: 2 times a second. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Live`
+  String get progressBarLive {
+    return Intl.message(
+      'Live',
+      name: 'progressBarLive',
+      desc:
+          'Option for how often the progress bar updates: it moves smoothly all the time. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Medium (4/s)`
+  String get progressBarMedium {
+    return Intl.message(
+      'Medium (4/s)',
+      name: 'progressBarMedium',
+      desc:
+          'Option for how often the progress bar updates: 4 times a second. Keep short.',
+      args: [],
+    );
+  }
+
+  /// `Progress bar update frequency`
+  String get progressBarUpdateFrequency {
+    return Intl.message(
+      'Progress bar update frequency',
+      name: 'progressBarUpdateFrequency',
+      desc:
+          'Dropdown label in Settings > Interface, desktop only: how often the song progress bar is redrawn.',
+      args: [],
+    );
+  }
+
+  /// `On computers with lower-end hardware, updating less often can reduce resource usage while music plays.`
+  String get progressBarUpdateFrequencyNote {
+    return Intl.message(
+      'On computers with lower-end hardware, updating less often can reduce resource usage while music plays.',
+      name: 'progressBarUpdateFrequencyNote',
+      desc: 'Help note under Progress bar update frequency.',
+      args: [],
+    );
+  }
+
   /// `Project API key`
   String get projectApiKey {
     return Intl.message(
