@@ -1821,6 +1821,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "This server\'s Jellybox Cloud plan has no free seat for your user. Ask the owner to make room.",
     ),
     "releaseDate": MessageLookupByLibrary.simpleMessage("Release date"),
+    "releaseNotes": MessageLookupByLibrary.simpleMessage("Release notes"),
     "releaseTypeCompilation": MessageLookupByLibrary.simpleMessage(
       "Compilation",
     ),

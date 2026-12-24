@@ -813,6 +813,7 @@
   "relayNotAssigned": "Votre utilisateur Jellyfin n'a pas de place d'accès à distance. Demandez-en une au propriétaire du serveur.",
   "relayNotSetUp": "Aucune adresse d'accès à distance pour ce serveur pour l'instant.",
   "relayPlanFull": "L'abonnement Jellybox Cloud de ce serveur n'a plus de place libre pour votre utilisateur. Demandez au propriétaire d'en libérer une.",
+  "releaseNotes": "Notes de version",
   "releaseTypeCompilation": "Compilation",
   "releaseTypeSingle": "Single",
   "releaseDate": "Date de sortie",

@@ -8835,6 +8835,17 @@ class S {
     );
   }
 
+  /// `Release notes`
+  String get releaseNotes {
+    return Intl.message(
+      'Release notes',
+      name: 'releaseNotes',
+      desc:
+          'Sidebar item with a bell icon that opens the app\'s release notes. Keep short.',
+      args: [],
+    );
+  }
+
   /// `Compilation`
   String get releaseTypeCompilation {
     return Intl.message(

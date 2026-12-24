@@ -3892,6 +3892,10 @@
   "@relayPlanFull": {
     "description": "Status in the Jellybox Link settings: the server owner's paid plan has no free seat (user slot). \"Jellybox Cloud\" is the old product name of Jellybox Link."
   },
+  "releaseNotes": "Release notes",
+  "@releaseNotes": {
+    "description": "Sidebar item with a bell icon that opens the app's release notes. Keep short."
+  },
   "releaseTypeCompilation": "Compilation",
   "@releaseTypeCompilation": {
     "description": "Release type shown under a catalog album: a compilation."

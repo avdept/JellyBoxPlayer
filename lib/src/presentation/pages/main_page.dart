@@ -126,6 +126,46 @@ class _MainPageState extends ConsumerState<_ClassicShell> {
     );
   }
 
+  Widget _offlineModeButton(bool collapsed) {
+    final offline = ref.watch(manualOfflineProvider);
+    final button = RailItemButton(
+      onPressed: () => ref
+          .read(appSettingsProvider.notifier)
+          .toggle(AppSetting.manualOffline),
+      icon: Icon(offline ? Icons.wifi_off : Icons.wifi),
+      label: Text(S.of(context).offlineMode),
+      foregroundColor: offline
+          ? _theme.colorScheme.primary
+          : _theme.colorScheme.onPrimary,
+      fontSize: 16,
+      horizontalPadding: 30,
+    );
+
+    return RailTooltip(
+      message: offline
+          ? S.of(context).leaveOfflineMode
+          : S.of(context).goOffline,
+      enabled: collapsed,
+      child: button,
+    );
+  }
+
+  Widget _releaseNotesButton(bool collapsed) => RailTooltip(
+    message: S.of(context).releaseNotes,
+    enabled: collapsed,
+    child: ReleaseNotesTrigger(
+      isDesktop: true,
+      builder: (context, icon, onPressed) => RailItemButton(
+        onPressed: onPressed,
+        icon: icon,
+        label: Text(S.of(context).releaseNotes),
+        foregroundColor: _theme.colorScheme.onPrimary,
+        fontSize: 16,
+        horizontalPadding: 30,
+      ),
+    ),
+  );
+
   Widget _switchUserButton(bool collapsed) {
     final button = RailItemButton(
       onPressed: () => context.go(Routes.profiles.path),
@@ -367,13 +407,8 @@ class _MainPageState extends ConsumerState<_ClassicShell> {
           if (ref.watch(devToolsEnabledProvider)) _devButton(sidebarCollapsed),
           if (floating) ...[
             if (ref.watch(settingProvider(AppSetting.offlineModeToggle)))
-              const RailSlot(
-                childInset: 8,
-                child: OfflineModeButton(iconSize: 24),
-              ),
-            const RailSlot(
-              child: UpdatifyBell(isDesktop: true, iconSize: 24, tapSize: 24),
-            ),
+              _offlineModeButton(sidebarCollapsed),
+            _releaseNotesButton(sidebarCollapsed),
           ],
           if (ref.watch(settingProvider(AppSetting.multiUser)))
             _switchUserButton(sidebarCollapsed),

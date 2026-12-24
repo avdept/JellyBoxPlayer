@@ -11,13 +11,11 @@ class UpdatifyBell extends ConsumerWidget {
   const UpdatifyBell({
     required this.isDesktop,
     this.iconSize = 28,
-    this.tapSize = 40,
     super.key,
   });
 
   final bool isDesktop;
   final double iconSize;
-  final double tapSize;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,50 +27,72 @@ class UpdatifyBell extends ConsumerWidget {
           data: IconButtonThemeData(
             style: IconButton.styleFrom(
               padding: EdgeInsets.zero,
-              minimumSize: Size.square(tapSize),
+              minimumSize: const Size.square(40),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               foregroundColor: hovered ? accent : null,
               overlayColor: Colors.transparent,
             ),
           ),
-          child: UpdatifyTrigger(
-            projectId: updatifyProjectId,
-            audiences: updatifyAudiences,
-            popupType: isDesktop
-                ? UpdatifyPopupType.modal
-                : UpdatifyPopupType.bottomSheet,
-            backgroundColor: AppColors.from(context).surface,
-            title: S.of(context).whatsNew,
-            borderRadius: BorderRadius.circular(8),
-            width: isDesktop
-                ? MediaQuery.sizeOf(context).width / 2
-                : double.infinity,
-            builder: (context, hasNewUpdates, openUpdates) => IconButton(
-              onPressed: openUpdates,
-              icon: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  const Icon(Icons.notifications_outlined),
-                  if (hasNewUpdates)
-                    const Positioned(
-                      top: -1,
-                      right: -1,
-                      child: SizedBox.square(
-                        dimension: 8,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: PingColor.red,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+          child: ReleaseNotesTrigger(
+            isDesktop: isDesktop,
+            builder: (context, icon, onPressed) =>
+                IconButton(onPressed: onPressed, icon: icon),
           ),
         ),
       ),
     );
   }
+}
+
+class ReleaseNotesTrigger extends StatelessWidget {
+  const ReleaseNotesTrigger({
+    required this.isDesktop,
+    required this.builder,
+    super.key,
+  });
+
+  final bool isDesktop;
+  final Widget Function(
+    BuildContext context,
+    Widget icon,
+    VoidCallback onPressed,
+  )
+  builder;
+
+  @override
+  Widget build(BuildContext context) => UpdatifyTrigger(
+    projectId: updatifyProjectId,
+    audiences: updatifyAudiences,
+    popupType: isDesktop
+        ? UpdatifyPopupType.modal
+        : UpdatifyPopupType.bottomSheet,
+    backgroundColor: AppColors.from(context).surface,
+    title: S.of(context).whatsNew,
+    borderRadius: BorderRadius.circular(8),
+    width: isDesktop ? MediaQuery.sizeOf(context).width / 2 : double.infinity,
+    builder: (context, hasNewUpdates, openUpdates) => builder(
+      context,
+      Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Icon(Icons.notifications_outlined),
+          if (hasNewUpdates)
+            const Positioned(
+              top: -1,
+              right: -1,
+              child: SizedBox.square(
+                dimension: 8,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: PingColor.red,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      openUpdates,
+    ),
+  );
 }

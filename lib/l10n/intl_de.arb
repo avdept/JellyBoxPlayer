@@ -813,6 +813,7 @@
   "relayNotAssigned": "Deinem Jellyfin-Benutzerkonto ist kein Fernzugriffsplatz zugewiesen. Bitte den Serverbesitzer, dir einen zuzuweisen.",
   "relayNotSetUp": "Für diesen Server gibt es noch keine Fernzugriffsadresse.",
   "relayPlanFull": "Im JellyBox Cloud-Tarif dieses Servers ist kein Nutzerplatz für dein Konto frei. Bitte den Serverbesitzer, einen Platz freizugeben.",
+  "releaseNotes": "Versionshinweise",
   "releaseTypeCompilation": "Kompilation",
   "releaseTypeSingle": "Single",
   "releaseDate": "Erscheinungsdatum",

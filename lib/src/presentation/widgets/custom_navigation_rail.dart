@@ -206,13 +206,12 @@ class _CustomNavigationRailState extends State<CustomNavigationRail>
 }
 
 class RailSlot extends StatelessWidget {
-  const RailSlot({required this.child, this.childInset = 0, super.key});
+  const RailSlot({required this.child, super.key});
 
   static const _horizontalPadding = 30.0;
   static const _height = 48.0;
 
   final Widget child;
-  final double childInset;
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +226,7 @@ class RailSlot extends StatelessWidget {
         )!,
         child: Padding(
           padding: EdgeInsets.only(
-            left: lerpDouble(0, _horizontalPadding - childInset, alignT)!,
+            left: lerpDouble(0, _horizontalPadding, alignT)!,
           ),
           child: child,
         ),

@@ -22,7 +22,8 @@ import 'package:jplayer/src/providers/image_service_provider.dart';
 const _topSongsPreview = 5;
 const double heroAspectRatio = 16 / 9;
 const double mobileShadeStartFraction = 0.45;
-const double maxShadeStartFraction = 0.6;
+const double _textShadeAlpha = 0.85;
+const double _textShadeHeight = 100;
 const int _shadeSteps = 12;
 const double _solidTail = 2;
 const _seeMoreHeight = 40.0;
@@ -100,28 +101,43 @@ class _ArtistPageState extends ConsumerState<ArtistPage> with ArtistData {
   double get _headerHeight =>
       _device.isMobile ? 250 : (_device.isTablet ? 400 : 440);
 
-  ({double start, double end}) _shadeSpan(double width, double heroHeight) {
+  List<({double y, double alpha})> _shadePoints(
+    double width,
+    double heroHeight,
+  ) {
     final tail = heroHeight - _solidTail;
     if (!_device.isMobile) {
-      return (start: _shadeStart(heroHeight), end: tail);
+      final textTop = min(_headerHeight - _textShadeHeight, tail);
+      return [
+        ..._shadeRamp(0, textTop, Curves.easeInOutSine, _textShadeAlpha),
+        (y: tail, alpha: 1),
+      ];
     }
     final avatar = ArtistHeaderBody.mobileAvatarSpan(
       context,
       width: width,
       headerHeight: _headerHeight,
     );
-    return (
-      start: min(heroHeight * mobileShadeStartFraction, avatar.top),
-      end: min(tail, avatar.bottom),
+    return _shadeRamp(
+      min(heroHeight * mobileShadeStartFraction, avatar.top),
+      min(tail, avatar.bottom),
+      Curves.easeOutCubic,
+      1,
     );
   }
 
-  double _shadeStart(double heroHeight) => min(
-    ArtistHeaderAppBar.heightOf(context) +
-        ArtistHeaderBody.avatarTop +
-        ArtistHeaderBody.avatarSize,
-    heroHeight * maxShadeStartFraction,
-  );
+  List<({double y, double alpha})> _shadeRamp(
+    double start,
+    double end,
+    Curve curve,
+    double alpha,
+  ) => [
+    for (var i = 0; i <= _shadeSteps; i++)
+      (
+        y: start + (end - start) * i / _shadeSteps,
+        alpha: alpha * curve.transform(i / _shadeSteps),
+      ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -361,24 +377,18 @@ class _ArtistPageState extends ConsumerState<ArtistPage> with ArtistData {
   );
 
   LinearGradient _shade(Color base, double width, double height) {
-    final span = _shadeSpan(width, height);
-    final start = max<double>(0, span.start / height);
-    final end = max(start, span.end / height);
+    final points = _shadePoints(width, height);
     return LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       stops: [
         0,
-        for (var i = 0; i <= _shadeSteps; i++)
-          start + (end - start) * i / _shadeSteps,
+        for (final point in points) (point.y / height).clamp(0.0, 1.0),
         1,
       ],
       colors: [
         base.withValues(alpha: 0),
-        for (var i = 0; i <= _shadeSteps; i++)
-          base.withValues(
-            alpha: Curves.easeOutCubic.transform(i / _shadeSteps),
-          ),
+        for (final point in points) base.withValues(alpha: point.alpha),
         base,
       ],
     );
