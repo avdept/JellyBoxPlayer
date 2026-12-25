@@ -77,6 +77,7 @@
   "artistPopularHiddenSetting": "Masquer les titres populaires et la dernière sortie",
   "artistRating": "Note de l'artiste",
   "artists": "Artistes",
+  "artistsTab": "Onglet Artistes",
   "artistsYouDontTrack": "Artistes hors de votre bibliothèque",
   "artworkAccentSetting": "Adapter la couleur des boutons au titre en cours",
   "askLidarrSearchAgain": "Demander à Lidarr de rechercher à nouveau {title} ?",

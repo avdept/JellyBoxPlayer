@@ -77,6 +77,7 @@
   "artistPopularHiddenSetting": "Beliebte Songs und neueste Veröffentlichung ausblenden",
   "artistRating": "Künstlerbewertung",
   "artists": "Künstler",
+  "artistsTab": "Künstler-Tab",
   "artistsYouDontTrack": "Künstler außerhalb deiner Mediathek",
   "artworkAccentSetting": "Button-Farben an den aktuellen Song anpassen",
   "askLidarrSearchAgain": "Lidarr erneut nach {title} suchen lassen?",

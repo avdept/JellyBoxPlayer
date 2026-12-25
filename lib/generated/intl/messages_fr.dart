@@ -533,6 +533,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "artistRating": MessageLookupByLibrary.simpleMessage("Note de l\'artiste"),
     "artists": MessageLookupByLibrary.simpleMessage("Artistes"),
+    "artistsTab": MessageLookupByLibrary.simpleMessage("Onglet Artistes"),
     "artistsYouDontTrack": MessageLookupByLibrary.simpleMessage(
       "Artistes hors de votre bibliothèque",
     ),

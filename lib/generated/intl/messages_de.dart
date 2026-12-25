@@ -524,6 +524,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "artistRating": MessageLookupByLibrary.simpleMessage("Künstlerbewertung"),
     "artists": MessageLookupByLibrary.simpleMessage("Künstler"),
+    "artistsTab": MessageLookupByLibrary.simpleMessage("Künstler-Tab"),
     "artistsYouDontTrack": MessageLookupByLibrary.simpleMessage(
       "Künstler außerhalb deiner Mediathek",
     ),
