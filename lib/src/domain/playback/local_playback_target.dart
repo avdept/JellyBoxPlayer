@@ -603,11 +603,14 @@ class LocalPlaybackTarget
   }
 
   @override
-  bool streamsImprecisely(TargetTrack track) =>
-      _darwin &&
-      !track.isLocalFile &&
-      !track.isHls &&
-      normalizeAudioMimeType(track.mimeType) == 'audio/flac';
+  bool streamsImprecisely(TargetTrack track) {
+    if (!_darwin || track.isLocalFile || track.isHls) return false;
+    return switch (normalizeAudioMimeType(track.mimeType)) {
+      'audio/flac' => true,
+      'audio/mpeg' => !track.transcoded,
+      _ => false,
+    };
+  }
 
   @override
   bool get playingImpreciseStream =>
@@ -637,7 +640,7 @@ class LocalPlaybackTarget
       return sources;
     }
     debugPrint(
-      '[LocalTarget] starting a streamed FLAC at ${position.inSeconds}s; '
+      '[LocalTarget] starting an imprecise stream at ${position.inSeconds}s; '
       'loading it with precise timing',
     );
     return [...sources]..[index] = _preciseCopy(source);
@@ -668,7 +671,7 @@ class LocalPlaybackTarget
     if (_seekingTo == null) _resumeAfterSeek = _player.playing;
     _seekingTo = position;
     debugPrint(
-      '[LocalTarget] seek to ${position.inSeconds}s on a streamed FLAC; '
+      '[LocalTarget] seek to ${position.inSeconds}s on an imprecise stream; '
       'waiting for an exact copy',
     );
     _emit();
