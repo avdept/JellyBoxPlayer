@@ -1093,7 +1093,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "groupVolume": MessageLookupByLibrary.simpleMessage("Gruppenlautstärke"),
     "hard": MessageLookupByLibrary.simpleMessage("Stark"),
     "hardEdges": MessageLookupByLibrary.simpleMessage("Harte Kanten"),
-    "hide": MessageLookupByLibrary.simpleMessage("Ausblenden"),
     "hideContinuityInCastPickerSetting": MessageLookupByLibrary.simpleMessage(
       "Übergabe in der Geräteauswahl ausblenden",
     ),

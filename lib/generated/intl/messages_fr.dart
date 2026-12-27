@@ -1102,7 +1102,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "groupVolume": MessageLookupByLibrary.simpleMessage("Volume du groupe"),
     "hard": MessageLookupByLibrary.simpleMessage("Fort"),
     "hardEdges": MessageLookupByLibrary.simpleMessage("Bords nets"),
-    "hide": MessageLookupByLibrary.simpleMessage("Masquer"),
     "hideContinuityInCastPickerSetting": MessageLookupByLibrary.simpleMessage(
       "Masquer la continuité dans le sélecteur de diffusion",
     ),
