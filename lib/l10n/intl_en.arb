@@ -1364,6 +1364,10 @@
   "@buyMeACoffee": {
     "description": "Button in the Donate dialog that opens the Buy Me a Coffee page. Keep short."
   },
+  "enterANameFirst": "Enter a name first.",
+  "@enterANameFirst": {
+    "description": "Popover on a disabled Save button when the name field is empty."
+  },
   "githubSponsors": "GitHub Sponsors",
   "@githubSponsors": {
     "description": "Button in the Donate dialog that opens the GitHub Sponsors page. Keep short."
@@ -3354,6 +3358,14 @@
   "@onYourNetwork": {
     "description": "Header above companions found on the local network."
   },
+  "oneLibraryMustStaySelected": "One library has to stay selected.",
+  "@oneLibraryMustStaySelected": {
+    "description": "Popover on the checkbox of the only selected library, which cannot be unchecked."
+  },
+  "oneTabMustStayOn": "One tab has to stay on.",
+  "@oneTabMustStayOn": {
+    "description": "Popover on the switch of the only visible browse tab, which cannot be turned off."
+  },
   "online": "Online",
   "@online": {
     "description": "Connection status label, opposite of Offline."
@@ -3885,6 +3897,10 @@
   "@refreshWeekly": {
     "description": "Smart playlist refresh option."
   },
+  "refreshing": "Refreshing…",
+  "@refreshing": {
+    "description": "Menu item shown in place of \"Refresh now\" while a smart playlist is being refreshed."
+  },
   "relayNoPassword": "Remote access needs a password on your Jellyfin user.",
   "@relayNoPassword": {
     "description": "Status in the Jellybox Link settings: remote access only works if the Jellyfin user has a password."
@@ -4271,6 +4287,10 @@
   "searchHintArtistsAlbumsSongs": "Artists, albums, songs",
   "@searchHintArtistsAlbumsSongs": {
     "description": "Hint in the search field."
+  },
+  "searching": "Searching…",
+  "@searching": {
+    "description": "Status shown while the app looks for speakers and other devices on the network. Keep short."
   },
   "seasonalEffectsSetting": "Holiday touches (snow, Santa hat, snowman, greetings)",
   "@seasonalEffectsSetting": {
@@ -5055,6 +5075,10 @@
   "swipeOrTapAllForOtherResults": "Swipe or tap \"all\" to see the other results.",
   "@swipeOrTapAllForOtherResults": {
     "description": "Hint on a phone when the chosen search filter has no results."
+  },
+  "switchOn": "On",
+  "@switchOn": {
+    "description": "State text next to a switch that is turned on. Counterpart of \"off\". Keep very short."
   },
   "switchProfile": "Switch profile",
   "@switchProfile": {

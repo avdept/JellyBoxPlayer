@@ -978,6 +978,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "enableBrowseTab": m47,
     "enablePins": MessageLookupByLibrary.simpleMessage("Anheften aktivieren"),
     "enabled": MessageLookupByLibrary.simpleMessage("Aktiviert"),
+    "enterANameFirst": MessageLookupByLibrary.simpleMessage(
+      "Gib zuerst einen Namen ein.",
+    ),
     "enterAServerAddress": MessageLookupByLibrary.simpleMessage(
       "Serveradresse eingeben",
     ),
@@ -1708,6 +1711,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Diese Woche in Dauerschleife",
     ),
     "onYourNetwork": MessageLookupByLibrary.simpleMessage("In deinem Netzwerk"),
+    "oneLibraryMustStaySelected": MessageLookupByLibrary.simpleMessage(
+      "Eine Mediathek muss ausgewählt bleiben.",
+    ),
+    "oneTabMustStayOn": MessageLookupByLibrary.simpleMessage(
+      "Ein Tab muss aktiviert bleiben.",
+    ),
     "online": MessageLookupByLibrary.simpleMessage("Online"),
     "onlyThisAlbumWillBeMonitored": MessageLookupByLibrary.simpleMessage(
       "Nur dieses Album wird überwacht",
@@ -1921,6 +1930,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "refreshNow": MessageLookupByLibrary.simpleMessage("Jetzt aktualisieren"),
     "refreshOnOpening": MessageLookupByLibrary.simpleMessage("Beim Öffnen"),
     "refreshWeekly": MessageLookupByLibrary.simpleMessage("Wöchentlich"),
+    "refreshing": MessageLookupByLibrary.simpleMessage("Wird aktualisiert…"),
     "relayNoPassword": MessageLookupByLibrary.simpleMessage(
       "Für den Fernzugriff muss dein Jellyfin-Benutzerkonto ein Passwort haben.",
     ),
@@ -2069,6 +2079,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchHintArtistsAlbumsSongs": MessageLookupByLibrary.simpleMessage(
       "Künstler, Alben, Titel",
     ),
+    "searching": MessageLookupByLibrary.simpleMessage("Suche läuft…"),
     "seasonalEffectsSetting": MessageLookupByLibrary.simpleMessage(
       "Festliche Details (Schnee, Weihnachtsmütze, Schneemann, Grüße)",
     ),
@@ -2378,6 +2389,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "swipeOrTapAllForOtherResults": MessageLookupByLibrary.simpleMessage(
       "Wische oder tippe auf „alle“, um die anderen Ergebnisse zu sehen.",
     ),
+    "switchOn": MessageLookupByLibrary.simpleMessage("An"),
     "switchProfile": MessageLookupByLibrary.simpleMessage("Profil wechseln"),
     "switchServer": MessageLookupByLibrary.simpleMessage("Server wechseln"),
     "switchUser": MessageLookupByLibrary.simpleMessage("Benutzer wechseln"),

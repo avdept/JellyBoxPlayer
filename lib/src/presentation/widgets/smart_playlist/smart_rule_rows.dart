@@ -73,7 +73,7 @@ class SmartRuleRow extends ConsumerWidget {
                   value: rule.operator,
                   values: ruleOperatorChoices(rule),
                   label: (op) => smartOperatorLabel(rule.field, op),
-                  onChanged: (op) => onChanged(rule.withOperator(op)),
+                  onChanged: (op) => onChanged(ruleWithOperator(rule, op)),
                 ),
                 ..._value(context),
               ],

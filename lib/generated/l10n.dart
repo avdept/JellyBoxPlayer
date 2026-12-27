@@ -3121,6 +3121,16 @@ class S {
     );
   }
 
+  /// `Enter a name first.`
+  String get enterANameFirst {
+    return Intl.message(
+      'Enter a name first.',
+      name: 'enterANameFirst',
+      desc: 'Popover on a disabled Save button when the name field is empty.',
+      args: [],
+    );
+  }
+
   /// `GitHub Sponsors`
   String get githubSponsors {
     return Intl.message(
@@ -7489,6 +7499,28 @@ class S {
     );
   }
 
+  /// `One library has to stay selected.`
+  String get oneLibraryMustStaySelected {
+    return Intl.message(
+      'One library has to stay selected.',
+      name: 'oneLibraryMustStaySelected',
+      desc:
+          'Popover on the checkbox of the only selected library, which cannot be unchecked.',
+      args: [],
+    );
+  }
+
+  /// `One tab has to stay on.`
+  String get oneTabMustStayOn {
+    return Intl.message(
+      'One tab has to stay on.',
+      name: 'oneTabMustStayOn',
+      desc:
+          'Popover on the switch of the only visible browse tab, which cannot be turned off.',
+      args: [],
+    );
+  }
+
   /// `Online`
   String get online {
     return Intl.message(
@@ -8802,6 +8834,17 @@ class S {
     );
   }
 
+  /// `Refreshing…`
+  String get refreshing {
+    return Intl.message(
+      'Refreshing…',
+      name: 'refreshing',
+      desc:
+          'Menu item shown in place of "Refresh now" while a smart playlist is being refreshed.',
+      args: [],
+    );
+  }
+
   /// `Remote access needs a password on your Jellyfin user.`
   String get relayNoPassword {
     return Intl.message(
@@ -9732,6 +9775,17 @@ class S {
       'Artists, albums, songs',
       name: 'searchHintArtistsAlbumsSongs',
       desc: 'Hint in the search field.',
+      args: [],
+    );
+  }
+
+  /// `Searching…`
+  String get searching {
+    return Intl.message(
+      'Searching…',
+      name: 'searching',
+      desc:
+          'Status shown while the app looks for speakers and other devices on the network. Keep short.',
       args: [],
     );
   }
@@ -11571,6 +11625,17 @@ class S {
       'Swipe or tap "all" to see the other results.',
       name: 'swipeOrTapAllForOtherResults',
       desc: 'Hint on a phone when the chosen search filter has no results.',
+      args: [],
+    );
+  }
+
+  /// `On`
+  String get switchOn {
+    return Intl.message(
+      'On',
+      name: 'switchOn',
+      desc:
+          'State text next to a switch that is turned on. Counterpart of "off". Keep very short.',
       args: [],
     );
   }

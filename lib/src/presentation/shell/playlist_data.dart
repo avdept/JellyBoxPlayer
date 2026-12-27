@@ -160,6 +160,15 @@ mixin PlaylistData<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         );
   }
 
+  Future<List<LibraryItem>> completeSongs() async {
+    if (!songsLoading || isSmart) return songs;
+    return [
+      await for (final batch
+          in ref.read(collectionSourceProvider).playlistSongs(playlist.id))
+        ...batch.songs,
+    ];
+  }
+
   Future<void> refreshSmartSongs({bool force = false}) async {
     setState(() {
       songsLoading = true;
