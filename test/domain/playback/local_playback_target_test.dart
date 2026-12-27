@@ -2017,7 +2017,7 @@ void main() {
     });
   });
 
-  group('streamed FLAC on Apple', () {
+  group('streamed FLAC and MP3 on Apple', () {
     late LocalPlaybackTarget apple;
     late ProgressiveAudioSource streaming;
 
@@ -2035,13 +2035,14 @@ void main() {
       duration: const Duration(minutes: 5),
     );
 
-    TargetTrack mp3Stream() => TargetTrack(
+    TargetTrack mp3Stream({bool transcoded = false}) => TargetTrack(
       itemId: 'song-2',
       uri: Uri.parse('http://navi.local/rest/stream?id=song-2'),
       mimeType: 'audio/mpeg',
       isHls: false,
       title: 'Glory Box',
       duration: const Duration(minutes: 5),
+      transcoded: transcoded,
     );
 
     Future<List<AudioSource>> loaded(
@@ -2086,11 +2087,17 @@ void main() {
 
     tearDown(() => apple.dispose());
 
-    test('- starts a FLAC stream from zero without precise timing', () async {
+    test('- starts streams from zero without precise timing', () async {
       final sources = await loaded(apple, [trackWith(), mp3Stream()]);
 
       expect(precise(sources[0]), isFalse);
-      expect(precise(sources[1]), isTrue);
+      expect(precise(sources[1]), isFalse);
+    });
+
+    test('- keeps precise timing for a transcoded MP3', () async {
+      final sources = await loaded(apple, [mp3Stream(transcoded: true)]);
+
+      expect(precise(sources.single), isTrue);
     });
 
     test('- keeps precise timing for cached files', () async {
