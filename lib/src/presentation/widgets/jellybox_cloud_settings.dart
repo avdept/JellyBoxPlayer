@@ -37,7 +37,7 @@ class JellyboxCloudSettings extends ConsumerWidget {
   void _resync(BuildContext context, WidgetRef ref) {
     unawaited(
       ref.read(cloudProvider.notifier).track({
-        'k': S.current.resync.toLowerCase(),
+        'k': 'resync',
       }),
     );
     ScaffoldMessenger.of(context).showSnackBar(
