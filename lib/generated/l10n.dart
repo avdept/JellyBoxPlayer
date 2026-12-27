@@ -7874,6 +7874,17 @@ class S {
     );
   }
 
+  /// `Pinned on {date}`
+  String pinnedOn(String date) {
+    return Intl.message(
+      'Pinned on $date',
+      name: 'pinnedOn',
+      desc:
+          'Last line of the popover shown when hovering a pinned album, artist, playlist or song in the sidebar. The date is a short localized date such as Dec 27, 2026.',
+      args: [date],
+    );
+  }
+
   /// `Pins`
   String get pins {
     return Intl.message(
@@ -10321,6 +10332,17 @@ class S {
       name: 'showJellybox',
       desc:
           'Tray icon menu item (desktop) that brings the hidden JellyBox window back.',
+      args: [],
+    );
+  }
+
+  /// `Show JellyBox title`
+  String get showJellyboxTitle {
+    return Intl.message(
+      'Show JellyBox title',
+      name: 'showJellyboxTitle',
+      desc:
+          'Setting, on by default: shows the large JellyBox title at the top of the home page. When off, the app icon appears next to the Home tab instead.',
       args: [],
     );
   }

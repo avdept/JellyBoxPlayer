@@ -3511,6 +3511,15 @@
   "@pinned": {
     "description": "Tooltip on the home page button that opens the list of pinned items."
   },
+  "pinnedOn": "Pinned on {date}",
+  "@pinnedOn": {
+    "description": "Last line of the popover shown when hovering a pinned album, artist, playlist or song in the sidebar. The date is a short localized date such as Dec 27, 2026.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "pins": "Pins",
   "@pins": {
     "description": "\"Pins\": items the user pinned to the home page; group header in Settings > Home and label of the pins box in the sidebar. Noun. Keep short."
@@ -4528,6 +4537,10 @@
   "showJellybox": "Show JellyBox",
   "@showJellybox": {
     "description": "Tray icon menu item (desktop) that brings the hidden JellyBox window back."
+  },
+  "showJellyboxTitle": "Show JellyBox title",
+  "@showJellyboxTitle": {
+    "description": "Setting, on by default: shows the large JellyBox title at the top of the home page. When off, the app icon appears next to the Home tab instead."
   },
   "showLess": "Show less",
   "@showLess": {
