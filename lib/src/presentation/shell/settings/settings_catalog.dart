@@ -510,6 +510,7 @@ List<SettingEntry> _interface(Watch watch, SettingsScope scope) {
             : (ref, value) => ref
                   .read(appSettingsProvider.notifier)
                   .setBrowseTabVisible(tab, visible: value),
+        disabledReason: S.current.oneTabMustStayOn,
       ),
     SettingsHeader(S.current.artistPage),
     settingToggle(

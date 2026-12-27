@@ -66,19 +66,24 @@ Future<void> openCompanionPairing(
   }
 }
 
-Future<bool> queuePathsForCompanion(WidgetRef ref, List<String> paths) async {
+Future<bool> queuePathsForCompanion(WidgetRef ref, List<String> paths) =>
+    _queuePaths(ref.read(companionImportProvider.notifier), paths);
+
+Future<bool> _queuePaths(
+  CompanionImportNotifier importer,
+  List<String> paths,
+) async {
   final items = await collectPaths(paths);
   if (items.isEmpty) return false;
   final title = paths.length == 1
       ? p.basename(paths.single)
       : S.current.itemsCount(paths.length);
-  unawaited(
-    ref.read(companionImportProvider.notifier).send(items, title: title),
-  );
+  unawaited(importer.send(items, title: title));
   return true;
 }
 
 Future<bool> queuePickedFilesForCompanion(WidgetRef ref) async {
+  final importer = ref.read(companionImportProvider.notifier);
   final picked = await FilePicker.pickFiles();
   if (picked.isEmpty) return false;
   final items = <UploadItem>[];
@@ -98,16 +103,15 @@ Future<bool> queuePickedFilesForCompanion(WidgetRef ref) async {
   final title = items.length == 1
       ? items.single.relativePath
       : S.current.filesCount(items.length);
-  unawaited(
-    ref.read(companionImportProvider.notifier).send(items, title: title),
-  );
+  unawaited(importer.send(items, title: title));
   return true;
 }
 
 Future<bool> queuePickedFolderForCompanion(WidgetRef ref) async {
+  final importer = ref.read(companionImportProvider.notifier);
   final dir = await FilePicker.pickDirectory();
   if (dir == null || dir.scheme != 'file') return false;
-  return queuePathsForCompanion(ref, [dir.toFilePath()]);
+  return _queuePaths(importer, [dir.toFilePath()]);
 }
 
 bool companionBatchCanDismiss(UploadBatch batch, CompanionJob? job) =>

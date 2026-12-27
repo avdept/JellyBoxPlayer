@@ -206,8 +206,13 @@ class FavouriteSongsNotifier
         startIndex: startIndex,
       ),
     );
+    final loaded = {for (final song in startPage.items) song.id};
     return startPage.copyWith(
-      items: [...startPage.items, ...page.items],
+      items: [
+        ...startPage.items,
+        for (final song in page.items)
+          if (loaded.add(song.id)) song,
+      ],
       currentPage: startPage.currentPage + 1,
     );
   }

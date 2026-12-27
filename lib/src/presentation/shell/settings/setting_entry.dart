@@ -63,11 +63,13 @@ final class ToggleEntry extends SettingEntry {
     required this.label,
     required this.value,
     required this.onChanged,
+    this.disabledReason,
   });
 
   final String label;
   final bool value;
   final void Function(WidgetRef ref, bool value)? onChanged;
+  final String? disabledReason;
 }
 
 final class ChoiceEntry<T> extends SettingEntry {

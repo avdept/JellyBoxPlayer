@@ -15,6 +15,7 @@ import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/has_session_provider.dart';
 import 'package:jplayer/src/domain/providers/items_filter_provider.dart';
 import 'package:jplayer/src/domain/providers/mood_playlists_provider.dart';
+import 'package:jplayer/src/domain/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 class ItemListNotifier
@@ -49,6 +50,9 @@ class ItemListNotifier
 
   @protected
   Filter watchFilter() => ref.watch(filterProvider);
+
+  @protected
+  bool get keepsListWhenPageFails => false;
 
   @override
   FutureOr<PagedItems> build(ItemList arg) async {
@@ -168,7 +172,7 @@ class ItemListNotifier
       final latest = state.valueOrNull ?? current;
       state = AsyncData(_applyPage(latest, page: page, response: response));
     } on Object catch (error, stackTrace) {
-      if (generation != _generation) return;
+      if (generation != _generation || keepsListWhenPageFails) return;
       state = AsyncError<PagedItems>(error, stackTrace).copyWithPrevious(state);
     } finally {
       if (generation == _generation) _inFlight.remove(page);
@@ -262,9 +266,23 @@ final itemListProvider =
 
 class LibraryPaneNotifier extends ItemListNotifier {
   @override
+  bool get keepsListWhenPageFails => true;
+
+  @override
   Filter watchFilter() {
     ref.keepAlive();
-    return ref.watch(browseSortProvider(arg));
+    final saved = ref.watch(browseSortProvider(arg));
+    final capabilities = ref.watch(serverCapabilitiesProvider);
+    final offered = arg.sortOptions(
+      albumRatingSort: capabilities.albumRatingSort,
+      albumPlayedSort: capabilities.albumPlayedSort,
+      artistRatingSort: capabilities.artistRatingSort,
+    );
+    if (offered.contains(saved.orderBy)) return saved;
+    return Filter(
+      orderBy: arg.defaultSortField,
+      desc: arg.defaultSortDescending,
+    );
   }
 }
 

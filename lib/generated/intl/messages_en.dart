@@ -944,6 +944,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "enableBrowseTab": m47,
     "enablePins": MessageLookupByLibrary.simpleMessage("Enable pins"),
     "enabled": MessageLookupByLibrary.simpleMessage("Enabled"),
+    "enterANameFirst": MessageLookupByLibrary.simpleMessage(
+      "Enter a name first.",
+    ),
     "enterAServerAddress": MessageLookupByLibrary.simpleMessage(
       "Enter a server address",
     ),
@@ -1624,6 +1627,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "On repeat this week",
     ),
     "onYourNetwork": MessageLookupByLibrary.simpleMessage("On your network"),
+    "oneLibraryMustStaySelected": MessageLookupByLibrary.simpleMessage(
+      "One library has to stay selected.",
+    ),
+    "oneTabMustStayOn": MessageLookupByLibrary.simpleMessage(
+      "One tab has to stay on.",
+    ),
     "online": MessageLookupByLibrary.simpleMessage("Online"),
     "onlyThisAlbumWillBeMonitored": MessageLookupByLibrary.simpleMessage(
       "Only this album will be monitored",
@@ -1811,6 +1820,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "refreshNow": MessageLookupByLibrary.simpleMessage("Refresh now"),
     "refreshOnOpening": MessageLookupByLibrary.simpleMessage("On opening"),
     "refreshWeekly": MessageLookupByLibrary.simpleMessage("Weekly"),
+    "refreshing": MessageLookupByLibrary.simpleMessage("Refreshing…"),
     "relayNoPassword": MessageLookupByLibrary.simpleMessage(
       "Remote access needs a password on your Jellyfin user.",
     ),
@@ -1949,6 +1959,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchHintArtistsAlbumsSongs": MessageLookupByLibrary.simpleMessage(
       "Artists, albums, songs",
     ),
+    "searching": MessageLookupByLibrary.simpleMessage("Searching…"),
     "seasonalEffectsSetting": MessageLookupByLibrary.simpleMessage(
       "Holiday touches (snow, Santa hat, snowman, greetings)",
     ),
@@ -2232,6 +2243,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "swipeOrTapAllForOtherResults": MessageLookupByLibrary.simpleMessage(
       "Swipe or tap \"all\" to see the other results.",
     ),
+    "switchOn": MessageLookupByLibrary.simpleMessage("On"),
     "switchProfile": MessageLookupByLibrary.simpleMessage("Switch profile"),
     "switchServer": MessageLookupByLibrary.simpleMessage("Switch server"),
     "switchUser": MessageLookupByLibrary.simpleMessage("Switch user"),

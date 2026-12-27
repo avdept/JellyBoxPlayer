@@ -82,4 +82,19 @@ num? parseRuleNumber(SmartRule rule, String text) {
 
 int ruleStars(num? value) => (value ?? 3).toInt().clamp(1, 5);
 
+SmartRule ruleWithOperator(SmartRule rule, RuleOperator operator) {
+  final next = rule.withOperator(operator);
+  if (!isRatingRule(next)) return next;
+  return switch (ruleValueKind(next)) {
+    RuleValueKind.number => next.copyWith(
+      number: () => ruleStars(next.number),
+    ),
+    RuleValueKind.range => next.copyWith(
+      number: () => ruleStars(next.number),
+      upper: () => ruleStars(next.upper),
+    ),
+    _ => next,
+  };
+}
+
 RulePeriod rulePeriodOf(SmartRule rule) => rule.period ?? RulePeriod.month;
