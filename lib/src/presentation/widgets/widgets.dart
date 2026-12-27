@@ -1,3 +1,4 @@
+export 'package:jplayer/src/presentation/kit/animated_cover_video.dart';
 export 'package:jplayer/src/presentation/kit/mosaic_background.dart';
 export 'package:jplayer/src/presentation/kit/window_chrome.dart';
 export 'package:jplayer/src/presentation/shell/home_auto_refresh.dart';
@@ -7,7 +8,6 @@ export 'album_card_metrics.dart';
 export 'album_details_row.dart';
 export 'album_view.dart';
 export 'anchored_dropdown.dart';
-export 'animated_cover_video.dart';
 export 'app_chip.dart';
 export 'app_dropdown.dart';
 export 'artist_avatar_card.dart';

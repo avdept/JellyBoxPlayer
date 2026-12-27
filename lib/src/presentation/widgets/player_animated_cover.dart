@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/providers/animated_cover_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
-import 'package:jplayer/src/presentation/widgets/animated_cover_video.dart';
+import 'package:jplayer/src/presentation/kit/animated_cover_video.dart';
 import 'package:jplayer/src/presentation/widgets/live_cover_menu.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 

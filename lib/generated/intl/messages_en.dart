@@ -278,108 +278,110 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m116(name, url) => "Paired with ${name} (${url})";
 
-  static String m117(count) =>
-      "${Intl.plural(count, one: 'Played once in the last 30 days', other: 'Played ${count} times in the last 30 days')}";
+  static String m117(date) => "Pinned on ${date}";
 
   static String m118(count) =>
+      "${Intl.plural(count, one: 'Played once in the last 30 days', other: 'Played ${count} times in the last 30 days')}";
+
+  static String m119(count) =>
       "${Intl.plural(count, one: 'Played once this week', other: 'Played ${count} times this week')}";
 
-  static String m119(name) => "Playing on ${name}";
+  static String m120(name) => "Playing on ${name}";
 
-  static String m120(name) => "Playing on ${name}. Choose a device";
+  static String m121(name) => "Playing on ${name}. Choose a device";
 
-  static String m121(count) =>
+  static String m122(count) =>
       "${Intl.plural(count, one: '${count} playlist', other: '${count} playlists')}";
 
-  static String m122(name) =>
+  static String m123(name) =>
       "Downloads can be saved to ${name} only when there are no downloads on this device, including downloads from your other servers and accounts. Remove them, then change this setting.";
 
-  static String m123(name) => "Remove ${name}";
+  static String m124(name) => "Remove ${name}";
 
-  static String m124(name) => "Remove ${name}?";
+  static String m125(name) => "Remove ${name}?";
 
-  static String m125(name) => "Removed \"${name}\" from downloads";
+  static String m126(name) => "Removed \"${name}\" from downloads";
 
-  static String m126(name) => "Removed \"${name}\"";
+  static String m127(name) => "Removed \"${name}\"";
 
-  static String m127(song) => "Resume · ${song}";
+  static String m128(song) => "Resume · ${song}";
 
-  static String m128(name) => "Saved \"${name}\" to your server";
+  static String m129(name) => "Saved \"${name}\" to your server";
 
-  static String m129(count) => "See all ${count}";
+  static String m130(count) => "See all ${count}";
 
-  static String m130(host) =>
+  static String m131(host) =>
       "${host} uses a self-signed certificate, so its identity cannot be verified automatically.";
 
-  static String m131(name) => "Server: ${name}";
-
-  static String m132(kind, service) =>
-      "${service} rejected the saved ${Intl.select(kind, {'apiKey': 'API key', 'other': 'user token'})}. Connect again with a new one.";
+  static String m132(name) => "Server: ${name}";
 
   static String m133(kind, service) =>
+      "${service} rejected the saved ${Intl.select(kind, {'apiKey': 'API key', 'other': 'user token'})}. Connect again with a new one.";
+
+  static String m134(kind, service) =>
       "${service} did not accept this ${Intl.select(kind, {'apiKey': 'API key', 'other': 'user token'})}";
 
-  static String m134(count) =>
+  static String m135(count) =>
       "${Intl.plural(count, one: 'Send the details of the DLNA device on your network? It stays private and is only used to build proper support for different manufacturers.', other: 'Send the details of the ${count} DLNA devices on your network? It stays private and is only used to build proper support for different manufacturers.')}";
 
-  static String m135(count) => "Show all ${count} songs";
-
-  static String m136(count) =>
-      "${Intl.plural(count, one: 'Show 1 hidden live cover', other: 'Show ${count} hidden live covers')}";
+  static String m136(count) => "Show all ${count} songs";
 
   static String m137(count) =>
+      "${Intl.plural(count, one: 'Show 1 hidden live cover', other: 'Show ${count} hidden live covers')}";
+
+  static String m138(count) =>
       "${Intl.plural(count, one: 'At least 1 song matches', other: 'At least ${count} songs match')}";
 
-  static String m138(count, kept) =>
+  static String m139(count, kept) =>
       "${Intl.plural(count, one: 'At least 1 song matches, ${kept} kept', other: 'At least ${count} songs match, ${kept} kept')}";
 
-  static String m139(count) =>
+  static String m140(count) =>
       "${Intl.plural(count, one: '1 song matches', other: '${count} songs match')}";
 
-  static String m140(count, kept) =>
+  static String m141(count, kept) =>
       "${Intl.plural(count, one: '1 song matches, ${kept} kept', other: '${count} songs match, ${kept} kept')}";
 
-  static String m141(mode) => "Updates: ${mode}";
+  static String m142(mode) => "Updates: ${mode}";
 
-  static String m142(artist) => "Song • ${artist}";
+  static String m143(artist) => "Song • ${artist}";
 
-  static String m143(count) =>
+  static String m144(count) =>
       "${Intl.plural(count, one: '${count} song', other: '${count} songs')}";
 
-  static String m144(field, direction) => "By ${field} · ${direction}";
+  static String m145(field, direction) => "By ${field} · ${direction}";
 
-  static String m145(count) =>
+  static String m146(count) =>
       "${Intl.plural(count, one: '1 star', other: '${count} stars')}";
 
-  static String m146(free, total) => "${free} free of ${total}.";
+  static String m147(free, total) => "${free} free of ${total}.";
 
-  static String m147(count) =>
+  static String m148(count) =>
       "${Intl.plural(count, one: '1 track', other: '${count} tracks')}";
 
-  static String m148(host) =>
+  static String m149(host) =>
       "JellyBox will trust ${host} from now on, even if its certificate changes. Only continue if this is your server.";
 
-  static String m149(defaultName) =>
+  static String m150(defaultName) =>
       "Other devices see this name in the continuity device picker. Leave it empty to use \"${defaultName}\".";
 
-  static String m150(name) => "${name} is now connected to your account.";
+  static String m151(name) => "${name} is now connected to your account.";
 
-  static String m151(host) =>
+  static String m152(host) =>
       "${host} uses a certificate that cannot be verified automatically.";
 
-  static String m152(version) => "JellyBox ${version} is available";
+  static String m153(version) => "JellyBox ${version} is available";
 
-  static String m153(when) => "Updated ${when}";
+  static String m154(when) => "Updated ${when}";
 
-  static String m154(sent, total) => "Uploading ${sent} of ${total}";
+  static String m155(sent, total) => "Uploading ${sent} of ${total}";
 
-  static String m155(userName, serverName) => "${userName} on ${serverName}";
+  static String m156(userName, serverName) => "${userName} on ${serverName}";
 
-  static String m156(version, build) => "Version ${version} (${build})";
+  static String m157(version, build) => "Version ${version} (${build})";
 
-  static String m157(version) => "Version ${version}";
+  static String m158(version) => "Version ${version}";
 
-  static String m158(source) => "View on ${source}";
+  static String m159(source) => "View on ${source}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -1680,6 +1682,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pinToSidebar": MessageLookupByLibrary.simpleMessage("Pin to sidebar"),
     "pinToStart": MessageLookupByLibrary.simpleMessage("Pin to start"),
     "pinned": MessageLookupByLibrary.simpleMessage("Pinned"),
+    "pinnedOn": m117,
     "pins": MessageLookupByLibrary.simpleMessage("Pins"),
     "pinsLongevity": MessageLookupByLibrary.simpleMessage("Pins longevity"),
     "pinsLongevityNote": MessageLookupByLibrary.simpleMessage(
@@ -1699,8 +1702,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "playPlaylist": MessageLookupByLibrary.simpleMessage("Play playlist"),
     "playShuffle": MessageLookupByLibrary.simpleMessage("Play shuffle"),
     "playback": MessageLookupByLibrary.simpleMessage("Playback"),
-    "playedTimesLast30Days": m117,
-    "playedTimesThisWeek": m118,
+    "playedTimesLast30Days": m118,
+    "playedTimesThisWeek": m119,
     "player": MessageLookupByLibrary.simpleMessage("Player"),
     "playerBar": MessageLookupByLibrary.simpleMessage("Player bar"),
     "playerSettingsSummaryDesktop": MessageLookupByLibrary.simpleMessage(
@@ -1711,11 +1714,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "playing": MessageLookupByLibrary.simpleMessage("Playing"),
     "playingNext": MessageLookupByLibrary.simpleMessage("Playing next"),
-    "playingOn": m119,
+    "playingOn": m120,
     "playingOnADifferentServer": MessageLookupByLibrary.simpleMessage(
       "Playing on a different server",
     ),
-    "playingOnChooseDevice": m120,
+    "playingOnChooseDevice": m121,
     "playlist": MessageLookupByLibrary.simpleMessage("Playlist"),
     "playlistCover": MessageLookupByLibrary.simpleMessage("Playlist cover"),
     "playlistName": MessageLookupByLibrary.simpleMessage("Playlist name"),
@@ -1724,7 +1727,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "playlistOrder": MessageLookupByLibrary.simpleMessage("Playlist order"),
     "playlists": MessageLookupByLibrary.simpleMessage("Playlists"),
-    "playlistsCount": m121,
+    "playlistsCount": m122,
     "playsInJellybox": MessageLookupByLibrary.simpleMessage(
       "Plays in JellyBox",
     ),
@@ -1847,7 +1850,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "removeDownloadsFirst": MessageLookupByLibrary.simpleMessage(
       "Remove your downloads first",
     ),
-    "removeDownloadsFirstBody": m122,
+    "removeDownloadsFirstBody": m123,
     "removeFromFavourites": MessageLookupByLibrary.simpleMessage(
       "Remove from favourites",
     ),
@@ -1860,20 +1863,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "removeGroup": MessageLookupByLibrary.simpleMessage("Remove group"),
     "removeKeys": MessageLookupByLibrary.simpleMessage("Remove keys"),
     "removeMix": MessageLookupByLibrary.simpleMessage("Remove mix"),
-    "removeNamed": m123,
+    "removeNamed": m124,
     "removeProfileMessage": MessageLookupByLibrary.simpleMessage(
       "Their servers are signed out on this device and their downloads are deleted.",
     ),
-    "removeProfileQuestion": m124,
+    "removeProfileQuestion": m125,
     "removeRemoteAddress": MessageLookupByLibrary.simpleMessage(
       "Remove remote address",
     ),
     "removeRule": MessageLookupByLibrary.simpleMessage("Remove rule"),
-    "removedFromDownloads": m125,
+    "removedFromDownloads": m126,
     "removedFromPlaylist": MessageLookupByLibrary.simpleMessage(
       "Successfully removed item from playlist",
     ),
-    "removedName": m126,
+    "removedName": m127,
     "renameThisDevice": MessageLookupByLibrary.simpleMessage(
       "Rename this device",
     ),
@@ -1886,7 +1889,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Restart JellyBox to apply",
     ),
     "resume": MessageLookupByLibrary.simpleMessage("Resume"),
-    "resumeAtSong": m127,
+    "resumeAtSong": m128,
     "resync": MessageLookupByLibrary.simpleMessage("Resync"),
     "retry": MessageLookupByLibrary.simpleMessage("Retry"),
     "reverseOrder": MessageLookupByLibrary.simpleMessage("Reverse order"),
@@ -1932,7 +1935,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "saveLyricsState": MessageLookupByLibrary.simpleMessage(
       "Save lyrics state",
     ),
-    "savedNameToServer": m128,
+    "savedNameToServer": m129,
     "saving": MessageLookupByLibrary.simpleMessage("Saving…"),
     "scanAgain": MessageLookupByLibrary.simpleMessage("Scan again"),
     "sdCard": MessageLookupByLibrary.simpleMessage("SD card"),
@@ -1950,14 +1953,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Holiday touches (snow, Santa hat, snowman, greetings)",
     ),
     "seeAll": MessageLookupByLibrary.simpleMessage("See all"),
-    "seeAllCount": m129,
+    "seeAllCount": m130,
     "seeLess": MessageLookupByLibrary.simpleMessage("See less"),
     "seeMore": MessageLookupByLibrary.simpleMessage("See more"),
     "selectAPlaylist": MessageLookupByLibrary.simpleMessage(
       "Select a playlist",
     ),
     "selectLibrary": MessageLookupByLibrary.simpleMessage("Select Library"),
-    "selfSignedCertificate": m130,
+    "selfSignedCertificate": m131,
     "sendAppLog": MessageLookupByLibrary.simpleMessage("Send the app log"),
     "sendFiles": MessageLookupByLibrary.simpleMessage("Send files…"),
     "sendMusic": MessageLookupByLibrary.simpleMessage("Send music…"),
@@ -1967,7 +1970,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "serverAlreadyAdded": MessageLookupByLibrary.simpleMessage(
       "This server is already added.",
     ),
-    "serverNamed": m131,
+    "serverNamed": m132,
     "serverNotAccessible": MessageLookupByLibrary.simpleMessage(
       "Server is not accessible. Check the server URL and your connection.",
     ),
@@ -1991,8 +1994,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "serversSettingsSummary": MessageLookupByLibrary.simpleMessage(
       "Accounts and addresses",
     ),
-    "serviceRejectedSavedToken": m132,
-    "serviceRejectedToken": m133,
+    "serviceRejectedSavedToken": m133,
+    "serviceRejectedToken": m134,
     "setUp": MessageLookupByLibrary.simpleMessage("Set up"),
     "setUpRelayPlugin": MessageLookupByLibrary.simpleMessage(
       "Set up the JellyBox Relay plugin",
@@ -2020,7 +2023,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "shareDeviceListWithDeveloper": MessageLookupByLibrary.simpleMessage(
       "Share this device list with the developer",
     ),
-    "shareDevicesDialogBody": m134,
+    "shareDevicesDialogBody": m135,
     "shareList": MessageLookupByLibrary.simpleMessage("Share list"),
     "shareWhatJellyboxFound": MessageLookupByLibrary.simpleMessage(
       "Share what JellyBox found?",
@@ -2028,13 +2031,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "sharedSecret": MessageLookupByLibrary.simpleMessage("Shared secret"),
     "show": MessageLookupByLibrary.simpleMessage("Show"),
     "showAlbumsAs": MessageLookupByLibrary.simpleMessage("Show albums as"),
-    "showAllSongs": m135,
+    "showAllSongs": m136,
     "showAppLog": MessageLookupByLibrary.simpleMessage("Show the app log"),
-    "showHiddenLiveCovers": m136,
+    "showHiddenLiveCovers": m137,
     "showInLandscapeMode": MessageLookupByLibrary.simpleMessage(
       "Show in landscape mode",
     ),
     "showJellybox": MessageLookupByLibrary.simpleMessage("Show JellyBox"),
+    "showJellyboxTitle": MessageLookupByLibrary.simpleMessage(
+      "Show JellyBox title",
+    ),
     "showLess": MessageLookupByLibrary.simpleMessage("Show less"),
     "showLiveCover": MessageLookupByLibrary.simpleMessage("Show live cover"),
     "showLyrics": MessageLookupByLibrary.simpleMessage("Show lyrics"),
@@ -2097,18 +2103,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartAddRuleToPreview": MessageLookupByLibrary.simpleMessage(
       "Add a rule to see which songs match.",
     ),
-    "smartAtLeastMatch": m137,
-    "smartAtLeastMatchKept": m138,
+    "smartAtLeastMatch": m138,
+    "smartAtLeastMatchKept": m139,
     "smartAtMost": MessageLookupByLibrary.simpleMessage("At most"),
     "smartBetweenAnd": MessageLookupByLibrary.simpleMessage("and"),
     "smartFinishRulesToPreview": MessageLookupByLibrary.simpleMessage(
       "Finish the highlighted rules to see a preview.",
     ),
     "smartLimit": MessageLookupByLibrary.simpleMessage("Limit"),
-    "smartMatch": m139,
+    "smartMatch": m140,
     "smartMatchAll": MessageLookupByLibrary.simpleMessage("all"),
     "smartMatchAny": MessageLookupByLibrary.simpleMessage("any"),
-    "smartMatchKept": m140,
+    "smartMatchKept": m141,
     "smartMatchPrefix": MessageLookupByLibrary.simpleMessage("Match"),
     "smartMinutesUnit": MessageLookupByLibrary.simpleMessage("min"),
     "smartOfGroup": MessageLookupByLibrary.simpleMessage("of"),
@@ -2118,7 +2124,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartPlaylistCycle": MessageLookupByLibrary.simpleMessage(
       "A playlist in these rules already uses this one.",
     ),
-    "smartPlaylistUpdates": m141,
+    "smartPlaylistUpdates": m142,
     "smartPlaylists": MessageLookupByLibrary.simpleMessage("Smart playlists"),
     "smartPresetForgottenFavourites": MessageLookupByLibrary.simpleMessage(
       "Forgotten favourites",
@@ -2158,18 +2164,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "Uff! Something went wrong...",
     ),
     "song": MessageLookupByLibrary.simpleMessage("Song"),
-    "songWithArtist": m142,
+    "songWithArtist": m143,
     "songs": MessageLookupByLibrary.simpleMessage("Songs"),
-    "songsCount": m143,
+    "songsCount": m144,
     "sort": MessageLookupByLibrary.simpleMessage("Sort"),
     "sortAToZ": MessageLookupByLibrary.simpleMessage("A to Z"),
     "sortBy": MessageLookupByLibrary.simpleMessage("Sort by"),
     "sortFirstToLast": MessageLookupByLibrary.simpleMessage("First to last"),
     "sortLastToFirst": MessageLookupByLibrary.simpleMessage("Last to first"),
     "sortZToA": MessageLookupByLibrary.simpleMessage("Z to A"),
-    "sortedByField": m144,
+    "sortedByField": m145,
     "soundsLike": MessageLookupByLibrary.simpleMessage("Sounds like"),
-    "starsCount": m145,
+    "starsCount": m146,
     "startAlbumMix": MessageLookupByLibrary.simpleMessage("Start album mix"),
     "startArtistMix": MessageLookupByLibrary.simpleMessage("Start artist mix"),
     "startGenreMix": MessageLookupByLibrary.simpleMessage("Start genre mix"),
@@ -2183,7 +2189,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "stopPreview": MessageLookupByLibrary.simpleMessage("Stop preview"),
     "stopTimer": MessageLookupByLibrary.simpleMessage("Stop timer"),
     "storage": MessageLookupByLibrary.simpleMessage("Storage"),
-    "storageFreeOfTotal": m146,
+    "storageFreeOfTotal": m147,
     "streamingQuality": MessageLookupByLibrary.simpleMessage(
       "Streaming quality",
     ),
@@ -2268,9 +2274,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "topTracks": MessageLookupByLibrary.simpleMessage("Top tracks"),
     "trackArtists": MessageLookupByLibrary.simpleMessage("Track artists"),
     "trackInfo": MessageLookupByLibrary.simpleMessage("Track info"),
-    "tracksCount": m147,
+    "tracksCount": m148,
     "trust": MessageLookupByLibrary.simpleMessage("Trust"),
-    "trustFromNowOn": m148,
+    "trustFromNowOn": m149,
     "tryAgain": MessageLookupByLibrary.simpleMessage("Try again"),
     "tryFewerLetters": MessageLookupByLibrary.simpleMessage(
       "Try fewer letters, or check the spelling.",
@@ -2281,7 +2287,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "turnOff": MessageLookupByLibrary.simpleMessage("Turn off"),
     "tv": MessageLookupByLibrary.simpleMessage("TV"),
-    "tvDeviceNameNote": m149,
+    "tvDeviceNameNote": m150,
     "tvFavouritesEmpty": MessageLookupByLibrary.simpleMessage(
       "Like albums and playlists to see them here",
     ),
@@ -2301,7 +2307,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tvModeNote": MessageLookupByLibrary.simpleMessage(
       "Auto turns it on in Plasma Bigscreen. Restart JellyBox to apply.",
     ),
-    "tvNowConnected": m150,
+    "tvNowConnected": m151,
     "tvQuickConnectHint": MessageLookupByLibrary.simpleMessage(
       "Quick Connect lets you approve this TV from a phone or computer where you are already signed in, so you do not have to type a password with the remote.",
     ),
@@ -2326,15 +2332,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "untrustedCertificate": MessageLookupByLibrary.simpleMessage(
       "Untrusted certificate",
     ),
-    "unverifiableCertificate": m151,
+    "unverifiableCertificate": m152,
     "upNext": MessageLookupByLibrary.simpleMessage("Up next"),
     "upTo": MessageLookupByLibrary.simpleMessage("Up to"),
-    "updateAvailable": m152,
+    "updateAvailable": m153,
     "updatedJustNow": MessageLookupByLibrary.simpleMessage("just now"),
-    "updatedWhen": m153,
+    "updatedWhen": m154,
     "updatedYesterday": MessageLookupByLibrary.simpleMessage("yesterday"),
     "uploadFailed": MessageLookupByLibrary.simpleMessage("Upload failed."),
-    "uploadingProgress": m154,
+    "uploadingProgress": m155,
     "useOriginalCover": MessageLookupByLibrary.simpleMessage("Use original"),
     "useOwnFanartKeys": MessageLookupByLibrary.simpleMessage(
       "Use your own fanart.tv keys",
@@ -2342,7 +2348,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "useVideoCoversSetting": MessageLookupByLibrary.simpleMessage(
       "Use video covers when available",
     ),
-    "userOnServer": m155,
+    "userOnServer": m156,
     "userToken": MessageLookupByLibrary.simpleMessage("User token"),
     "usingLinkWithPersonalKey": MessageLookupByLibrary.simpleMessage(
       "Using Jellybox Link with your personal key",
@@ -2350,13 +2356,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "usingOwnProjectKey": MessageLookupByLibrary.simpleMessage(
       "Using your own project key",
     ),
-    "versionBuildLabel": m156,
-    "versionLabel": m157,
+    "versionBuildLabel": m157,
+    "versionLabel": m158,
     "viewOn": MessageLookupByLibrary.simpleMessage("View on"),
     "viewOnMusicBrainz": MessageLookupByLibrary.simpleMessage(
       "View on MusicBrainz",
     ),
-    "viewOnSource": m158,
+    "viewOnSource": m159,
     "volume": MessageLookupByLibrary.simpleMessage("Volume"),
     "volumeNormalization": MessageLookupByLibrary.simpleMessage(
       "Volume normalization",
