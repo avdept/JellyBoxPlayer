@@ -191,7 +191,6 @@ List<SettingEntry> _general(Watch watch) => [
       {
         CloseAction.close: S.current.close,
         CloseAction.hideToTray: S.current.hideToTray,
-        CloseAction.hide: S.current.hide,
         CloseAction.minimize: S.current.minimize,
       },
     ),

@@ -1,1 +1,1 @@
-enum CloseAction { close, hideToTray, hide, minimize }
+enum CloseAction { close, hideToTray, minimize }

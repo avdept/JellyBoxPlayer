@@ -1815,10 +1815,6 @@
   "@history": {
     "description": "Title of the tab that lists what was played recently and most often."
   },
-  "hide": "Hide",
-  "@hide": {
-    "description": "Desktop window close-button option: hide the window (the app keeps running). Verb. Keep short."
-  },
   "hideContinuityInCastPickerSetting": "Hide continuity from cast selector",
   "@hideContinuityInCastPickerSetting": {
     "description": "Checkbox label in Settings > Connection: do not list the user's other continuity devices in the cast/output device picker."

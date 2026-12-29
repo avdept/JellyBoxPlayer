@@ -4146,17 +4146,6 @@ class S {
     );
   }
 
-  /// `Hide`
-  String get hide {
-    return Intl.message(
-      'Hide',
-      name: 'hide',
-      desc:
-          'Desktop window close-button option: hide the window (the app keeps running). Verb. Keep short.',
-      args: [],
-    );
-  }
-
   /// `Hide continuity from cast selector`
   String get hideContinuityInCastPickerSetting {
     return Intl.message(

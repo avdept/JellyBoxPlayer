@@ -20,15 +20,22 @@ void main() {
 
   tearDown(() => TvMode.isTv = false);
 
-  test('defaults to hide', () async {
-    expect(await closeActionFor({}), CloseAction.hide);
+  test('defaults to hide to tray', () async {
+    expect(await closeActionFor({}), CloseAction.hideToTray);
+  });
+
+  test('a stored hide becomes hide to tray', () async {
+    final stored = {
+      'app_settings': jsonEncode({'close_action': 'hide'}),
+    };
+    expect(await closeActionFor(stored), CloseAction.hideToTray);
   });
 
   test('reads the stored choice', () async {
     final stored = {
-      'app_settings': jsonEncode({'close_action': 'hideToTray'}),
+      'app_settings': jsonEncode({'close_action': 'minimize'}),
     };
-    expect(await closeActionFor(stored), CloseAction.hideToTray);
+    expect(await closeActionFor(stored), CloseAction.minimize);
   });
 
   test('always closes in TV mode', () async {

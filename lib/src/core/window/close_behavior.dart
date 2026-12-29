@@ -55,7 +55,7 @@ class CloseBehavior with WindowListener, TrayListener {
     final action = _action ?? CloseAction.close;
     if (!preventsClose(action)) return;
     switch (action) {
-      case CloseAction.hide || CloseAction.hideToTray:
+      case CloseAction.hideToTray:
         unawaited(windowManager.hide());
       case CloseAction.minimize:
         unawaited(windowManager.minimize());
