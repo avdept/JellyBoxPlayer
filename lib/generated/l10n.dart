@@ -892,6 +892,17 @@ class S {
     );
   }
 
+  /// `Artists tab`
+  String get artistsTab {
+    return Intl.message(
+      'Artists tab',
+      name: 'artistsTab',
+      desc:
+          'TV setting in the Browse group: whether the Artists tab lists artists or album artists. Options are artists and albumArtists. Keep short.',
+      args: [],
+    );
+  }
+
   /// `Artists you don't track`
   String get artistsYouDontTrack {
     return Intl.message(

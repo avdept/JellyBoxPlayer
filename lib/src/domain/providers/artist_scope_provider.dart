@@ -6,7 +6,12 @@ import 'package:jplayer/src/domain/providers/server_capabilities_provider.dart';
 
 final effectiveArtistScopeProvider = Provider<ArtistScope>((ref) {
   final supported = ref.watch(serverCapabilitiesProvider).artistScopes;
-  if (TvMode.isTv && supported.contains(ArtistScope.albumArtists)) {
+  final chosen = ref.watch(
+    appSettingsProvider.select(
+      (settings) => settings.containsKey(AppSetting.artistBrowseScope),
+    ),
+  );
+  if (TvMode.isTv && !chosen && supported.contains(ArtistScope.albumArtists)) {
     return ArtistScope.albumArtists;
   }
   final selected = ref.watch(artistBrowseScopeProvider);

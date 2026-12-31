@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/artist_scope_provider.dart';
@@ -63,6 +64,31 @@ void main() {
       final container = containerWith(
         supported: {ArtistScope.albumArtists, ArtistScope.allArtists},
       );
+
+      expect(
+        container.read(effectiveArtistScopeProvider),
+        ArtistScope.allArtists,
+      );
+    });
+
+    test('- lists album artists on TV until the user chooses', () {
+      TvMode.isTv = true;
+      addTearDown(() => TvMode.isTv = false);
+      final container = containerWith(
+        supported: {ArtistScope.albumArtists, ArtistScope.allArtists},
+      );
+
+      expect(
+        container.read(effectiveArtistScopeProvider),
+        ArtistScope.albumArtists,
+      );
+
+      container
+          .read(appSettingsProvider.notifier)
+          .setValue(
+            AppSetting.artistBrowseScope,
+            ArtistScope.allArtists.name,
+          );
 
       expect(
         container.read(effectiveArtistScopeProvider),

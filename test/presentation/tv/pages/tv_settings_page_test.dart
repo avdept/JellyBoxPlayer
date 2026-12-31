@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/tv/pages/tv_settings_page.dart';
@@ -17,7 +18,12 @@ void main() {
       ..devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final container = createProviderContainer(
-      overrides: [cloudAvailableProvider.overrideWithValue(false)],
+      overrides: [
+        cloudAvailableProvider.overrideWithValue(false),
+        serverCapabilitiesProvider.overrideWithValue(
+          const MediaServerCapabilities(),
+        ),
+      ],
     );
     await tester.pumpWidget(
       createTestApp(

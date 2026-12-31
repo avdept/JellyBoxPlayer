@@ -7,6 +7,8 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
+import 'package:jplayer/src/domain/smart_playlists/smart_playlist_refresher.dart';
 import 'package:jplayer/src/presentation/tv/pages/tv_playlist_page.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -26,6 +28,33 @@ class _FakeSongs extends Fake implements PlaylistSongsSource {
 
   @override
   Future<List<LibraryItem>> songsOf(String playlistId) async => songs;
+}
+
+class _FakeRefresher extends Fake implements SmartPlaylistRefresher {
+  bool fails = false;
+
+  @override
+  Future<SmartSnapshot?> contents(
+    String playlistId, {
+    bool force = false,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (force && fails) throw Exception('offline');
+    final now = DateTime.now();
+    return SmartSnapshot(
+      playlistId: playlistId,
+      songs: [
+        LibraryItem(
+          id: force ? 'new' : 'old',
+          name: force ? 'New match' : 'Old match',
+          kind: ItemKind.song,
+        ),
+      ],
+      seed: 0,
+      refreshedAt: now,
+      definedAt: now,
+    );
+  }
 }
 
 const _playlist = LibraryItem(
@@ -110,5 +139,62 @@ void main() {
     expect(queue, hasLength(songs.length));
     verify(() => playback.adoptShuffle(enabled: false)).called(1);
     verifyNever(() => playback.setShuffle(enabled: any(named: 'enabled')));
+  });
+
+  testWidgets('TvPlaylistPage - Refresh now replaces the smart songs', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(1920, 1080)
+      ..devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final refresher = _FakeRefresher();
+    await tester.pumpWidget(
+      createTestApp(
+        providerContainer: createProviderContainer(
+          overrides: [
+            playbackProvider.overrideWith(
+              (_) => _FakePlayback(
+                const PlaybackState(
+                  album: null,
+                  songs: [],
+                  status: PlaybackStatus.stopped,
+                  position: Duration.zero,
+                  cacheProgress: Duration.zero,
+                ),
+              ),
+            ),
+            smartPlaylistRefresherProvider.overrideWithValue(refresher),
+            playlistSongsSourceProvider.overrideWithValue(_FakeSongs(songs)),
+          ],
+        ),
+        home: Scaffold(
+          body: TvPlaylistPage(
+            playlist: LibraryItem(
+              id: EphemeralPlaylistId.smart('1'),
+              name: 'Smart',
+              kind: ItemKind.playlist,
+            ),
+            source: TvPlaylistSource.playlist,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text('Old match'), findsOneWidget);
+
+    await tester.tap(find.text('Refresh now'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text('New match'), findsOneWidget);
+    expect(find.text('Old match'), findsNothing);
+
+    refresher.fails = true;
+    await tester.tap(find.text('Refresh now'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text('New match'), findsOneWidget);
+    expect(
+      find.text("Couldn't refresh. Showing the last result."),
+      findsOneWidget,
+    );
   });
 }
