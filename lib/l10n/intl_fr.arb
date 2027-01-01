@@ -81,6 +81,7 @@
   "artworkAccentSetting": "Adapter la couleur des boutons au titre en cours",
   "askLidarrSearchAgain": "Demander à Lidarr de rechercher à nouveau {title} ?",
   "asleep": "En veille",
+  "audioPlayer": "Lecteur audio",
   "aurora": "Aurore",
   "auto": "Auto",
   "autoDiscovering": "Recherche automatique...",

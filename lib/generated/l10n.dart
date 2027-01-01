@@ -936,6 +936,17 @@ class S {
     );
   }
 
+  /// `Audio player`
+  String get audioPlayer {
+    return Intl.message(
+      'Audio player',
+      name: 'audioPlayer',
+      desc:
+          'Setting in Settings > Player on macOS and iOS: which audio player plays the music, System or mpv.',
+      args: [],
+    );
+  }
+
   /// `Aurora`
   String get aurora {
     return Intl.message(

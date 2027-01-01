@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/audio/audio_container_mime.dart';
+import 'package:jplayer/src/core/audio/audio_engine.dart';
 import 'package:jplayer/src/core/audio/normalization_gain.dart';
 import 'package:jplayer/src/core/audio/smart_previous.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
@@ -40,8 +41,8 @@ class LocalPlaybackTarget
     Duration stallTimeout = defaultStallTimeout,
     bool? darwin,
     bool? cubicVolume,
-  }) : _darwin = darwin ?? (Platform.isMacOS || Platform.isIOS),
-       _cubicVolume = cubicVolume ?? (Platform.isLinux || Platform.isWindows),
+  }) : _darwinOverride = darwin,
+       _cubicVolumeOverride = cubicVolume,
        _idleStopAfter = idleStopAfter,
        _isOnline = isOnline,
        _onlineChanges = onlineChanges,
@@ -101,8 +102,8 @@ class LocalPlaybackTarget
 
   final AudioPlayer _player;
   final VolumeFade _fade;
-  final bool _darwin;
-  final bool _cubicVolume;
+  final bool? _darwinOverride;
+  final bool? _cubicVolumeOverride;
   final Duration? _idleStopAfter;
   final bool Function()? _isOnline;
   final Stream<bool> Function()? _onlineChanges;
@@ -152,6 +153,14 @@ class LocalPlaybackTarget
   var _resumeAfterSeek = false;
   var _normalization = VolumeNormalization.off;
 
+  bool get _mpv => AudioEngine.active == AudioEngine.mpv;
+
+  bool get _darwin =>
+      _darwinOverride ?? (!_mpv && (Platform.isMacOS || Platform.isIOS));
+
+  bool get _cubicVolume =>
+      _cubicVolumeOverride ?? (_mpv || Platform.isLinux || Platform.isWindows);
+
   bool get retryPending => _pending != null;
 
   set normalization(VolumeNormalization mode) {
@@ -195,7 +204,8 @@ class LocalPlaybackTarget
   PlaybackTargetKind get kind => PlaybackTargetKind.local;
 
   @override
-  StreamTargetProfile get streamProfile => StreamTargetProfile.localPlayer();
+  StreamTargetProfile get streamProfile =>
+      StreamTargetProfile.localPlayer(isDarwin: _darwin);
 
   @override
   bool get supportsLocalFiles => true;

@@ -81,12 +81,21 @@ android {
     packaging {
         jniLibs {
             excludes += '**/libdatastore_shared_counter.so'
+            excludes += '**/libmpv_audio_kit.so'
         }
     }
 }
 
 flutter {
     source '../..'
+}
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == 'androidx.media3') {
+            details.useVersion '1.9.2'
+        }
+    }
 }
 
 dependencies {

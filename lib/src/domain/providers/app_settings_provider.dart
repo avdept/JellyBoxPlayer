@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/core/audio/audio_engine.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/data/providers/shared_preferences_provider.dart';
@@ -130,6 +131,7 @@ enum AppSetting {
   tvRememberLyrics('tv_remember_lyrics'),
   tvLyricsShown('tv_lyrics_shown'),
   tvMode('tv_mode', defaultValue: 'auto'),
+  audioEngine('audio_engine', defaultValue: 'system'),
   closeAction('close_action', defaultValue: 'hideToTray'),
   discordRichPresence('discord_rich_presence'),
   discordAlbumArt('discord_album_art', defaultValue: true),
@@ -428,6 +430,15 @@ final tvModePreferenceProvider = Provider<TvModePreference>(
       TvModePreference.auto,
 );
 
+final audioEngineProvider = Provider<AudioEngine>(
+  (ref) =>
+      AudioEngine.values.asNameMap()[_asString(
+        ref.watch(appSettingsProvider)[AppSetting.audioEngine],
+        AppSetting.audioEngine,
+      )] ??
+      AudioEngine.system,
+);
+
 final closeActionProvider = Provider<CloseAction>(
   (ref) => TvMode.isTv
       ? CloseAction.close
@@ -689,6 +700,10 @@ class AppSettingsNotifier extends StateNotifier<Map<AppSetting, Object>> {
   static TvModePreference storedTvMode(SharedPreferences prefs) =>
       TvModePreference.values.asNameMap()[_read(prefs)[AppSetting.tvMode]] ??
       TvModePreference.auto;
+
+  static AudioEngine storedAudioEngine(SharedPreferences prefs) =>
+      AudioEngine.values.asNameMap()[_read(prefs)[AppSetting.audioEngine]] ??
+      AudioEngine.system;
 
   static Future<void> pinColorTheme(SharedPreferences prefs) async {
     final stored = prefs.getString(_storageKey);

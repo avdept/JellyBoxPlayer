@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/main.dart';
+import 'package:jplayer/src/core/audio/audio_engine.dart';
 import 'package:jplayer/src/core/audio/quality_extras.dart';
 import 'package:jplayer/src/core/audio/stream_preference.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
@@ -55,6 +56,10 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     ) {
       if (previous != next) _scheduleRequalify();
     });
+    _ref.listen<AudioEngine>(
+      audioEngineProvider,
+      (_, _) => _queueEngineChange(),
+    );
     _ref.listen<String?>(baseUrlProvider, (previous, next) {
       if (_target.kind == PlaybackTargetKind.local) return;
       if (previous != null && next != null && previous != next) {
@@ -558,12 +563,46 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     }();
   }
 
+  void _queueEngineChange() {
+    if (!AudioEngine.isChoosable) return;
+    _cancelSkipBurst();
+    final previous = _switching;
+    _switching = () async {
+      await previous;
+      await _changeEngine();
+    }();
+  }
+
+  Future<void> _changeEngine() async {
+    if (!mounted) return;
+    final engine = _ref.read(audioEngineProvider);
+    if (engine == AudioEngine.active) return;
+    if (_target.kind != PlaybackTargetKind.local) {
+      _useEngine(engine);
+      return;
+    }
+    await _handoff(
+      from: _target,
+      to: _target,
+      carryQueue: true,
+      whileStopped: () => _useEngine(engine),
+    );
+  }
+
+  void _useEngine(AudioEngine engine) {
+    if (AudioEngine.use(engine) || !mounted) return;
+    _ref
+        .read(appSettingsProvider.notifier)
+        .setValue(AppSetting.audioEngine, AudioEngine.active.name);
+  }
+
   Future<void> _handoff({
     required PlaybackTarget from,
     required PlaybackTarget to,
     required bool carryQueue,
+    void Function()? whileStopped,
   }) async {
-    if (from.id == to.id) return;
+    if (from.id == to.id && whileStopped == null) return;
     final songs = state.songs;
     final album = state.album;
     final wasPlaying = state.status.isPlaying && !_fallingBack;
@@ -593,6 +632,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
       }
     }
 
+    whileStopped?.call();
     _target = to;
     _targetState = TargetPlaybackState.idle;
     _fallingBack = false;

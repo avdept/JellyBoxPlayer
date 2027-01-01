@@ -377,6 +377,10 @@
   "@asleep": {
     "description": "Subtitle of one of the user's other devices in the Play on picker (continuity): the device is offline/sleeping. Keep short."
   },
+  "audioPlayer": "Audio player",
+  "@audioPlayer": {
+    "description": "Setting in Settings > Player on macOS and iOS: which audio player plays the music, System or mpv."
+  },
   "aurora": "Aurora",
   "@aurora": {
     "description": "Name of one animated background style for Studio Mode (full-screen player), in a dropdown. A style name; translate the word aurora (northern lights) or keep it. Keep short."

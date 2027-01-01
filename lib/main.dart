@@ -12,6 +12,7 @@ import 'package:flutter_udid/flutter_udid.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/app.dart';
 import 'package:jplayer/src/core/android_auto/android_auto_handler.dart';
+import 'package:jplayer/src/core/audio/audio_engine.dart';
 import 'package:jplayer/src/core/car/car_content.dart';
 import 'package:jplayer/src/core/carplay/carplay_handler.dart';
 import 'package:jplayer/src/core/cast/cast_runtime.dart';
@@ -119,6 +120,12 @@ Future<void> main() async {
       );
     }
   }
+
+  AudioEngine.start(
+    AppSettingsNotifier.storedAudioEngine(
+      await SharedPreferences.getInstance(),
+    ),
+  );
 
   if (Platform.isIOS || Platform.isAndroid) {
     await JustAudioBackground.init(
