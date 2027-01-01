@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/core/audio/audio_engine.dart';
 import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/core/window/close_behavior.dart';
 import 'package:jplayer/src/core/window/shutdown_hooks.dart';
@@ -157,6 +158,15 @@ class _AppState extends ConsumerState<App>
         .read(playbackProvider.notifier)
         .reportExit()
         .timeout(const Duration(seconds: 3), onTimeout: () {});
+    if (AudioEngine.active == AudioEngine.mpv) {
+      await ref
+          .read(playerProvider)
+          .dispose()
+          .timeout(const Duration(seconds: 3), onTimeout: () {})
+          .catchError((Object error) {
+            debugPrint('[Shutdown] closing mpv failed: $error');
+          });
+    }
     return AppExitResponse.exit;
   }
 

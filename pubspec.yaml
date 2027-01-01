@@ -38,6 +38,8 @@ dependencies:
   # "Play next" on Linux/Windows. See packages/just_audio_media_kit/CHANGELOG.md.
   just_audio_media_kit:
     path: ./packages/just_audio_media_kit
+  mpv_audio_kit: 0.11.0
+  just_audio_platform_interface: ^4.6.0
   # Resolved to the vendored fork in packages/audio_session through
   # dependency_overrides below (just_audio depends on it too).
   audio_session: any

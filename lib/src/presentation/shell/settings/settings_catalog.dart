@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/core/audio/audio_engine.dart';
 import 'package:jplayer/src/core/discord/discord_presence_handler.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/platform/tv_mode.dart';
@@ -635,6 +636,17 @@ List<SettingEntry> _player(Watch watch, SettingsScope scope) => [
       ArtistDisplay.albumArtist: S.current.albumArtistField,
     },
   ),
+  if (AudioEngine.isChoosable)
+    settingChoice(
+      watch,
+      S.current.audioPlayer,
+      AppSetting.audioEngine,
+      audioEngineProvider,
+      {
+        AudioEngine.system: S.current.system,
+        AudioEngine.mpv: 'mpv',
+      },
+    ),
   const CustomEntry(SettingSlot.skinPlayer),
   SettingsHeader(S.current.lyrics),
   settingChoice(

@@ -543,6 +543,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "askLidarrSearchAgain": m9,
     "asleep": MessageLookupByLibrary.simpleMessage("En veille"),
+    "audioPlayer": MessageLookupByLibrary.simpleMessage("Lecteur audio"),
     "aurora": MessageLookupByLibrary.simpleMessage("Aurore"),
     "auto": MessageLookupByLibrary.simpleMessage("Auto"),
     "autoDiscovering": MessageLookupByLibrary.simpleMessage(

@@ -149,7 +149,8 @@ endforeach(bundled_library)
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/linux/")
 install(DIRECTORY "${NATIVE_ASSETS_DIR}"
   DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
-  COMPONENT Runtime)
+  COMPONENT Runtime
+  PATTERN "libmpv_audio_kit.so" EXCLUDE)
 
 install(CODE "execute_process(COMMAND chmod +x \"${INSTALL_BUNDLE_LIB_DIR}/crashpad_handler\")")
 
